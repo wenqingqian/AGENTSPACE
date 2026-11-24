@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# t41: agentspace-parallel deprecation contract (v1.7.0) — the skill is kept but
+# no longer the default route: bilingual descriptions carry the deprecated marker
+# and the two-case gate (generic trigger phrases gone), the body opens with the
+# gate before §0 and §2 starts with it, the asset AGENTS.md convention line makes
+# native worktrees the default (light asset byte-identical), templates and the
+# daily skill stop pointing at it, and the machinery still runs end to end.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+EN="$REPO/skills/agentspace-parallel/SKILL.md"
+ZH="$REPO/skills/agentspace-parallel/SKILL.zh-CN.md"
+FULL="$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md"
+LIGHT="$REPO/skills/agentspace-init-light/assets/agentspace/AGENTS.md"
+CL="$REPO/skills/agentspace-update/versions/v1.7.0/CHANGELOG.md"
+CL_V100="$REPO/skills/agentspace-update/versions/v1.0.0/CHANGELOG.md"
+TMP="$(mktemp -d /tmp/as-test-t41-XXXXXX)" || fail "mktemp"
+
+# --- A. skill texts: description = deprecation marker + the two-case gate ----
+en_desc="$(grep -m1 '^description:' "$EN")" || fail "SKILL.md description line missing"
+zh_desc="$(grep -m1 '^description:' "$ZH")" || fail "SKILL.zh-CN.md description line missing"
+case "$en_desc" in
+  "description: DEPRECATED since v1.7.0"*) ;;
+  *) fail "EN description must start with the v1.7.0 deprecation marker" ;;
+esac
+case "$zh_desc" in
+  "description: 【已弃用 · 自 v1.7.0 起"*) ;;
+  *) fail "ZH description must start with the v1.7.0 deprecation marker" ;;
+esac
+# budget: the gate caps the description VALUE at 1000 characters — 950 leaves
+# headroom for wording tweaks without silently re-entering the cap. Counted in
+# python (utf-8 mode): ${#var} follows the shell locale and turns multibyte
+# text into a byte count under LC_ALL=C
+desc_len() { python3 -X utf8 -c 'import sys; print(len(sys.argv[1]) - len("description: "))' "$1"; }
+en_len="$(desc_len "$en_desc")"
+zh_len="$(desc_len "$zh_desc")"
+[ "$en_len" -le 950 ] || fail "EN description $en_len chars over the 950 budget"
+[ "$zh_len" -le 950 ] || fail "ZH description $zh_len chars over the 950 budget"
+assert_output_contains "$en_desc" "Use this skill ONLY when (1) the user explicitly asks for agentspace-parallel, or (2) native worktrees are unsuitable and this skill is the better fit"
+assert_output_contains "$en_desc" "that is the default for running parallel plans"
+assert_output_contains "$zh_desc" "仅两种情况使用本 skill — (1) 用户明确要求用 agentspace-parallel; (2) 原生 worktree 不适用且本 skill 更合适"
+assert_output_contains "$zh_desc" "跑并行 plan 的默认方式"
+# generic trigger phrases must be gone from the DESCRIPTION lines only — the EN
+# body quotes "work on two plans at once" as a negative example
+assert_output_not_contains "$en_desc" "work on two plans at once"
+assert_output_not_contains "$zh_desc" "同时做第二个 plan"
+
+# --- A. body: the gate section precedes §0 and §2 opens with it -------------
+assert_contains "$EN" "## Deprecation gate (read this first)"
+assert_contains "$EN" "propose it once with the reason and wait for the user's confirmation"
+assert_contains "$EN" "fix-only (no new features)"
+assert_contains "$ZH" "## 弃用闸门(先读这里)"
+assert_contains "$ZH" "附理由提议一次并等待用户确认"
+assert_contains "$ZH" "只修缺陷、不加新功能"
+gate_en="$(grep -nF -- "## Deprecation gate (read this first)" "$EN" | head -1 | cut -d: -f1 || true)"
+iron_en="$(grep -nF -- "## 0. Iron rules" "$EN" | head -1 | cut -d: -f1 || true)"
+gate_zh="$(grep -nF -- "## 弃用闸门(先读这里)" "$ZH" | head -1 | cut -d: -f1 || true)"
+iron_zh="$(grep -nF -- "## 0. 铁律" "$ZH" | head -1 | cut -d: -f1 || true)"
+[ -n "$gate_en" ] && [ -n "$iron_en" ] || fail "EN gate/iron-rules heading missing"
+[ -n "$gate_zh" ] && [ -n "$iron_zh" ] || fail "ZH gate/iron-rules heading missing"
+[ "$gate_en" -lt "$iron_en" ] || fail "EN gate heading (line $gate_en) must precede the iron rules (line $iron_en)"
+[ "$gate_zh" -lt "$iron_zh" ] || fail "ZH gate heading (line $gate_zh) must precede the iron rules (line $iron_zh)"
+first_after_heading() {  # <file> <exact heading line> -> first non-blank line after it
+  awk -v h="$2" '$0 == h { f = 1; next } f && $0 !~ /^[[:space:]]*$/ { print; exit }' "$1"
+}
+sec2_en="$(first_after_heading "$EN" "## 2. Applicability check (before touching any command)")"
+sec2_zh="$(first_after_heading "$ZH" "## 2. 适用性检查(动命令之前)")"
+case "$sec2_en" in
+  "- **Deprecation gate**:"*) ;;
+  *) fail "EN §2 first bullet must be the deprecation gate; got: $sec2_en" ;;
+esac
+case "$sec2_zh" in
+  "- **弃用闸门**:"*) ;;
+  *) fail "ZH §2 first bullet must be the deprecation gate; got: $sec2_zh" ;;
+esac
+# heading-level parity, same method as verify-release [8] (fenced blocks stripped)
+awk '/^```/{f=!f} !f' "$EN" | grep -o '^#\+' > "$TMP/en.headings"
+awk '/^```/{f=!f} !f' "$ZH" | grep -o '^#\+' > "$TMP/zh.headings"
+if ! diff -q "$TMP/en.headings" "$TMP/zh.headings" >/dev/null; then
+  diff "$TMP/en.headings" "$TMP/zh.headings" | head -10
+  fail "heading-level parity mismatch (EN vs zh-CN)"
+fi
+# kept-not-gutted: the surviving mechanism sections are still in the body
+assert_contains "$EN" "## 8. Merge-back: CAS squash (the only legal sequence)"
+assert_contains "$EN" "parallel-workspace.sh --worktree"
+assert_contains "$ZH" "## 8. merge 回主线: CAS squash(唯一合法序列)"
+
+# --- B. asset AGENTS.md: one convention line, new default + exceptions ------
+conv_count_full="$(grep -c -- '^- \*\*\[MUST\] 并行工作区约定\*\*' "$FULL" || true)"
+conv_count_light="$(grep -c -- '^- \*\*\[MUST\] 并行工作区约定\*\*' "$LIGHT" || true)"
+[ "$conv_count_full" -eq 1 ] || fail "full asset: expected exactly one 并行工作区约定 line, got $conv_count_full"
+[ "$conv_count_light" -eq 1 ] || fail "light asset: expected exactly one 并行工作区约定 line, got $conv_count_light"
+CONV="$(grep -m1 -- '^- \*\*\[MUST\] 并行工作区约定\*\*' "$FULL" || true)"
+CONV_LIGHT="$(grep -m1 -- '^- \*\*\[MUST\] 并行工作区约定\*\*' "$LIGHT" || true)"
+[ -n "$CONV" ] || fail "full asset convention line unreadable"
+assert_output_contains "$CONV" "多 plan 并行开发**默认走宿主 agent 的原生 worktree 能力**"
+assert_output_contains "$CONV" "**已弃用**(保留不删除, 只修缺陷不加功能)"
+assert_output_contains "$CONV" "① 用户明确要求; ② 原生 worktree 不适用且该 skill 更合适"
+assert_output_contains "$CONV" "agent 附理由提议一次, 用户确认后才用"
+assert_output_contains "$CONV" "经**携带 AGENTSPACE/ 的项目根路径**调用"
+assert_output_contains "$CONV" "一个 plan 每仓库恰好一个 squash commit"
+assert_output_contains "$CONV" ".locks/ledger/"
+assert_output_not_contains "$CONV" "多 plan 并行开发走 agentspace-parallel skill"
+[ "$CONV" = "$CONV_LIGHT" ] || fail "full and light asset convention lines are not byte-identical"
+
+# --- C. templates: neutral comments, no skill pointer -----------------------
+assert_not_contains "$ASSETS/templates/plan.md" "agentspace-parallel"
+assert_not_contains "$ASSETS/templates/iteration-readme.md" "agentspace-parallel"
+assert_contains "$ASSETS/templates/plan.md" "多 plan 并行时据此判断改动面是否与其他进行中 plan 相交"
+assert_contains "$ASSETS/templates/iteration-readme.md" "<repo> <worktree 分支>:<base-sha>"
+
+# --- D. the default daily skill does not route to the deprecated one --------
+assert_not_contains "$REPO/skills/agentspace/SKILL.md" "agentspace-parallel"
+assert_not_contains "$REPO/skills/agentspace/SKILL.zh-CN.md" "agentspace-parallel"
+
+# --- E. machinery kept and still functional ---------------------------------
+[ -f "$ASSETS/scripts/parallel-workspace.sh" ] || fail "assets parallel-workspace.sh removed (kept-not-gutted violated)"
+assert_contains "$ASSETS/.gitignore" ".agentspace-parallel-workspace.txt"
+assert_contains "$REPO/skills/agentspace-update/versions/v1.7.0/architecture.json" '"scripts/parallel-workspace.sh"'
+
+SB="$(build_sandbox t41)"
+WS="$SB/AGENTSPACE"
+PWS="$WS/scripts/parallel-workspace.sh"
+DATA="$WS/.agentspace-parallel-workspace.txt"
+OUT="$(bash "$PWS" --init 1 "deprecated lane" "kept-alive")"
+assert_output_contains "$OUT" "registered: PLAN|0001|doing|deprecated lane|kept-alive"
+[ -f "$DATA" ] || fail "collaboration table missing after --init"
+OUT="$(bash "$PWS" --show)"
+assert_output_contains "$OUT" "PLAN|0001|doing|deprecated lane|"
+OUT="$(bash "$PWS" --remove 1)"
+assert_output_contains "$OUT" "removed: plan 0001"
+# the deployed workspace carries the rewritten convention line, not the old route
+assert_contains "$WS/AGENTS.md" "**默认走宿主 agent 的原生 worktree 能力**"
+assert_not_contains "$WS/AGENTS.md" "多 plan 并行开发走 agentspace-parallel skill"
+
+# --- F. README bilingual sync -----------------------------------------------
+assert_contains "$REPO/README.md" '| `agentspace-parallel` | **Deprecated (v1.7.0)**'
+assert_contains "$REPO/README.md" "| v1.7.0 |"
+assert_contains "$REPO/README.zh-CN.md" '| `agentspace-parallel` | **已弃用(v1.7.0)**'
+assert_contains "$REPO/README.zh-CN.md" "| v1.7.0 |"
+
+# --- G. changelog <-> asset <-> v1.0.0 history integrity ---------------------
+# The changelog's fenced replacement must be the asset line verbatim, and its
+# old-line anchor must be a prefix of the line the v1.0.0 archive quotes. An
+# intermediate archive rewriting that line is outside what this check asserts.
+python3 - "$CL" "$FULL" "$CL_V100" <<'PYEOF' || fail "changelog <-> asset <-> v1.0.0 history cross-check failed"
+import sys
+
+def bullet_lines(path):
+    return [l.strip() for l in open(path, encoding="utf-8").read().splitlines()
+            if l.strip().startswith("- **[MUST] 并行工作区约定**")]
+
+cl_path, full_path, v100_path = sys.argv[1], sys.argv[2], sys.argv[3]
+conv = bullet_lines(full_path)
+if len(conv) != 1:
+    sys.exit(f"asset convention line count = {len(conv)}")
+conv = conv[0]
+cl = open(cl_path, encoding="utf-8").read()
+conv_cl = bullet_lines(cl_path)
+if len(conv_cl) != 1:
+    sys.exit(f"changelog convention line count = {len(conv_cl)}")
+if conv_cl[0] != conv:
+    sys.exit("changelog replacement text is not the asset convention line verbatim")
+if "**AGENTS.md (step 8b" not in cl:
+    sys.exit("changelog misses the AGENTS.md step 8b marker")
+ANCHOR = "- **[MUST] 并行工作区约定**: 多 plan 并行开发走 agentspace-parallel skill(PR-like 本地泳道)。"
+if ANCHOR not in cl:
+    sys.exit("changelog misses the replaced-line anchor")
+v100 = bullet_lines(v100_path)
+if len(v100) != 1:
+    sys.exit(f"v1.0.0 archive convention line count = {len(v100)}")
+if not v100[0].startswith(ANCHOR):
+    sys.exit("v1.0.0 line does not extend the v1.7.0 old-line anchor")
+print("G OK")
+PYEOF
+
+rm -rf "$SB" "$TMP"
+echo "PASS t41"

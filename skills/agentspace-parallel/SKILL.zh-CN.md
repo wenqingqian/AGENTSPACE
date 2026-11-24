@@ -1,6 +1,6 @@
 ---
 name: agentspace-parallel
-description: AGENTSPACE 项目的并行开发 — 每 plan 一组 git worktree, PR-like 纯本地分支生命周期。一 plan = 一组 worktree = 每个被改仓库一个分支; 开发与测试(单测与 e2e)全在 worktree 内, 出结果等用户确认, 然后经 CAS 主线锁以恰好一个 squash commit 合回(主线无 merge commit、无 fast-forward、无记账 id)。覆盖重构感知 absorb(主线合入分支)、台账写竞争协议(scripts 自锁 + 台账锁)、共享资源(GPU/IO)仲裁与不满意分档(同分支迭代, 绝不重建 worktree)。当用户在根目录有 AGENTSPACE/ 工作区的项目上开启或管理并行工作线时使用(如 "并行启动 plan:NNNN"、"set up a parallel workspace"、"同时做第二个 plan"、"两个 plan 一起做")。
+description: 【已弃用 · 自 v1.7.0 起(保留不删除, 只修缺陷)】AGENTSPACE 项目的并行开发 — 每 plan 一组 git worktree, PR-like 纯本地分支生命周期(一 plan = 一组 worktree = 每个被改仓库一个分支; CAS squash 合回; 台账写竞争协议; 共享资源仲裁)。现在多数 agent 宿主已原生支持 worktree — 那是跑并行 plan 的默认方式。仅两种情况使用本 skill — (1) 用户明确要求用 agentspace-parallel; (2) 原生 worktree 不适用且本 skill 更合适 — 情形 (2) 附理由提议一次并等待用户确认。其余情况一律不用。
 ---
 
 # AGENTSPACE 项目的并行工作区(PR-like, 纯本地)
@@ -9,6 +9,21 @@ description: AGENTSPACE 项目的并行开发 — 每 plan 一组 git worktree, 
 > 依赖接线、资源工具)在 §1 项目发现中从该项目的 AGENTSPACE 动态读取, 本 skill 不硬编码任何路径。
 > 一切**纯本地**: 不 push、无远端 PR 机制; 发布仍是用户单独的决定, 不在本 skill 范围。
 > 单项目实例化后通常落成该项目 `AGENTSPACE/notes/` 下的一篇规范。
+
+## 弃用闸门(先读这里)
+
+**本 skill 自 v1.7.0 起已弃用 — 保留不删除, 只修缺陷、不加新功能。**
+现在多数 agent 宿主已原生支持 worktree, 那是在 AGENTSPACE 项目上跑并行 plan 的默认方式。
+除非满足以下**之一**, 否则不要使用本 skill:
+
+1. **用户明确要求用 agentspace-parallel** — 点名本 skill 或坚持用它。仅仅意味着"两个 plan 一起做"
+   的请求不算: 走宿主的原生 worktree 能力跑这些 plan。
+2. **原生 worktree 不适用、且本 skill 更合适**(如宿主没有原生 worktree 能力, 或任务需要本 skill 的
+   泳道模型 — 多仓库 plan 泳道、泳道协同表、泳道审计)。此情形
+   附理由提议一次并等待用户确认。[MUST]
+
+其余情况: 不要碰本 skill — 并行 plan 走宿主的原生 worktree 能力。以下各节对上述两种情况、
+以及已在跑泳道式并行的工作区仍然有效。
 
 ## 0. 铁律(不变量)
 
@@ -48,6 +63,8 @@ description: AGENTSPACE 项目的并行开发 — 每 plan 一组 git worktree, 
 
 ## 2. 适用性检查(动命令之前)
 
+- **弃用闸门**: 本会话必须依顶部闸门进入 — 用户点名要求本 skill, 或接受了本会话唯一一次提议 —
+  才可以动命令; 否则停下, 并行 plan 走宿主的原生 worktree 能力。
 - **改动面交集(纯信息——绝不当闸门)**: 目标 plan 文档的改动面声明(仓库清单 + 文件/语义面——plan 文档缺该声明时先由属主会话补上) vs 主线 plan 与其他活跃并行 plan, **按仓库逐一比对**。发现交集 → 点名对方 plan 并记入 iteration readme, 仅此而已。入场绝不因交集停下或排队(铁律 7)——该扫描只为 §7a 差距分析提供预判, 因为一切交集都在合回时显形并处理(§7/§8)。多个泳道改同一仓库完全合法, 相交与否皆是(git 原生支持同仓库多 worktree, 分支名不同)。
 - **对主检出未提交改动的依赖**: worktree 分支从主检出 HEAD 切, **不携带工作区未提交内容**; 有依赖先等其 commit。
 - 报告动作清单(worktree 路径 + 分支名 + repos.sh 登记行)取得用户一次确认——该确认同时满足 AGENTSPACE "登记须用户显式确认"的纪律, 之后不再逐步询问。

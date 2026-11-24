@@ -20,7 +20,7 @@
 ```
 <项目>/
 ├── AGENTS.md                  # 根引导: 项目背景 + 实验环境 + 关键代码仓库 + 何时读取规则
-├── worktrees/  .locks/        # agentspace-parallel 泳道与协同锁(按需创建; gitignore)
+├── worktrees/  .locks/        # 已弃用的 agentspace-parallel 泳道与协同锁(按需创建; gitignore)
 └── AGENTSPACE/                # 独立 git 仓库
     ├── AGENTS.md              # 核心入口: 结构/模块 what-when-how/纪律
     ├── plan.md                # 入口: Todo + Done(最近10条) + Base 基准计划
@@ -41,7 +41,7 @@
     ├── .agentspace-architecture.json  # 当前架构快照
     ├── .agentspace-repos              # 关键代码仓库登记处(只能由 scripts/repos.sh 改写)
     ├── .agentspace-whitelist          # 外部依赖白名单(standalone 模式)
-    ├── .agentspace-parallel-workspace.txt  # 并行工作区协同表(doing/test/merge + 异步便签; 按需创建, gitignore)
+    ├── .agentspace-parallel-workspace.txt  # 已弃用的并行工作区协同表(doing/test/merge + 异步便签; 按需创建, gitignore)
     ├── templates/  scripts/  .gitignore
 ```
 
@@ -68,7 +68,7 @@ Skill 是功能交付单元 — 在所有受支持平台上行为一致。标注
 | `agentspace-base-plan` | 场景 — 用户要求建基准计划/锚定方向 | 基准计划 — `plan/base/` 下的不可变方向锚点(独立计数, 派生 plan `--base NNNN` 关联); 持有审核门: 草稿写好后结束会话, 用户在文件上评论; 激活钉定校验并冻结文件(doctor 审计) |
 | `agentspace-exp` | 显式 — `/agentspace-exp`; 场景 — 实验意向时的一次性提议 | 实验记录 — 一个 exp = 一个大目标(其下容纳一组轮次): 持有登记门(仅限主动、仅限新目标; 开发收尾的正确性验证绝不登记)并驱动手册生命周期; 同一目标的后续轮次归并进行中 exp(已关闭的经 reopen-exp.sh 重开), 绝不一轮一个新 exp; 设计对齐委托 agentspace-better-exp, 报告委托 agentspace-better-exp-report |
 | `agentspace-code-clean` | 被动默认 — 登记仓库每次 commit 前; 主动层仅显式 | 两级卫生 — SKILL.md 为默认规则层(commit 门、注释 MUST、commit 文本规则; 融合 x-code-clean 与 x-better-commit 并集), CLEANUP.md 为仅显式的后处理流程(任意范围清理既有代码/注释、改写 commit、安全重建历史) |
-| `agentspace-parallel` | 场景触发 — 多 plan 并行推进时 | 本地 PR-like 并行工作区 — 每个 plan 一条泳道, 泳道内实施与验证, 用户确认后 CAS squash 合回主线恰好一个 commit |
+| `agentspace-parallel` | **已弃用(v1.7.0)** — 仅用户明确要求、或原生 worktree 不适用时使用(agent 附理由提议一次, 用户确认); 多 plan 并行默认走宿主 agent 的原生 worktree 能力 | 本地 PR-like 并行工作区 — 每个 plan 一条泳道, 泳道内实施与验证, 用户确认后 CAS squash 合回主线恰好一个 commit; 保留, 只修缺陷 |
 | `agentspace-better-exp` | 场景触发 — 用户选择登记实验之后 | 开跑前的实验设计讯问 — 五轴(范围、基线与对照公平、测量准确、数据完整、可复现与终止), 每次一问并附推荐答案 |
 | `agentspace-better-exp-report` | 场景触发 — 基于已记录实验数据写报告/总结/图时 | 实验报告的作图与文字规范 — 复用项目做图工具、色盲友好配色、误差棒注明 n; 自完备是核心文字规则 |
 
@@ -146,7 +146,7 @@ skills/                           # 功能交付单元 — 跨平台可移植
 ├── agentspace-handoff/           # 会话交接(仅显式)
 ├── agentspace-exp/               # 实验记录 — 登记门 + 生命周期(触发器; 命令 /agentspace-exp)
 ├── agentspace-code-clean/        # 登记关键仓库的两级卫生 — SKILL.md 被动规则 + 仅显式 CLEANUP 流程
-├── agentspace-parallel/          # 本地 PR-like 并行工作区(场景触发)
+├── agentspace-parallel/          # 本地 PR-like 并行工作区(v1.7.0 起已弃用)
 ├── agentspace-better-exp/        # 实验设计讯问(场景触发)
 └── agentspace-better-exp-report/ # 实验报告/作图写作规范(场景触发)
 tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  push-retry.sh   # 发布工具(仓库侧, 不随插件分发)
@@ -162,6 +162,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 | 版本 | 日期 | 更新内容 |
 | --- | --- | --- |
+| v1.7.0 | 2026-11-25 | agentspace-parallel 弃用(保留, 只修缺陷) — 多 plan 并行默认走宿主 agent 的原生 worktree 能力; 该 skill 仅在用户明确要求、或原生 worktree 不适用时使用(agent 附理由提议一次, 用户确认); 工作区 AGENTS.md 并行工作区约定补原生 worktree 默认规则(worktree 会话经携带 AGENTSPACE/ 的项目根路径调用台账脚本与 commit 门; 合回 = 一个 plan 每仓库恰好一个 squash commit, 先吸收主线并复测); skill 中英双语 description 与正文带弃用闸门, plan/iteration 模板不再指向该 skill; 脚本零改动, 泳道机制(parallel-workspace.sh、doctor [15] 泳道审计、status 泳道折叠)保留; 新增 t41 回归 |
 | v1.6.1 | 2026-09-24 | exp 目标分组 — 一个 exp = 一个大目标下的一组实验轮次: 只有大目标走登记门, 后续轮次(新参数轮/补测/增量结果)经手册新增的"轮次"节归并进行中 exp(配置按轮命名、数据按轮建目录), 无需再次确认; 已关闭 exp 经新增 reopen-exp.sh 重开(done→doing, 此前结论留痕"日志"节, 完成快照清空); complete-exp 收紧为目标有结论时才关闭; 修复 as_remove_row_section 对含括号节名静默不匹配; 双语 skill/资产 AGENTS.md/README 同步, 新增 t40 回归, t13/t39/发布门扩展 |
 | v1.6.0 | 2026-09-13 | 新增 skill agentspace-init-light + 命令 /agentspace-init-light — 仅 plan 模块的轻量工作区(plan.md + plan/ 含基准计划生命周期; scripts/templates 整套与 init 同源共享); 模块流转脚本经新的 lib.sh as_require_module 守卫拒绝并提示扩展路径; complete-plan 在 notes 模块缺席时适配收尾提示; update 流新增 light→full 扩展契约(走 changelog 链前先从规范资产扩展); 发布门新增 [15] init-light 资产契约检查 |
 | v1.5.3 | 2026-09-12 | 文件评审驱动的 code-clean 规则硬化 — 注释必须自洽于改动后的代码(禁反馈驱动与缺失上下文, 改动前的代码属于缺失上下文); 四类分级单条拆为逐条 MUST; 过程叙述由 WARN 升 MUST; 新增 MUST 禁机器指纹(IP/主机名/用户路径)与秘密; 注释规则明确同样约束 commit 文本; SKILL description 去举例、改为必读本文 |

@@ -22,7 +22,7 @@ A **light workspace** contains only the plan module — `plan.md` + `plan/` with
 ```
 <project>/
 ├── AGENTS.md                  # Root guide: project overview + env + key repos + when-to-read rules
-├── worktrees/  .locks/        # agentspace-parallel lanes & coordination locks (created on demand; gitignored)
+├── worktrees/  .locks/        # deprecated agentspace-parallel lanes & coordination locks (created on demand; gitignored)
 └── AGENTSPACE/                # Independent git repo
     ├── AGENTS.md              # Core entry: structure / module what-when-how / discipline
     ├── plan.md                # Entry: Todo + Done (latest 10) + Base anchors
@@ -43,7 +43,7 @@ A **light workspace** contains only the plan module — `plan.md` + `plan/` with
     ├── .agentspace-architecture.json  # Current architecture snapshot
     ├── .agentspace-repos              # Key code-repo registry (written only by scripts/repos.sh)
     ├── .agentspace-whitelist          # External-dependency whitelist (standalone mode)
-    ├── .agentspace-parallel-workspace.txt  # Parallel-workspace coordination table (doing/test/merge + sticky notes; created on demand, gitignored)
+    ├── .agentspace-parallel-workspace.txt  # Deprecated parallel-workspace coordination table (doing/test/merge + sticky notes; created on demand, gitignored)
     ├── templates/  scripts/  .gitignore
 ```
 
@@ -70,7 +70,7 @@ Skills are the functional delivery unit — they behave identically on every sup
 | `agentspace-base-plan` | Situational — user asks for a base plan or a direction anchor | Base plans — immutable direction anchors in `plan/base/` (separate counter, `--base NNNN` lineage on derived plans); holds the review gate: draft written, session ends, user comments on the file; activation pins a checksum and freezes the file (doctor-audited) |
 | `agentspace-exp` | Explicit — `/agentspace-exp`; situational — one-time offer on an experiment mention | Experiment records — one exp = one goal holding a group of rounds: holds the enrollment gate (opt-in only, new GOALS only; correctness-verification runs never enrolled) and drives the manual lifecycle; follow-up rounds under the same goal fold into the open exp (closed goals reopen via reopen-exp.sh), never a new exp per round; delegates design alignment to agentspace-better-exp and reports to agentspace-better-exp-report |
 | `agentspace-code-clean` | Passive default — before every commit in a registered key repo; active level explicit-only | Two-level hygiene — SKILL.md carries the default rule layer (commit gate, comment MUSTs, commit-text rules; merged union of x-code-clean and x-better-commit), CLEANUP.md the explicit-only post-processing procedures (clean past code/comments over any range, rewrite commit messages, rebuild history safely) |
-| `agentspace-parallel` | Situational — when multiple plans proceed in parallel | Local PR-like parallel workspaces — one worktree lane per plan, in-lane implementation and verification, one CAS squash-merge commit back to mainline after user confirmation |
+| `agentspace-parallel` | **Deprecated (v1.7.0)** — only on explicit user request, or when native worktrees are unsuitable (proposed once with the reason, user-confirmed); the default for parallel plans is the host's native worktree feature | Local PR-like parallel workspaces — one worktree lane per plan, in-lane implementation and verification, one CAS squash-merge commit back to mainline after user confirmation; kept, fix-only |
 | `agentspace-better-exp` | Situational — after the user opts into recording an experiment | Experiment-design interrogation before launch — five axes (scope, baseline/control fairness, measurement accuracy, data completeness, reproducibility/stopping), one question at a time with a recommended answer |
 | `agentspace-better-exp-report` | Situational — writing a report/summary/figures from recorded experiment data | Figure and prose standards for experiment reports — reuse project plotting tools, colorblind-safe palette, error bars with stated n; self-containment is the core prose rule |
 
@@ -148,7 +148,7 @@ skills/                           # The functional unit — portable across plat
 ├── agentspace-handoff/           # Session handoffs (explicit only)
 ├── agentspace-exp/               # Experiment records — enrollment gate + lifecycle (trigger; command /agentspace-exp)
 ├── agentspace-code-clean/        # Two-level hygiene for registered key repos — passive rules in SKILL.md + explicit-only CLEANUP procedures
-├── agentspace-parallel/          # Local PR-like parallel workspaces (situational)
+├── agentspace-parallel/          # Local PR-like parallel workspaces (deprecated since v1.7.0)
 ├── agentspace-better-exp/        # Experiment-design interrogation (situational)
 └── agentspace-better-exp-report/ # Experiment report/figure writing guidance (situational)
 tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  push-retry.sh   # Release tooling (repo-side, not part of the plugin)
@@ -164,6 +164,7 @@ See `skills/agentspace-update/DEVELOPMENT.md` for the contributor guide on addin
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| v1.7.0 | 2026-11-25 | agentspace-parallel deprecated (kept, fix-only) — parallel plans default to the host agent's native worktree feature; the skill is used only on explicit user request, or when native worktrees are unsuitable (agent proposes once with the reason, user confirms); the workspace AGENTS.md 并行工作区约定 rule gains the native-worktree defaults (worktree sessions reach the ledger scripts and the commit gate through the project-root path that carries AGENTSPACE/; merge-back = one squash commit per repo per plan after absorbing the mainline and re-testing); skill description and body carry the deprecation gate in both languages, plan/iteration templates no longer point at the skill; scripts unchanged, lane machinery (parallel-workspace.sh, doctor [15] lane audits, status lane folding) kept; new t41 regression |
 | v1.6.1 | 2026-09-24 | exp goal grouping — one exp = one goal holding a group of experiment rounds: new GOALS only go through the enrollment gate, follow-up rounds (new parameter rounds, re-measurements, incremental results) fold into the open exp via the manual's new 轮次 section (run-prefixed configs, per-run data dirs) with no re-confirmation; closed goals reopen via the new reopen-exp.sh (done→doing, previous conclusion preserved in the manual's 日志, completion snapshot cleared); complete-exp tightens to goal-conclusion timing; as_remove_row_section fixed to match section headings literally (parenthesised names silently never matched); bilingual skills/AGENTS.md assets/README synced, t40 regression, t13/t39/gate extensions |
 | v1.6.0 | 2026-09-13 | New skill agentspace-init-light + /agentspace-init-light — plan-only light workspace (plan.md + plan/ with the base-plan lifecycle; the full scripts/templates set shared with init); module-bound scripts refuse with an expansion hint via the new lib.sh as_require_module guard; complete-plan adapts its closing hint when the notes module is absent; the update flow gains the light→full expansion contract (expand from the canonical assets before the changelog chain); release gate gains the init-light asset contract check [15] |
 | v1.5.3 | 2026-09-12 | code-clean rule hardening from file review — comments must be self-contained in the current code (feedback-driven and context-missing comments banned; the pre-change code counts as missing context); the four-way tier bullet split into individual MUSTs; process narration upgraded from WARN to MUST; a new MUST bans machine fingerprints (IPs, hostnames, user paths) and secrets; the comment rules now bind commit text explicitly; the SKILL descriptions slimmed to a must-read-this-file directive |

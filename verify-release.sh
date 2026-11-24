@@ -381,7 +381,10 @@ for pair in "skills/agentspace-update|skip to the next existing archive|跳过�
             "skills/agentspace-better-exp|enrollment always requires explicit user confirmation, never automatic|登记必须经用户显式确认, 绝不自动进行" \
             "skills/agentspace-exp|at most once per session|同一会话内最多提议一次" \
             "skills/agentspace-exp|never a new exp per round|绝不一轮一个新 exp" \
-            "skills/agentspace-base-plan|Immediately end the session|直接结束本会话"; do
+            "skills/agentspace-base-plan|Immediately end the session|直接结束本会话" \
+            "skills/agentspace-parallel|propose it once with the reason and wait for the user's confirmation|附理由提议一次并等待用户确认" \
+            "skills/agentspace-parallel|that is the default for running parallel plans|跑并行 plan 的默认方式" \
+            "skills/agentspace-parallel|does NOT qualify|的请求不算"; do
   skill="${pair%%|*}"; rest="${pair#*|}"
   en="${rest%%|*}"; zh="${rest#*|}"
   grep -Fq -- "$en" "$ROOT/$skill/SKILL.md" || {

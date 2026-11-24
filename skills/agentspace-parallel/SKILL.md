@@ -1,6 +1,6 @@
 ---
 name: agentspace-parallel
-description: Parallel development on AGENTSPACE-managed projects — per-plan git worktrees with a PR-like, local-only branch lifecycle. One plan = one worktree set = one branch per touched repo; develop + test (unit and e2e) inside the worktree, present results and wait for user confirmation, then merge back as exactly ONE squash commit per repo through a compare-and-swap mainline lock (no merge commits, no fast-forward, no bookkeeping ids on the mainline). Covers refactor-aware absorb (mainline merges INTO the branch), ledger write-contention protocol (scripts self-lock + ledger lock), shared resource (GPU/IO) arbitration, and dissatisfaction tiers (iterate on the same branch — never rebuild the worktree). Use when the user starts or manages a parallel work line on a project whose root has an AGENTSPACE/ workspace (e.g. "并行启动 plan:NNNN", "set up a parallel workspace", "同时做第二个 plan", "work on two plans at once").
+description: DEPRECATED since v1.7.0 (kept, not removed; fix-only) — Parallel development on AGENTSPACE-managed projects — per-plan git worktrees with a PR-like, local-only branch lifecycle (one plan = one worktree set = one branch per repo; CAS squash merge-back; ledger write-contention protocol; shared-resource arbitration). Most agent hosts now ship native worktree support — that is the default for running parallel plans. Use this skill ONLY when (1) the user explicitly asks for agentspace-parallel, or (2) native worktrees are unsuitable and this skill is the better fit — in case (2) propose it once with the reason and wait for the user's confirmation. In every other case do not use it.
 ---
 
 # Parallel workspaces on AGENTSPACE-managed projects (PR-like, local-only)
@@ -11,6 +11,24 @@ description: Parallel development on AGENTSPACE-managed projects — per-plan gi
 > Everything is **local**: no push, no remote PR machinery; publishing stays user-gated and
 > out of scope. A single-project instantiation usually lands as one note under the project's
 > `AGENTSPACE/notes/`.
+
+## Deprecation gate (read this first)
+
+**This skill is DEPRECATED since v1.7.0 — kept, not removed, fix-only (no new features).**
+Most agent hosts now ship native worktree support, and that is the default way to run parallel
+plans on an AGENTSPACE-managed project. Do NOT use this skill unless ONE of these holds:
+
+1. **The user explicitly asks for agentspace-parallel** — names the skill or insists on it. A
+   request that merely means "work on two plans at once" does NOT qualify: run the plans through
+   the host's native worktree feature.
+2. **Native worktrees are unsuitable for the task and this skill is the better fit** (e.g. the
+   host has no native worktree feature, or the task needs this skill's lane model — multi-repo
+   plan lanes, the lane collaboration table, lane audits). In this case
+   propose it once with the reason and wait for the user's confirmation. [MUST]
+
+Every other case: leave this skill alone — parallel plans run through the host's native worktree
+feature. The sections below stay authoritative for the two cases above and for workspaces that
+already run lane-based parallel work.
 
 ## 0. Iron rules (invariants)
 
@@ -68,6 +86,9 @@ takeover to the user — never silently break a lock.
 
 ## 2. Applicability check (before touching any command)
 
+- **Deprecation gate**: this session must be here under the top gate — the user named this skill
+  or insisted on it, or accepted the once-per-session proposal — before touching any command;
+  otherwise stop and run the parallel plans through the host's native worktree feature.
 - **Change-surface intersection (informational — never a gate)**: the target plan doc's
   change-surface declaration (repo list + file/semantic surface — if the plan doc lacks one, the
   owner session writes it first) vs the mainline plan and every other active parallel plan, per

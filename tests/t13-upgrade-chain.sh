@@ -235,10 +235,17 @@ edit(A, "完整规则见 agentspace-commit skill。", "完整规则见 agentspac
      "v0.6.4", "AGENTS.md commit 门行: skill 引用更名")
 
 # --- v1.0.0: AGENTS.md 纪律 gains the parallel-workspace bullet (8b). The bullet
-#     text is read from the canonical asset at replay time — inlining a copy here
-#     would be a second source of truth that can silently drift. ---
-PAR_BULLET = [l for l in open(f"{ASSET}/AGENTS.md").read().splitlines()
-              if l.startswith("- **[MUST] 并行工作区约定**")][0]
+#     is pinned inline, NOT sourced from the live asset — v1.7.0 rewrites that
+#     asset line, so live sourcing would insert the new text and the v1.7.0 op
+#     below could never match its anchor (frozen history, same inline pattern as
+#     the v1.5.2 lesson). ---
+PAR_BULLET = (
+    "- **[MUST] 并行工作区约定**: 多 plan 并行开发走 agentspace-parallel skill(PR-like 本地泳道)。"
+    "固定位置 `worktrees/<plan-id>/<仓库名>/` 与锁目录 `.locks/` 在**项目根**(非 AGENTSPACE/ 内); "
+    "内嵌形态下宿主仓库必须先经 .gitignore 豁免这两个路径(锁 owner 文件含记账 id 字面量, 被 "
+    "`git add -A` 扫入会触发 commit 门)。并行期台账写操作: 脚本自带锁, 内容文档写前取 "
+    "`.locks/ledger/`; 永不 `git -C AGENTSPACE add -A` 一把梭(逐路径 add)"
+)
 GATE_LINE = '- **[MUST] commit 门**: 登记仓库 commit 前必过 `scripts/commit-check.sh <仓库> "<message>"`(见 关键代码仓库 节); 未登记仓库先登记后提交; 登记/出册必须用户显式确认'
 edit(A, GATE_LINE, GATE_LINE + "\n" + PAR_BULLET,
      "v1.0.0", "AGENTS.md 纪律: 并行工作区约定行")
@@ -440,6 +447,13 @@ edit(A, CREATE_OLD_V161, CREATE_NEW_V161, "v1.6.1", "AGENTS.md 纪律: 创建前
 edit(A, "exp 创建/完成 · 模块注册", "exp 创建/完成/重开 · 模块注册",
      "v1.6.1", "AGENTS.md 里程碑行: exp 重开触发点")
 
+# --- v1.7.0: agentspace-parallel deprecation (8b per the v1.7.0 changelog —
+#     AGENTS.md 1 edit: the 并行工作区约定 line is replaced whole; old text
+#     pinned inline per the v1.5.2 lesson, new text live-sourced from the
+#     canonical asset). The two template edits are comment-only (8a). ---
+edit(A, PAR_BULLET, aline("- **[MUST] 并行工作区约定**"),
+     "v1.7.0", "AGENTS.md 纪律: 并行工作区约定行整行替换(agentspace-parallel 弃用)")
+
 # ---------- STEP 8c: version markers ----------
 r = subprocess.run(f"cd {WS} && bash {REPO}/skills/agentspace-update/scripts/update-version.sh {CUR}",
                    shell=True, capture_output=True, text=True)
@@ -479,6 +493,11 @@ assert_contains "$WS/AGENTS.md" "禁止 IP/主机名等机器标识与秘密"   
 assert_contains "$WS/AGENTS.md" "一个 exp = 一个大目标下的一组实验轮次"      # v1.6.1: exp 目标粒度 (8b)
 assert_contains "$WS/AGENTS.md" "后续轮次归并"                             # v1.6.1: exp when 行 (8b)
 assert_contains "$WS/AGENTS.md" "exp 创建/完成/重开"                        # v1.6.1: 里程碑行 (8b)
+assert_contains "$WS/AGENTS.md" "**默认走宿主 agent 的原生 worktree 能力**"        # v1.7.0: 并行约定行默认原生 worktree (8b)
+assert_not_contains "$WS/AGENTS.md" "多 plan 并行开发走 agentspace-parallel skill"  # v1.7.0: 旧默认路由不残留
+assert_contains "$WS/AGENTS.md" "一个 plan 每仓库恰好一个 squash commit"           # v1.7.0: 合回形态规则 (8b)
+[ -f "$WS/scripts/parallel-workspace.sh" ] || fail "parallel-workspace.sh missing after 8a (kept, deprecated)"
+assert_not_contains "$WS/templates/plan.md" "agentspace-parallel"                 # v1.7.0: 模板注释中性化 (8a)
 [ -f "$WS/scripts/reopen-exp.sh" ] || fail "v1.6.1 reopen-exp.sh missing after 8a"
 assert_contains "$WS/templates/exp-manual.md" "## 轮次"                    # v1.6.1: 模板轮次节 (8a)
 assert_contains "$WS/plan.md" "| ID | 计划 | 基准 | 创建日期 | 链接 |"    # v1.5.0: plan.md Todo schema

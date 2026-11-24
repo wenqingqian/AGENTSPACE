@@ -67,6 +67,7 @@ Tags:
 - `[Breaking]` — removes or fundamentally restructures something; data may be lost
 - `[Schema]` — table column changes; existing data may need transformation
 - `[Addition]` — new files/sections; non-destructive
+- `[Deprecation]` — withdraws a default path or trigger while keeping the capability for explicit use; non-destructive
 - `[Fix]` — bug fix or wording correction; non-destructive
 
 **CHANGELOG quality requirements (MUST)**:
@@ -201,6 +202,10 @@ Any mismatch means a rule exists in one language only — fix before release.
 - **Capability-only bumps**: bump the version only when the plugin's capability changes; dev-tooling and doc changes (new-version.sh, verify-release.sh, tests, SKILL text, historical changelog anchors) ship without a version — management improvements.
 - **Archive count is a cost**: every version adds a CHANGELOG+architecture pair that the upgrade chain replays (t13) and users carry. Prefer fewer, richer archives over many thin ones.
 
+## Deprecated components
+
+- `agentspace-parallel` (since v1.7.0): kept, not removed, **fix-only** — no new features and no new primitives. Parallel plans default to the host's native worktree feature; the skill is used only on explicit user request, or on a once-per-session proposal the user confirms (see the skill's deprecation gate). Its tests (t21–t25, t31, t38) and `scripts/parallel-workspace.sh` stay in the tree and in the release gates. Removal is a deliberate decision for a future major version — never a drive-by deletion.
+
 ## Release pipeline (MUST)
 
 Fixed gate sequence for every release (hard gates, agent-driven execution — there is no single one-command pipeline; the gates below are the template):
@@ -208,7 +213,7 @@ Fixed gate sequence for every release (hard gates, agent-driven execution — th
 1. `new-version.sh X.Y.Z` — 8 version markers (all three plugin manifests, marketplace top + plugins[0], init asset version + architecture, init-light asset architecture) + the `versions/vX.Y.Z/` archive skeleton.
 2. Write `versions/vX.Y.Z/CHANGELOG.md` — every change block carries Migration instructions (8a scripts / 8b AGENTS.md text ops / 8c markers / plugin-side / dev-only); this is the upgrade chain's instruction sheet.
 3. **Rehearse the update (MUST for every new changelog)**: `bash rehearse-update.sh <old-ref> <new-version>` — sandbox built from the previous version's assets (`git archive <old-ref>`), the new changelog's Migration instructions applied (8a + 8c mechanical; 8b agent-executed per the changelog), convergence verified (markers / scripts byte-identical / doctor green / status renders). Writes the record `versions/vX.Y.Z/rehearsal.md`; a release with a new changelog but no PASSING record fails verify-release [11].
-4. `bash verify-release.sh` → [pass] (checks [0]-[14], incl. the rehearsal record, the realized-literal guard, the parallel-workspace gitignore contract, and skill/command frontmatter YAML).
+4. `bash verify-release.sh` → [pass] (checks [0]-[15], incl. the rehearsal record, the realized-literal guard, the parallel-workspace gitignore contract, skill/command frontmatter YAML, and the init-light asset contract).
 5. `bash self-test.sh` → all green (all `tests/t[0-9]*.sh`, incl. t13 full-chain replay and the plugin-manifest contract).
 6. code review pipeline (major + sub-1/sub-2 + merger + executor) — 发布走 code review.
 7. Commit + push.
