@@ -25,7 +25,7 @@ set -e
 assert_output_contains "$OUT" "== AGENTSPACE initialized (light — plan module only) =="
 assert_output_contains "$OUT" "初始化一致性 ✓"
 [ -f "$SB/project/AGENTS.md" ] || fail "root AGENTS.md not created"
-assert_contains "$SB/project/AGENTS.md" "light 版"
+assert_contains "$SB/project/AGENTS.md" "light edition"
 
 # --- 2) exact tree: plan module + shared trees, no other module entry files ---
 for f in AGENTS.md plan.md plan/index.md .gitignore .agentspace-version.json \
@@ -55,7 +55,7 @@ done
 assert_contains "$WS/AGENTS.md" "## agentspace edition"
 grep -A1 '^## agentspace edition$' "$WS/AGENTS.md" | grep -qx 'light' || fail "edition block value is not 'light'"
 assert_contains "$WS/AGENTS.md" "## agentspace mode"
-assert_contains "$WS/AGENTS.md" "未初始化模块"
+assert_contains "$WS/AGENTS.md" "### Uninitialized modules (light workspace)"
 python3 - "$WS/.agentspace-architecture.json" <<'EOF' || fail "light architecture contract"
 import json, sys
 d = json.load(open(sys.argv[1]))

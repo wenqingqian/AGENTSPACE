@@ -8,9 +8,14 @@ set -euo pipefail
 # <TAG> is the pre-update rollback tag: it supplies the state to compare against
 # for the workspace-owned AGENTS.md sections and for the broken-link set.
 # --retired tokens are path/id tokens the update was supposed to eliminate
-# outside the immutable plan/base/ area. --synced names the changelog chain's
-# agents-md-baseline.md files (repeatable): with one, every managed line the
-# asset dropped must be gone from the workspace's managed text.
+# outside the immutable plan/base/ area. --synced names the baselines the
+# AGENTS.md sync ran with (repeatable: every --baseline file of the changelog's
+# sync line, and the light-expansion sync's): with one, the workspace's
+# managed text and the asset's must name each other — every managed line the
+# asset dropped must be gone from the workspace, and every managed line the
+# asset adds must be present in it, so a skipped sync fails in either
+# direction. A workspace that was light at <TAG> must no longer carry its
+# light edition block — and no workspace may carry one after an update.
 #
 # Nothing under the workspace is written.
 
@@ -125,12 +130,17 @@ fi
 # A section is workspace content when it is neither a state block nor managed
 # by the plugin — neither in the canonical asset, nor at the pre-update version,
 # where the tag's architecture snapshot lists the managed sections. The three
-# user-owned sections and every custom section must still exist with a
-# byte-identical body, paired by heading key so a renamed heading still finds
-# its former body. A section the plugin managed before the update may be
+# user-owned sections and every custom section must still exist, paired by
+# heading key so a renamed heading still finds its former body: a custom
+# section with a byte-identical body, a user-owned one with the lines the
+# workspace wrote unchanged. A section the plugin managed before the update may be
 # reworded, renamed or removed by the release (sync-agents-md reduces a removed
 # one to its heading and the workspace's additions), and the mode and edition
 # blocks are state: the edition block legitimately disappears (light → full).
+# A user-owned section is compared by the workspace's own lines — the plugin's
+# guidance and placeholder inside it follow the asset (ul_agents_own_lines);
+# without the baselines (--synced) the verifier cannot tell a renewed guidance
+# line from a user edit and refuses to vouch for the file.
 asset_keys=""
 tag_managed=""
 owned_by_workspace() {
@@ -160,8 +170,12 @@ if git -C "$WS" show "$TAG:AGENTS.md" > "$TMP/AGENTS.at-tag.md" 2>/dev/null; the
       continue
     fi
     if [ "$oldh" != "$newh" ]; then ul_kv agents_md_heading_renamed "$oldh -> $newh"; fi
-    old_body="$(ul_md_body_by_key "$TMP/AGENTS.at-tag.md" "$key")"
-    new_body="$(ul_md_body_by_key "$WS/AGENTS.md" "$key")"
+    # the workspace's own lines must come through unchanged; the plugin's text
+    # inside the section (guidance, placeholder) may follow the asset
+    old_body="$(ul_agents_own_lines "$TMP/AGENTS.at-tag.md" "$key" "$TMP" "$ASSETS/AGENTS.md" ${SYNCED[@]+"${SYNCED[@]}"})" \
+      || { fail_one "cannot read the user-owned AGENTS.md section $newh"; continue; }
+    new_body="$(ul_agents_own_lines "$WS/AGENTS.md" "$key" "$TMP" "$ASSETS/AGENTS.md" ${SYNCED[@]+"${SYNCED[@]}"})" \
+      || { fail_one "cannot read the user-owned AGENTS.md section $newh"; continue; }
     if [ "$old_body" != "$new_body" ]; then
       fail_one "user-owned AGENTS.md section changed: $newh"
       ul_user_owned_key "$key" && user_fail=1
@@ -184,10 +198,37 @@ else
   fail_one "cannot read AGENTS.md at $TAG"
 fi
 
+# ---- light -> full: the edition block is gone ----
+# The update always installs the full asset, so a light workspace is a full
+# one afterwards — an edition block must not survive the update in any shape.
+# A block on a workspace that was light at the tag means the module files were
+# expanded while AGENTS.md stayed the light one; a block on any other
+# workspace means the file was not brought to the full shape at all.
+_ed_then="$(ul_agents_edition "$TMP/AGENTS.at-tag.md")"
+_ed_now=""
+[ -f "$WS/AGENTS.md" ] && _ed_now="$(ul_agents_edition "$WS/AGENTS.md")"
+ul_kv agents_md_edition "${_ed_now:-full}"
+if [ "$_ed_then" = light ] && [ "$_ed_now" = light ]; then
+  fail_one "the workspace was light and AGENTS.md still carries its light edition block — the module files were expanded without the AGENTS.md sync"
+elif [ "$_ed_now" = light ]; then
+  fail_one "AGENTS.md carries a light edition block after an update that did not start from a light workspace — the file was not brought to the full shape"
+fi
+
 # ---- broken links: no new ones ----
 ul_broken_links worktree > "$TMP/links.now" 2>/dev/null || true
 ul_broken_links tree "$TAG" > "$TMP/links.then" 2>/dev/null || true
-grep -Fvx -f "$TMP/links.then" "$TMP/links.now" > "$TMP/links.new" 2>/dev/null || true
+ul_asset_broken_links > "$TMP/links.shipped.all" 2>/dev/null || true
+# Only a file the update installed (absent at <TAG>) may subtract its shipped
+# broken links — that is the expansion case. A file that already existed at
+# the tag is covered by links.then for its day-one links; a broken link the
+# release introduced into it must be reported.
+: > "$TMP/links.shipped"
+while IFS=$'\t' read -r _sf _st; do
+  [ -n "$_sf" ] || continue
+  if git -C "$WS" cat-file -e "$TAG:$_sf" 2>/dev/null; then continue; fi
+  printf '%s\t%s\n' "$_sf" "$_st" >> "$TMP/links.shipped"
+done < "$TMP/links.shipped.all"
+grep -Fvx -f "$TMP/links.then" "$TMP/links.now" 2>/dev/null | grep -Fvx -f "$TMP/links.shipped" > "$TMP/links.new" 2>/dev/null || true
 n_links=0
 while IFS=$'\t' read -r _f _t; do
   [ -n "$_f" ] || continue
@@ -197,31 +238,43 @@ while IFS=$'\t' read -r _f _t; do
 done < "$TMP/links.new"
 ul_kv new_broken_links "$n_links"
 
-# ---- sync enforcement: with a declared baseline, every managed line the
-# asset dropped must be gone from the workspace's managed text; its survival
-# means the sync never ran or only partly did, while the markers already
-# claim the new version. Workspace additions after the marker that duplicate
-# a dropped line are the one false-positive shape — confirm against the
-# changelog before treating this as an update failure. ----
+# ---- sync enforcement: with a declared baseline, the workspace's managed
+# text and the asset's must name each other — every managed line the asset
+# dropped must be gone from it, and every managed line the asset adds must be
+# present in it. A survivor of the first direction, or a stranger to the
+# second, means the sync never ran or only partly did, while the markers
+# already claim the new version. Workspace additions after the marker that
+# duplicate a dropped line are the one false-positive shape of the first
+# direction — confirm against the changelog before treating this as an update
+# failure. ----
 n_dropped=0
+n_missing=0
 if [ -f "$WS/AGENTS.md" ] && [ "${#SYNCED[@]}" -gt 0 ]; then
   for _baseline in ${SYNCED[@]+"${SYNCED[@]}"}; do
     if [ ! -f "$_baseline" ]; then
       fail_one "sync baseline not found: $_baseline"
       continue
     fi
+    # Three line lists in one form (comments stripped, trimmed, CR ignored,
+    # blank lines out): the baseline's and the asset's managed text with their
+    # user-owned and state sections left out, and the workspace's managed text.
     ul_md_headings "$_baseline" > "$TMP/b.headings"
-    _b_user=""
+    _b_skip=""
     while IFS=$'\t' read -r _s _h; do
-      if ul_user_owned_key "$(ul_heading_key "$_h")"; then _b_user="$_b_user$_s"$'\n'; fi
+      _bk="$(ul_heading_key "$_h")"
+      if ul_user_owned_key "$_bk" || ul_state_key "$_bk"; then _b_skip="$_b_skip$_s"$'\n'; fi
     done < "$TMP/b.headings"
-    ul_md_outside_sections "$_baseline" "$_b_user" | grep -v '^[[:space:]]*$' > "$TMP/b.lines" || true
+    ul_md_managed_lines "$_baseline" "$_b_skip" > "$TMP/b.lines" || true
     ul_md_headings "$ASSETS/AGENTS.md" > "$TMP/a.headings"
-    _a_user=""
+    _a_skip=""
     while IFS=$'\t' read -r _s _h; do
-      if ul_user_owned_key "$(ul_heading_key "$_h")"; then _a_user="$_a_user$_s"$'\n'; fi
+      _ak="$(ul_heading_key "$_h")"
+      if ul_user_owned_key "$_ak" || ul_state_key "$_ak"; then _a_skip="$_a_skip$_s"$'\n'; fi
     done < "$TMP/a.headings"
-    ul_md_outside_sections "$ASSETS/AGENTS.md" "$_a_user" | grep -v '^[[:space:]]*$' > "$TMP/a.lines" || true
+    ul_md_managed_lines "$ASSETS/AGENTS.md" "$_a_skip" > "$TMP/a.lines" || true
+    # The workspace's unmanaged set comes from the asset's headings: a plugin
+    # section the release removed is "unknown to the asset" there, and its
+    # lines must stay in the dropped-line check below.
     ul_md_managed_lines "$WS/AGENTS.md" "$(ul_md_unmanaged_linenos "$WS/AGENTS.md")" > "$TMP/w.lines" || true
     while IFS= read -r _l; do
       [ -n "$_l" ] || continue
@@ -230,9 +283,20 @@ if [ -f "$WS/AGENTS.md" ] && [ "${#SYNCED[@]}" -gt 0 ]; then
       n_dropped=$((n_dropped + 1))
       fail_one "baseline managed line survives but the asset dropped it (sync skipped or incomplete): $_l"
     done < "$TMP/b.lines"
+    # The converse: every managed line of the asset must be in the workspace's
+    # managed text. Without it a release that only adds managed lines makes a
+    # skipped sync indistinguishable from a ran one.
+    while IFS= read -r _l; do
+      [ -n "$_l" ] || continue
+      if ! grep -Fqx -- "$_l" "$TMP/w.lines"; then
+        n_missing=$((n_missing + 1))
+        fail_one "asset managed line is not in the workspace (sync skipped or incomplete): $_l"
+      fi
+    done < "$TMP/a.lines"
   done
 fi
 ul_kv sync_dropped_refs "$n_dropped"
+ul_kv sync_missing_refs "$n_missing"
 
 # ---- retired tokens ----
 n_retired=0

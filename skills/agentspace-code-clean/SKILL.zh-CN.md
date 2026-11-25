@@ -1,6 +1,6 @@
 ---
 name: agentspace-code-clean
-description: AGENTSPACE 关键代码仓库的两级代码/注释/commit 卫生。第一级为被动默认 — 登记于 AGENTSPACE/.agentspace-repos 的仓库(或含 AGENTSPACE/ 工作区的项目内任何 git 仓库)中写入的代码、注释与 commit 文本都遵守本 skill 规则, commit 前由 AGENTSPACE/scripts/commit-check.sh 把门; 动手写入或审查前必须通读本文件, 全部规则与分级以本文件为准。第二级为主动显式 — 用户显式要求清理既有代码/注释、跑风格检查或改写 commit message 时, 阅读本 skill 目录内的 CLEANUP.md 并照做; 绝不自动触发。
+description: AGENTSPACE 关键代码仓库的两级代码/注释/commit 卫生。第一级为被动默认 — 登记于 AGENTSPACE/.agentspace-repos 的仓库(或含 AGENTSPACE/ 工作区的项目内任何 git 仓库)中写入的代码、注释与 commit 文本都遵守本 skill 规则, commit 前由 AGENTSPACE/scripts/commit-check.sh 把门; 动手写入或审查前必须通读本文件, 全部规则以本文件为准。第二级为主动显式 — 用户显式要求清理既有代码/注释或改写 commit message 时, 阅读本 skill 目录内的 CLEANUP.md 并照做; 绝不自动触发。
 ---
 
 # AGENTSPACE Code-Clean

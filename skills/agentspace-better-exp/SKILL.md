@@ -1,6 +1,6 @@
 ---
 name: agentspace-better-exp
-description: Experiment-design interrogation for AGENTSPACE workspaces (x-grilling style). Activate ONLY when BOTH hold — (1) an AGENTSPACE workspace exists in the project root, AND (2) enrollment was confirmed via the agentspace-exp trigger (explicit /agentspace-exp request or accepted one-time offer; exp manual existing or about to be created). Interview one question at a time over five axes — fixed, reasonable scope; baseline/control fairness; measurement accuracy (metric definitions, warmup, timing hygiene, seeds/variance); data completeness (raw logs and configs captured in full for later reports); reproducibility/stopping criteria — each with a recommended answer; facts readable from the environment are looked up, never asked; act only after shared understanding is confirmed. Do NOT activate for casual experiment discussion, or to enroll correctness-verification runs — enrollment always requires explicit user confirmation, never automatic.
+description: Experiment-design interrogation for AGENTSPACE workspaces (x-grilling style). Activate ONLY when BOTH hold — (1) an AGENTSPACE workspace exists in the project root, AND (2) enrollment was confirmed via the agentspace-exp trigger. Interview one question at a time over five axes — scope; baseline/control fairness; measurement accuracy; data completeness; reproducibility and stopping criteria — each with a recommended answer; look up what the environment can answer instead of asking; act only after shared understanding is confirmed. Do NOT activate for casual experiment discussion — enrollment always requires explicit user confirmation, never automatic.
 ---
 
 # Better Experiments (agentspace-better-exp)
@@ -60,7 +60,7 @@ Distill the confirmed answers into the exp manual (templates/exp-manual.md):
 
 - 实验问题与范围 ← Axis 1; 假设与预期 ← Axis 5 (criteria + budget); 方案与配置 ← Axes 2–3, with every config file in examples/exp_spec/exp_NNNN/ registered under a one-line description.
 
-Then register — `scripts/new-exp.sh "title" [--plan NNNN] [--iteration NNNN]` (title slug contract same as plans — lowercase english words, digits, single hyphens). Launch and close follow the workspace AGENTS.md exp module.
+Then register — `scripts/new-exp.sh "title" [--plan NNNN] [--iteration NNNN]` (title slug contract same as plans — lowercase english words, digits, single hyphens). Launch and close follow the workspace AGENTS.md Modules: exp.
 
 ## 3. Boundaries
 

@@ -912,7 +912,7 @@ if [ -f "$AS_ROOT/exp/index.md" ] || [ -d "$AS_ROOT/exp" ]; then
     done
   fi
   # hygiene: the exp_data ignore pattern must exist — a missing line lets the
-  # next `git add -A` milestone commit sweep full experiment output into the
+  # next milestone commit sweep full experiment output into the
   # ledger's history (silent data-hygiene damage)
   grep -Fqx "exp/exp_data/" "$AS_ROOT/.gitignore" 2>/dev/null \
     || warn ".gitignore missing the exp/exp_data/ line (full experiment output would enter the ledger repo — see v1.3.0 CHANGELOG)"

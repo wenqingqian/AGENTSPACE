@@ -1,6 +1,6 @@
 ---
 name: agentspace-handoff
-description: 生成或消费一次性会话交接(AGENTSPACE/handoff/)——produce 流程在会话关闭时写入可丢弃的上下文快照, 使新会话无需重建上下文; consume 流程读取后删除。仅在显式 /agentspace-handoff-produce 与 /agentspace-handoff-consume 命令时触发。绝不自动触发。
+description: 显式 /agentspace-handoff-produce 与 /agentspace-handoff-consume 命令的工作流 — 一次性会话交接。绝不自动触发。
 ---
 
 # AGENTSPACE Handoff(一次性会话交接)
@@ -18,14 +18,14 @@ description: 生成或消费一次性会话交接(AGENTSPACE/handoff/)——prod
 3. **命名**: 取短而有语义的名字——名字是下个会话"看名字就能想起来"的依据。绝不用 `xxx-2`/`xxx-3` 后缀。用户未提供名字时, 从会话主题提炼(最新 iteration 标题 / plan 标题 / 当日工作);脚本兜底的 `session-<时间戳>` 只是最后手段。
 4. **生成**: 运行 `AGENTSPACE/scripts/handoff.sh --produce --name <名> [--description <说明>]`。若脚本拒绝(名字/location 已登记), 换一个有语义的新名字重试——绝不用数字后缀改名。
 5. **填充内容**: 脚本已从 `templates/handoff.md` 生成文件; 填满各节——项目上下文(从 AGENTS.md/tests.md 提炼)、当前状态(status 快照 + 续接块)、本次会话(做了什么/关键决定/data/ 产物)、下一步(下个会话的任务清单)、开放问题、引用(plan:NNNN / iteration_NNNN / notes / 文件路径)。
-6. **里程碑提交**(index 行是入 git 的契约;handoff 文件本身 gitignore): `git -C AGENTSPACE add -A -- . && git -C AGENTSPACE commit -m "handoff: <名>"`。告知用户下个会话可用 `/agentspace-handoff-consume --name <名>` 开始。
+6. **里程碑提交**(index 行是入 git 的契约;handoff 文件本身 gitignore): `git -C AGENTSPACE add -- handoff/index.md && git -C AGENTSPACE commit -m "handoff: <名>"`。告知用户下个会话可用 `/agentspace-handoff-consume --name <名>` 开始。
 
 ## 2. Consume 流程(会话开始)
 
 1. 用户未给 `--name`: 运行 `AGENTSPACE/scripts/handoff.sh --list`, 展示候选(name | description | location | time), 问用户消费哪个。
 2. **完整读取文件**(`AGENTSPACE/handoff/handoff_<名>.md`)——它是上下文入口: 项目上下文、当前状态、上个会话做了什么、任务清单、开放问题。
 3. 读取完成后(绝不在读取前——读取中途崩溃不能丢文件): 运行 `AGENTSPACE/scripts/handoff.sh --consume --name <名>` 删除文件与 index 行。`--keep` 两者都保留(调试/转交第二个会话)。
-4. handoff 引用的 plan/iteration/notes 按 AGENTS.md 读取规则按需加载。
+4. handoff 引用的 plan/iteration/notes 按 AGENTS.md 的 Reading Rules 节按需加载。
 
 ## 3. 边界
 

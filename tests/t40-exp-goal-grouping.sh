@@ -16,11 +16,13 @@ WS="$SB/AGENTSPACE"
 assert_contains "$REPO/skills/agentspace-init/assets/agentspace/templates/exp-manual.md" "## 轮次"
 grep -q '^<!-- 一句话结论; 关闭 exp 前必填 -->$' "$REPO/skills/agentspace-init/assets/agentspace/templates/exp-manual.md" \
   || fail "exp-manual 结果 anchor (RESULT_PH_EXP) drifted"
-assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" "一个 exp = 一个大目标下的一组实验轮次"
-assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" 'reopen-exp.sh <id> ["原因"]'
-assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" "exp 创建/完成/重开"
-assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" "后续轮次归并"
-assert_contains "$REPO/skills/agentspace-init/assets/root-AGENTS.md" "已关闭的先经 reopen-exp.sh 重开"
+assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" "one exp = one goal holding a group of rounds"
+assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" 'a closed exp is reopened first (`scripts/reopen-exp.sh`)'
+# the asset names the reopen script only — the usage form is documented by the exp skill
+assert_contains "$REPO/skills/agentspace-exp/SKILL.md" 'reopen-exp.sh <id> ["reason"]'
+assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" "exp created / completed / reopened"
+assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" "Follow-up rounds fold into the open exp"
+assert_contains "$REPO/skills/agentspace-init/assets/root-AGENTS.md" "a closed one is reopened via reopen-exp.sh first"
 assert_contains "$REPO/skills/agentspace-exp/SKILL.md" "One exp = one goal"
 assert_contains "$REPO/skills/agentspace-exp/SKILL.md" "never a new exp per round"
 assert_contains "$REPO/skills/agentspace-exp/SKILL.zh-CN.md" "一个 exp = 一个大目标"

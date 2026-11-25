@@ -888,6 +888,49 @@ as_row_cell() {
   '
 }
 
+# Rewrite cells of the table row whose first column equals id, in place.
+# Every further argument is <column>=<text>: the 1-based awk -F'|' position of
+# the cell and its new content, written as " <text> " (an empty text leaves the
+# cell blank). At most 6 cells per call; the row must exist.
+# Escape-aware: \| cells are shielded before the -F'|' split and restored
+# after, so an escaped pipe elsewhere in the row cannot shift the columns. The
+# texts travel via ENVIRON, not -v — awk -v would unescape the \| cells
+# produced by as_cell (same hazard as as_insert_row).
+# Usage: as_set_row_cells <file> <id> <error message> <column>=<text>...
+as_set_row_cells() {
+  local file="$1" id="$2" err="$3" tmp esc prog="" n=0 col
+  local v1="" v2="" v3="" v4="" v5="" v6=""
+  shift 3
+  esc="$(printf '\037')"
+  while [ "$#" -gt 0 ]; do
+    col="${1%%=*}"
+    n=$((n + 1))
+    [[ "$col" =~ ^[0-9]+$ ]] || as_die "as_set_row_cells: column must be numeric: $1"
+    [ "$n" -le 6 ] || as_die "as_set_row_cells: at most 6 cells per call ($file)"
+    case "$n" in
+      1) v1="${1#*=}" ;;
+      2) v2="${1#*=}" ;;
+      3) v3="${1#*=}" ;;
+      4) v4="${1#*=}" ;;
+      5) v5="${1#*=}" ;;
+      6) v6="${1#*=}" ;;
+    esac
+    prog="${prog}\$${col}=\" \" ENVIRON[\"V$n\"] \" \"; "
+    shift
+  done
+  [ -n "$prog" ] || as_die "as_set_row_cells: no <column>=<text> argument ($file)"
+  tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
+  sed "s/\\\\|/$esc/g" "$file" \
+    | V1="$v1" V2="$v2" V3="$v3" V4="$v4" V5="$v5" V6="$v6" \
+      awk -F'|' -v id="$id" "
+        BEGIN { pat=\"^\\\\| *\" id \" *\\\\|\"; found=0 }
+        \$0 ~ pat { $prog out=\$1; for (i=2; i<=NF; i++) out=out \"|\" \$i; print out; found=1; next }
+        { print }
+        END { if (!found) exit 3 }
+      " | sed "s/$esc/\\\\|/g" > "$tmp" || { rm -f "$tmp"; as_die "$err"; }
+  as_atomic_write "$file" "$tmp"
+}
+
 # Fill-state gate: does the section under "## <heading>" carry real content?
 # HTML comments (single- or multi-line) are guidance, not content — a filled
 # section keeps its template comments, so emptiness is judged on what remains

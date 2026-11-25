@@ -76,17 +76,17 @@ The changelog is the update agent's ONLY source of migration guidance. It MUST b
 
 1. **Exact files to create/modify/delete** — full paths relative to workspace root (e.g., `AGENTSPACE/data.md`, `AGENTSPACE/.gitignore`)
 2. **Exact text to insert** — for AGENTS.md changes, include the COMPLETE markdown text to insert, not a summary. Include the section heading, bullet points, and code blocks.
-3. **Exact insertion points** — specify WHERE in the file to insert (e.g., "before `### utils` in the 模块 section", "after the `iterations/*/data/` line in .gitignore")
-4. **Structure tree updates** — for new modules, include the exact line to add to the 结构 code block in AGENTS.md
+3. **Exact insertion points** — specify WHERE in the file to insert (e.g., "before `### utils` in the Modules section", "after the `iterations/*/data/` line in .gitignore")
+4. **Structure tree updates** — for new modules, include the exact line to add to the Layout code block in AGENTS.md
 5. **Handled by update flow** — if a change is automatically handled by step 8a (scripts/templates/.gitignore replacement from assets), state this explicitly. The agent doesn't need to do manual work for these changes.
 6. **Focused, commit-grade prose (v1.4.0)** — changelog entries obey the agentspace-code-clean commit-text rules: each Summary bullet is ONE line naming the change plus its effect, stated only in diff-provable facts; each **Why** is one sentence of motivation; never restate **What**, never narrate the editing session. The one exception: a Migration's 8b text operations stay verbatim-complete — that is the execution contract, not narration. Detail lives in Migration ops, not in prose.
-7. **Idempotent by construction** — every 8b text operation states its precondition (an anchor that must match exactly once), its end state (the text that must be present afterwards) and how an already-applied state is recognised, so an operation read again after an interruption resolves to a no-op instead of a guess. Mechanical steps are stated as script verbs of `skills/agentspace-update/scripts/update-assets.sh` (`relocate`, `rewrite-path`, `prune`), never as hand-written shell. AGENTS.md is never migrated by hand-written text operations: a release that changes the asset `AGENTS.md` ships the previous release's asset as `versions/vX.Y.Z/agents-md-baseline.md` (plus `agents-md-baseline-light.md` for the light edition) and its changelog carries one `sync-agents-md --baseline …` line — a command line of its own inside a code block, starting with `bash` (the rehearsal detects the sync by exactly that shape; prose that merely names the verb does not count):
+7. **Idempotent by construction** — every 8b text operation states its precondition (an anchor that must match exactly once), its end state (the text that must be present afterwards) and how an already-applied state is recognised, so an operation read again after an interruption resolves to a no-op instead of a guess. Mechanical steps are stated as script verbs of `skills/agentspace-update/scripts/update-assets.sh` (`relocate`, `rewrite-path`, `prune`), never as hand-written shell. AGENTS.md is never migrated by hand-written text operations: every archive from v1.7.1 on carries its own two asset files, `versions/vX.Y.Z/agents-md-full.md` and `agents-md-light.md`, and a release that changes the asset `AGENTS.md` states one `sync-agents-md` line in its changelog naming the previous release's pair — one command line serves every workspace edition, light ones expanding to full included. The line is a command line of its own inside a code block, starting with `bash` (the rehearsal detects the sync by exactly that shape; prose that merely names the verb does not count):
 
 ```bash
-bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/vX.Y.Z/agents-md-baseline.md"
+bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-light.md"
 ```
 
-The sync is idempotent by construction and keeps every workspace-owned section and every line the workspace added.
+The sync is idempotent by construction and keeps every workspace-owned section and every line the workspace added; inside a user-owned section the plugin's own lines (guidance, placeholder — recognized line by line, and comment blocks by their opening line, against the asset and the baselines) follow the asset, the workspace's lines stay. A plugin section it renames takes the workspace's added lines along: the update library maps the old and the new spelling of a managed heading to one key.
 8. **Path changes carry a mapping table** — when a release moves, renames or retires a workspace path, the changelog carries an old → new mapping table and lists every retired path on a `Retired paths:` line (backtick-quoted, space-separated): the update flow feeds that line to its reference census before the transaction and to the zero-new-broken-link check after it. Immutable `plan/base/` files are never rewritten — the table is the permanent record for reading them.
 
 Example of a GOOD migration instruction:
@@ -94,7 +94,7 @@ Example of a GOOD migration instruction:
 **Migration**:
 1. (handled by step 8a) `.gitignore` — the `data/` rule ships in the asset's managed region
 2. Create directory `AGENTSPACE/data` and copy the entry file: `skills/agentspace-init/assets/agentspace/data.md` → `AGENTSPACE/data.md`
-3. AGENTS.md: handled by the sync line — `update-assets.sh "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/vX.Y.Z/agents-md-baseline.md"` (the asset carries the new 结构 line `├── data.md + data/    ← 公用数据` and the `### data —— 公用数据 (data.md + data/)` module section; the baseline is the previous release's asset)
+3. AGENTS.md: handled by the sync line — `update-assets.sh "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-light.md"` (the asset carries the new Layout line `├── data.md + data/       shared data (gitignored)` and the `### data — shared data (data.md + data/)` module section; the baselines are the previous release's archived assets)
 ```
 
 Example of a BAD migration instruction:
@@ -113,9 +113,9 @@ Key fields:
 - `modules` — active module list
 - `constants` — exact strings from `lib.sh` (SEC_*/STATUS_*)
 
-When the release changes the asset `AGENTS.md`, add the baseline files next to the archive: `versions/vX.Y.Z/agents-md-baseline.md` = the previous release's full asset `AGENTS.md`, `agents-md-baseline-light.md` = its light counterpart (input of `sync-agents-md`).
+Every archive from v1.7.1 on carries the two `AGENTS.md` assets it ships: `versions/vX.Y.Z/agents-md-full.md` = `skills/agentspace-init/assets/agentspace/AGENTS.md` and `agents-md-light.md` = `skills/agentspace-init-light/assets/agentspace/AGENTS.md`, byte-identical (verify-release refuses a stale pair). They are the baselines of the next release's sync line and of a light workspace's expansion sync, so a stale pair breaks an update, not just this release.
 
-**Important**: section headings and column names must be the ACTUAL strings as they appear in deployed markdown files (typically Chinese for workspace files).
+**Important**: section headings and column names must be the ACTUAL strings as they appear in deployed markdown files.
 
 ### Step 4: Update Plugin Assets
 
@@ -139,9 +139,9 @@ When the release changes the asset `AGENTS.md`, add the baseline files next to t
 2. Update `DEVELOPMENT.md` if the development process changes
 3. Update `README.md` / `README.zh-CN.md` for user-facing changes
 
-**SKILL size budget (MUST)**: `skills/agentspace/SKILL.md` stays ≤ 120 lines. New guidance goes into `assets/agentspace/AGENTS.md` (which the skill keeps in context via §1) unless it is an ACTION (what to do), not background. If the budget is exceeded, move detail down to AGENTS.md.
+**SKILL size budget (MUST)**: `skills/agentspace/SKILL.md` stays ≤ 75 lines (verify-release [17]). A rule lives in `assets/agentspace/AGENTS.md` once — the skill keeps it in context via §1 — and the skill carries the commands, the conventions and what AGENTS.md does not have; a rule written in both drifts into a contradiction. New guidance goes into AGENTS.md unless it is an ACTION (what to do). If the budget is exceeded, delete what AGENTS.md already says before moving anything down.
 
-**Description budget (MUST)**: every SKILL/command frontmatter description stays ≤ 1000 characters (verify-release [14] enforces the hard cap; hosts refuse 1024+). Keep ~50 chars of headroom (aim ≤ 950) — a description parked at the cap makes every future wording tweak a release-blocking trim.
+**Description budget (MUST)**: every SKILL/command frontmatter description stays ≤ 1000 characters (verify-release [14] enforces the hard cap; hosts refuse 1024+). Keep ~50 chars of headroom (aim ≤ 950) — a description parked at the cap makes every future wording tweak a release-blocking trim. Below the cap the context budget applies (verify-release [17]): a command-only skill's description ≤ 150 characters (it is invoked by name, so it only has to say what the command does) and the English descriptions together ≤ 6000 characters (every session carries the listing).
 
 **Bilingual sync check (MUST, every release)**: `SKILL.md` and `SKILL.zh-CN.md` must have the same section structure and order. Compare heading LEVEL sequences (text differs by language, so compare `#`/`##`/`###` markers only):
 ```bash
@@ -149,7 +149,7 @@ grep -o '^#\{1,3\}' skills/agentspace/SKILL.md > /tmp/skill-en
 grep -o '^#\{1,3\}' skills/agentspace/SKILL.zh-CN.md > /tmp/skill-zh
 diff /tmp/skill-en /tmp/skill-zh && echo "bilingual structure OK"
 ```
-Also check rule-level token parity (a rule tagged [MUST] in one language must exist in the other):
+Also check rule-level token parity for every skill pair (a rule tagged [MUST] in one language must exist in the other); verify-release [8] runs that comparison, the scripts and flags invoked in the bash blocks of both languages, and the init skills' append block against the root template:
 ```bash
 for t in MUST SHOULD MAY; do
   en=$(grep -o "$t" skills/agentspace/SKILL.md | wc -l | tr -d ' ')
@@ -178,7 +178,7 @@ Any mismatch means a rule exists in one language only — fix before release.
 | plan.md, iterations.md | scripts only | View files, truncated from index |
 | plan/index.md, iterations/index.md | scripts only | Full history, source of truth |
 | register.md | scripts only | Module registry |
-| AGENTS.md | agent (smart merge) | User content preserved during updates |
+| AGENTS.md | plugin (managed sections, via `sync-agents-md`) + workspace (user-owned and custom sections, lines the workspace added) | The sync rebuilds the managed sections from the asset and keeps every workspace-owned line |
 | tests.md, utils.md, notes.md | agent | User-maintained content |
 | scripts/*.sh | plugin (replace) | Always overwritten on update |
 | templates/*.md | plugin (replace) | Always overwritten on update |
@@ -190,13 +190,13 @@ Any mismatch means a rule exists in one language only — fix before release.
 
 | Content type | Language |
 |---|---|
-| Workspace templates (assets/) | Chinese |
-| Workspace AGENTS.md | Chinese |
+| Workspace entry files, views, indexes, templates and config comments (assets/) | Chinese |
+| Workspace AGENTS.md (full and light) + the project-root AGENTS.md template | English (since v1.7.2; earlier workspaces migrate through the sync line) |
 | Plugin SKILL.md (all skills) | English (primary) + Chinese (.zh-CN.md) |
 | DEVELOPMENT.md | English |
 | README.md | English (primary) + Chinese (.zh-CN.md) |
 | CHANGELOG.md | Chinese (project working language; historical English archives are not retro-fitted) |
-| architecture.json | English keys, Chinese section headings (as deployed) |
+| architecture.json | English keys; section headings as deployed (English for AGENTS.md, Chinese for tables and templates) |
 
 ## Release Cadence (batching discipline)
 
@@ -212,10 +212,10 @@ Any mismatch means a rule exists in one language only — fix before release.
 
 Fixed gate sequence for every release (hard gates, agent-driven execution — there is no single one-command pipeline; the gates below are the template):
 
-1. `new-version.sh X.Y.Z` — 8 version markers (all three plugin manifests, marketplace top + plugins[0], init asset version + architecture, init-light asset architecture) + the `versions/vX.Y.Z/` archive skeleton.
+1. `new-version.sh X.Y.Z` — 8 version markers (all three plugin manifests, marketplace top + plugins[0], init asset version + architecture, init-light asset architecture) + the `versions/vX.Y.Z/` archive skeleton with its AGENTS.md snapshots (copy them again when the assets change before the release).
 2. Write `versions/vX.Y.Z/CHANGELOG.md` — every change block carries Migration instructions (8a script / AGENTS.md sync line / 8b text ops on other files / 8c markers / plugin-side / dev-only); this is the upgrade chain's instruction sheet.
-3. **Rehearse the update (MUST for every new changelog)**: `bash rehearse-update.sh <old-ref> <new-version>` — sandbox built from the previous version's assets (`git archive <old-ref>`), the new changelog's Migration instructions applied through the update scripts (preflight, 8a, AGENTS.md sync, verification; 8b text ops on other files agent-executed per the changelog), convergence verified (markers / scripts byte-identical / doctor green / status renders). Writes the record `versions/vX.Y.Z/rehearsal.md`; a release with a new changelog but no PASSING record fails verify-release [11].
-4. `bash verify-release.sh` → [pass] (checks [0]-[15], incl. the rehearsal record, the realized-literal guard, the parallel-workspace gitignore contract, skill/command frontmatter YAML, and the init-light asset contract).
+3. **Rehearse the update (MUST for every new changelog)**: `bash rehearse-update.sh <old-ref> <new-version>` — sandboxes built by the previous version's own init scripts (`git archive <old-ref>`): a full workspace and a light one, each marked up with a line in every user-owned and managed section, in the preamble and in a custom section; a sync line that omits the previous release's light asset fails the rehearsal; the new changelog's Migration instructions applied through the update scripts (preflight, 8a, AGENTS.md sync, verification; 8b text ops on other files agent-executed per the changelog), convergence verified (every marker line kept where the workspace wrote it / scripts byte-identical / doctor green / status renders). Writes the record `versions/vX.Y.Z/rehearsal.md`; a release with a new changelog but no PASSING record fails verify-release [11].
+4. `bash verify-release.sh` → [pass] (checks [0]-[18], incl. the rehearsal record, the realized-literal guard, the parallel-workspace gitignore contract, skill/command frontmatter YAML, the init-light asset contract, the AGENTS.md snapshot pair, the context budget and the shipped entry-file links).
 5. `bash self-test.sh` → all green (all `tests/t[0-9]*.sh`, incl. t13 full-chain replay and the plugin-manifest contract).
 6. code review pipeline (major + sub-1/sub-2 + merger + executor) — 发布走 code review.
 7. Commit + push.
@@ -239,3 +239,6 @@ Hard-won contracts from the 2026-08-06 risk audit (8 findings + same-pattern swe
 10. **An `&&` / `||` list never ends a loop body or a pipeline stage** — under `set -euo pipefail`, a guard written as `cond && action` returns the condition's status whenever it is false; as the last statement of a `while` body it fails the pipeline and the script exits with no output at all (a sync guard once aborted every workspace whose last section was not user-owned). Write `if cond; then action; fi`, and end filter stages with an explicit `return 0` or `|| true`. A test for such a guard must include the shape in which the condition is false on the LAST iteration.
 11. **`git status --porcelain` used as a gate always passes `--untracked-files=all`** — a repository-level `status.showUntrackedFiles=no` makes plain `git status` hide untracked files, so a clean-tree gate passes over them and a later `git clean` deletes what the gate never saw. Plain `status` output is for display only.
 12. **A `grep -q` inside a pipeline stage under `pipefail`** closes the pipe early and SIGPIPEs the writer, which then reads as a failure of the stage (`producer | grep -Fqx -- "$x"` reported every managed file as unmanaged): feed such checks from a here-string or a materialized list, and take the message offset of a parsed line from `match()`/`RSTART` rather than a fixed column.
+13. **A failure to get scratch space is fatal, never empty content** — a helper that returns empty output after a failed `mktemp` reads as "the workspace wrote nothing here": the sync then shipped a user-owned section without the workspace's lines, and the verifier passed a file it had never read (both sides of the comparison were empty). Every temp-file failure goes through `as_die`, and a caller that turns a failed read into a failed check says so at the call site.
+14. **Structural lines are judged per block, not per line** — a fence delimiter is not text. The baselines ship bare ``` lines, so a line-level "is this line release text?" test keeps the opener of a workspace-added code block and drops its closer, leaving a fence that never closes. Decide for the whole block: kept with both fences when any line of it is unknown, dropped whole when every line is release text.
+15. **Validate every input on its own, and check convergence in both directions** — a guard over the union of several inputs lets one right input launder a wrong one (with a mistyped second `--baseline`, every line of an unrelated file counted as release text and workspace lines vanished without a warning); a one-directional "nothing stale survives" check cannot tell a skipped sync from a ran one when the release only adds managed lines — also require that every line the asset manages is present, with both sides normalized the same way before they are compared.

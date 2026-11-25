@@ -1,6 +1,6 @@
 ---
 name: agentspace-mode
-description: 切换 AGENTSPACE 工作区模式(默认 hybrid / standalone), 管理外部依赖白名单, cue 模式规则。仅由显式 /agentspace-mode 命令触发, 绝不自动运行。
+description: 显式 /agentspace-mode 命令的工作流 — 工作区模式切换与外部依赖白名单。绝不自动触发。
 ---
 
 # AGENTSPACE 模式
@@ -18,7 +18,7 @@ description: 切换 AGENTSPACE 工作区模式(默认 hybrid / standalone), 管�
 1. MUST 运行硬脚本 `bash AGENTSPACE/scripts/mode.sh` 并传入解析后的参数(无参 = 查询; `--hybrid` / `--standalone` = 切换; `--allow <路径>` / `--deny <路径>` / `--list` = 白名单)。
 2. **无参数** → 呈现脚本输出(当前模式 + 一行简述)。若为 standalone, 附加逐字 cue 下方"Standalone 规则"。
 3. **自然语言白名单请求**(如"这个文件夹内容/这个脚本保持独立, 不需要放入 agentspace")→ MUST 先与用户确认确切路径; **小文件豁免必须用户显式确认**(agent 绝不自行决定小文件豁免)。确认后逐条执行 `mode.sh --allow <路径>`。
-4. **`--standalone` 切换** → 脚本改写模式块、自动白名单大文件外部引用(≥1G, 复制不现实)、并运行 doctor.sh。呈现报告; 剩余小文件违规**不自动处理** — 每项需用户决策(集成或豁免)。呈现后执行里程碑提交(`git -C AGENTSPACE add -A && commit` — 切换本身不提交; 在此之前 doctor [0] 恒红)。
+4. **`--standalone` 切换** → 脚本改写模式块、自动白名单大文件外部引用(≥1G, 复制不现实)、并运行 doctor.sh。呈现报告; 剩余小文件违规**不自动处理** — 每项需用户决策(集成或豁免)。呈现后执行里程碑提交(`git -C AGENTSPACE add -- AGENTS.md .agentspace-whitelist && git -C AGENTSPACE commit -m "mode: <summary>"` — 切换本身不提交; 在此之前 doctor [0] 恒红)。
 5. **`--hybrid` 切换** → 脚本仅改写模式块, 不整理。
 
 ## Standalone 规则 (cue 文本 — 逐字)

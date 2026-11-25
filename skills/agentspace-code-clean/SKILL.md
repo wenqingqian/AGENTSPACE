@@ -1,6 +1,6 @@
 ---
 name: agentspace-code-clean
-description: Two-level code, comment, and commit hygiene for AGENTSPACE-managed key code repos. Level 1 (passive, default) — code, comments, and commit text written in a repo registered in AGENTSPACE/.agentspace-repos (or any git repo in a project with an AGENTSPACE/ workspace) follow the rules in this skill, gated before every commit by AGENTSPACE/scripts/commit-check.sh; read this file in full before writing or reviewing — it is the single source of the rules. Level 2 (active, explicit-only) — when the user explicitly asks to clean up past code/comments, run style checks, or rewrite commit messages, read CLEANUP.md in this skill directory and follow it; never auto-triggered.
+description: Two-level code, comment and commit hygiene for AGENTSPACE-managed key code repos. Level 1 (passive, default) — code, comments and commit text written in a repo registered in AGENTSPACE/.agentspace-repos (or any git repo in a project with an AGENTSPACE/ workspace) follow the rules in this skill, gated before every commit by AGENTSPACE/scripts/commit-check.sh; read this file in full before writing or reviewing. Level 2 (active, explicit-only) — when the user explicitly asks to clean up past code or comments or to rewrite commit messages, read CLEANUP.md in this skill directory and follow it; never auto-triggered.
 ---
 
 # AGENTSPACE Code-Clean

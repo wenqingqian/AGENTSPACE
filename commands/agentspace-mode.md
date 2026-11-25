@@ -1,5 +1,5 @@
 ---
-description: AGENTSPACE workspace mode control — hybrid (default) / standalone. Switch modes, manage the external-dependency whitelist, cue the mode rules. Use ONLY via the explicit /agentspace-mode command.
+description: AGENTSPACE mode control — switch hybrid (default) / standalone, manage the external-dependency whitelist, cue the mode rules
 argument-hint: ""
 skills: agentspace-mode
 ---

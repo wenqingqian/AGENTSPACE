@@ -1,6 +1,6 @@
 ---
 name: agentspace-doctor
-description: Deep health check of an existing AGENTSPACE workspace — deterministic consistency, per-file content review, cross-cutting history audit, tiered repairs. Triggered ONLY by the explicit /agentspace-doctor command (--minor | --major [--fix]). Never trigger automatically, and never use it as a substitute for the cheap AGENTSPACE/scripts/doctor.sh gate in the wrap-up protocol.
+description: Workflow behind the explicit /agentspace-doctor command — a deep health check of an AGENTSPACE workspace. Never triggered automatically.
 ---
 
 # AGENTSPACE Doctor Command
@@ -33,8 +33,8 @@ Run `AGENTSPACE/scripts/doctor.sh [--fix]` first. Its output is the baseline:
 - Entries: `plan/todo/*.md`, `plan/done/*.md`, `iterations/iteration_NNNN/readme.md`, `exp/todo/*.md`, `exp/doing/*.md`, `exp/done/*.md`, `notes/*.md`, `examples/*.md`, `templates/*.md`
 - Handoffs: `handoff/index.md` + `handoff/handoff_*.md` — read fully (the session-resume entry; the files are gitignored, so git status will not surface them)
 - If a scoped file is absent (e.g. `data.md`/`examples.md` in workspaces predating those modules): note the absence as a 蓝 observation — do not escalate to 红/黄
-- Host root `AGENTS.md` — the AGENTSPACE section: internal consistency only (rules and hard rules present and non-contradictory, structure block matches the workspace layout). Do NOT diff against plugin-side templates — plugin dev data is off-limits in user projects
-- `utils/`, `tests/` — existence/structure correspondence with their entry tables only (e.g. `utils.md` ↔ `utils/`); `scripts/` — correspondence with the architecture contract (`AGENTS.md` structure block + `.agentspace-architecture.json`), since `scripts/` has no entry table; do NOT prose-review scripts
+- Host root `AGENTS.md` — the AGENTSPACE section: internal consistency only (rules and hard rules present and non-contradictory, the Layout section matches the workspace layout). Do NOT diff against plugin-side templates — plugin dev data is off-limits in user projects
+- `utils/`, `tests/` — existence/structure correspondence with their entry tables only (e.g. `utils.md` ↔ `utils/`); `scripts/` — correspondence with the architecture contract (`AGENTS.md` Layout section + `.agentspace-architecture.json`), since `scripts/` has no entry table; do NOT prose-review scripts
 - `.agentspace-repos` / `.agentspace-whitelist` — script-managed config files (repos.sh / mode.sh only); never prose-review, never hand-edit. Their consistency is doctor.sh [13]/[14]'s job
 - `data/` payload: never read
 - Plugin dev data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json` etc.): never read (user projects)

@@ -1,49 +1,51 @@
 #!/usr/bin/env bash
-# t27: asset AGENTS.md v1.1.0 structure (用户规则 split).
-# The `## 用户规则` section exists, comes after `## 纪律`, and is the LAST
-# section; the 纪律 section gained the two new MUSTs at the changelog-pinned
-# position (after 脚本报错恢复, before the unprefixed 内容文档 line); the
-# milestone-trigger line carries the `用户规则写入` trigger; the user-rules
-# section carries its placeholder comment (no realized entries in the asset).
+# t27: asset AGENTS.md v1.1.0 structure (User Rules split).
+# The `## User Rules` section exists, comes after `## Discipline`, and is the LAST
+# section; the Discipline section carries the two MUSTs added with it at the
+# changelog-pinned position (after On script errors, before the unprefixed
+# Content documents line); the milestone-trigger line carries the
+# `user rule written` trigger; the user-rules section carries its placeholder
+# comment (no realized entries in the asset).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 AG="$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md"
 [ -f "$AG" ] || fail "asset AGENTS.md missing"
 
-# section presence + ordering: 纪律 < 用户规则, and 用户规则 is the last section
-grep -Fq "## 纪律" "$AG" || fail "纪律 section missing"
-grep -Fq "## 用户规则" "$AG" || fail "用户规则 section missing"
-n_disc="$(grep -nF "## 纪律" "$AG" | cut -d: -f1)"
-n_user="$(grep -nF "## 用户规则" "$AG" | cut -d: -f1)"
+# section presence + ordering: Discipline < User Rules, and User Rules is the last section
+grep -Fq "## Discipline" "$AG" || fail "Discipline section missing"
+grep -Fq "## User Rules" "$AG" || fail "User Rules section missing"
+n_disc="$(grep -nF "## Discipline" "$AG" | cut -d: -f1)"
+n_user="$(grep -nF "## User Rules" "$AG" | cut -d: -f1)"
 [ -n "$n_disc" ] && [ -n "$n_user" ] || fail "section headings unresolvable"
-[ "$n_disc" -lt "$n_user" ] || fail "用户规则 must come after 纪律"
+[ "$n_disc" -lt "$n_user" ] || fail "User Rules must come after Discipline"
 LAST="$(grep -n '^## ' "$AG" | tail -1)"
-assert_output_contains "$LAST" "用户规则"
+assert_output_contains "$LAST" "User Rules"
 
-# the two new MUSTs live INSIDE 纪律 at the changelog-pinned position:
-# 脚本报错恢复 < 用户规则守护 < 代码卫生 < 内容文档 < 用户规则 section
-# (v1.4.0 renamed the 注释卫生 MUST to 代码卫生 in place — same position)
-for s in "[MUST] 用户规则守护" "[MUST] 代码卫生" "[MUST] 脚本报错恢复" "内容文档("; do
+# the two new MUSTs live INSIDE Discipline at the changelog-pinned position:
+# On script errors < Guard the user rules < Code hygiene < Content documents < User Rules section
+# (the hygiene MUST was renamed in place twice — 注释卫生 → 代码卫生 in v1.4.0,
+#  then Code hygiene in the English rewrite — same position)
+for s in "[MUST] Guard the user rules" "[MUST] Code hygiene" "[MUST] On script errors" "Content documents ("; do
   grep -Fq "$s" "$AG" || fail "expected '$s' in asset AGENTS.md"
 done
-n_anchor="$(grep -nF "[MUST] 脚本报错恢复" "$AG" | cut -d: -f1)"
-n_must1="$(grep -nF "[MUST] 用户规则守护" "$AG" | cut -d: -f1)"
-n_must2="$(grep -nF "[MUST] 代码卫生" "$AG" | cut -d: -f1)"
-n_content="$(grep -nF "内容文档(" "$AG" | cut -d: -f1)"
-[ "$n_anchor" -lt "$n_must1" ] || fail "用户规则守护 must follow 脚本报错恢复"
-[ "$n_must1" -lt "$n_must2" ] || fail "代码卫生 must follow 用户规则守护"
-[ "$n_must2" -lt "$n_content" ] || fail "代码卫生 must precede the 内容文档 line"
-[ "$n_content" -lt "$n_user" ] || fail "纪律 MUSTs must precede the 用户规则 section"
+n_anchor="$(grep -nF "[MUST] On script errors" "$AG" | cut -d: -f1)"
+n_must1="$(grep -nF "[MUST] Guard the user rules" "$AG" | cut -d: -f1)"
+n_must2="$(grep -nF "[MUST] Code hygiene" "$AG" | cut -d: -f1)"
+n_content="$(grep -nF "Content documents (" "$AG" | cut -d: -f1)"
+[ "$n_anchor" -lt "$n_must1" ] || fail "Guard the user rules must follow On script errors"
+[ "$n_must1" -lt "$n_must2" ] || fail "Code hygiene must follow Guard the user rules"
+[ "$n_must2" -lt "$n_content" ] || fail "Code hygiene must precede the Content documents line"
+[ "$n_content" -lt "$n_user" ] || fail "Discipline MUSTs must precede the User Rules section"
 
-# milestone trigger line gains 用户规则写入 before update 应用
-ML="$(grep -F -- '- **里程碑 git 提交**' "$AG")"
+# milestone trigger line gains user rule written before update applied
+ML="$(grep -F -- '- **Milestone commits**' "$AG")"
 [ -n "$ML" ] || fail "milestone trigger line missing"
-assert_output_contains "$ML" "用户规则写入 · update 应用"
+assert_output_contains "$ML" "user rule written · update applied"
 
 # user-rules section is the user-owned placeholder form (asset ships no entries)
-grep -Fq "<!-- 用户规则条目从此处追加 -->" "$AG" || fail "user-rules placeholder missing"
-n_ph="$(grep -nF "<!-- 用户规则条目从此处追加 -->" "$AG" | cut -d: -f1)"
-[ "$n_ph" -gt "$n_user" ] || fail "placeholder must live inside the 用户规则 section"
+grep -Fq "<!-- User rule entries are appended from here -->" "$AG" || fail "user-rules placeholder missing"
+n_ph="$(grep -nF "<!-- User rule entries are appended from here -->" "$AG" | cut -d: -f1)"
+[ "$n_ph" -gt "$n_user" ] || fail "placeholder must live inside the User Rules section"
 
-echo "t27 PASS: asset AGENTS.md 用户规则 structure"
+echo "t27 PASS: asset AGENTS.md User Rules structure"

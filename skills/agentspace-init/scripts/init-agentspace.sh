@@ -77,6 +77,6 @@ else
 fi
 echo
 echo "Next steps:"
-echo "  1. Fill AGENTSPACE/AGENTS.md '项目简介' and '根仓库简介'"
+echo "  1. Fill AGENTSPACE/AGENTS.md 'Project Overview' and 'Host Repositories'"
 echo "  2. Fill AGENTSPACE/tests.md experiment environment table (container/conda/GPU)"
 echo "  3. Consider adding AGENTSPACE/ to host repo .gitignore (agent will confirm with you)"

@@ -1,6 +1,6 @@
 ---
 name: agentspace-parallel
-description: DEPRECATED since v1.7.0 (kept, not removed; fix-only) — Parallel development on AGENTSPACE-managed projects — per-plan git worktrees with a PR-like, local-only branch lifecycle (one plan = one worktree set = one branch per repo; CAS squash merge-back; ledger write-contention protocol; shared-resource arbitration). Most agent hosts now ship native worktree support — that is the default for running parallel plans. Use this skill ONLY when (1) the user explicitly asks for agentspace-parallel, or (2) native worktrees are unsuitable and this skill is the better fit — in case (2) propose it once with the reason and wait for the user's confirmation. In every other case do not use it.
+description: DEPRECATED since v1.7.0 (kept, not removed; fix-only) — parallel development on AGENTSPACE-managed projects through per-plan git worktrees with a PR-like local branch lifecycle. Most agent hosts now ship native worktree support — that is the default for running parallel plans. Use this skill ONLY when (1) the user explicitly asks for agentspace-parallel, or (2) native worktrees are unsuitable and this skill is the better fit — in case (2) propose it once with the reason and wait for the user's confirmation. In every other case do not use it.
 ---
 
 # Parallel workspaces on AGENTSPACE-managed projects (PR-like, local-only)

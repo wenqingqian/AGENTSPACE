@@ -6,8 +6,15 @@
 # fails the test — this is the guard t01-t12 + verify-release cannot provide
 # (they only validate archive STRUCTURE, not the migration chain).
 #
-# Maintenance: when a new version adds workspace content changes (AGENTS.md
-# text ops), extend the version-op table in the embedded python below.
+# From v1.7.2 on AGENTS.md is no longer migrated by text ops: the changelog
+# carries a sync line, and the replay runs the real sync script against the
+# baselines it names. The historical ops above that point live-source their
+# target text from the previous release's archived asset
+# (versions/v1.7.1/agents-md-full.md — the last Chinese one), never from the
+# current asset.
+# Maintenance: when a new version adds workspace content changes, extend the
+# version-op table in the embedded python below (text ops for files other than
+# AGENTS.md; a sync run for AGENTS.md).
 # Note: v0.4.1-v0.4.4 share the single v0.4.1 archive (marker aliases); the
 # replay table mirrors the archive chain — one version-op row per archive.
 set -euo pipefail
@@ -29,6 +36,9 @@ import os, re, shutil, subprocess, sys
 WS, REPO, CUR = sys.argv[1], sys.argv[2], sys.argv[3]
 ASSET = f"{REPO}/skills/agentspace-init/assets/agentspace"
 ARCH = f"{REPO}/skills/agentspace-update/versions"
+# the last release whose AGENTS.md the text ops below still write into
+PREV = f"{ARCH}/v1.7.1/agents-md-full.md"
+PRE_SYNC = f"{os.path.dirname(WS)}/AGENTS.pre-sync.md"
 LEDGER = []
 def log(ver, item, status, note=""):
     LEDGER.append((ver, item, status, note))
@@ -255,7 +265,7 @@ edit(A, GATE_LINE, GATE_LINE + "\n" + PAR_BULLET,
 #     source of truth that can silently drift. The replayed 纪律 section holds
 #     only built-in lines (every earlier op inserted asset text), so per
 #     changelog Step 3 the split migration has nothing to move. ---
-al = open(f"{ASSET}/AGENTS.md").read().splitlines()
+al = open(f"{PREV}").read().splitlines()
 guard = [l for l in open(A, encoding="utf-8").read().splitlines()
          if l.startswith("- **[MUST] 脚本报错恢复**")][0]
 m1 = [l for l in al if l.startswith("- **[MUST] 用户规则守护**")][0]
@@ -373,7 +383,7 @@ edit(A, "- **[MUST] 注释卫生**: 注释只描述代码意图与约束, 禁止
 #     one), so the changelog's row-preserving rebuild degenerates to the asset
 #     seeds — copied wholesale like the v0.2.8 entry files; the with-rows path
 #     is exercised by the live rehearsal update against the real ledger. ---
-al = open(f"{ASSET}/AGENTS.md").read().splitlines()
+al = open(f"{PREV}").read().splitlines()
 def aline(prefix):
     return [l for l in al if l.startswith(prefix)][0]
 edit(A, "├── plan.md            ← plan 入口视图 (Todo + 最近 Done 10 条)",
@@ -436,12 +446,12 @@ EXP_OLD_V161 = (
     "- **commits 语义**: exp 记录测试用关键仓库的 commit **点**(repo@sha, 关闭时落定), 与 iteration 的 commit 窗口(起始/结束)互补; 报告与作图走 agentspace-better-exp-report skill"
 )
 NEW_EXP_V161 = re.search(r"### exp —— 实验记录.*?(?=\n### data )",
-                         open(f"{ASSET}/AGENTS.md", encoding="utf-8").read(), re.S).group(0).rstrip("\n")
+                         open(f"{PREV}", encoding="utf-8").read(), re.S).group(0).rstrip("\n")
 edit(A, EXP_OLD_V161, NEW_EXP_V161, "v1.6.1", "AGENTS.md 模块节: exp 目标粒度整节替换")
 CREATE_OLD_V161 = ("- **[MUST] 创建前确认**: plan / iteration 创建前必须经用户明确确认; 简单改动不建 plan/iteration。"
                    "exp 只在用户显式要求走 /agentspace-exp、或 agent 提议并经用户确认后创建; "
                    "开发收尾的正确性验证等常规实验默认不建 exp(agent 最多提议一次, 用户未确认不登记)")
-CREATE_NEW_V161 = [l for l in open(f"{ASSET}/AGENTS.md", encoding="utf-8").read().splitlines()
+CREATE_NEW_V161 = [l for l in open(f"{PREV}", encoding="utf-8").read().splitlines()
                    if l.startswith("- **[MUST] 创建前确认**")][0]
 edit(A, CREATE_OLD_V161, CREATE_NEW_V161, "v1.6.1", "AGENTS.md 纪律: 创建前确认行目标粒度")
 edit(A, "exp 创建/完成 · 模块注册", "exp 创建/完成/重开 · 模块注册",
@@ -454,6 +464,54 @@ edit(A, "exp 创建/完成 · 模块注册", "exp 创建/完成/重开 · 模块
 edit(A, PAR_BULLET, aline("- **[MUST] 并行工作区约定**"),
      "v1.7.0", "AGENTS.md 纪律: 并行工作区约定行整行替换(agentspace-parallel 弃用)")
 
+# The text-op era ends here: the replayed document must BE the previous
+# release's asset (HTML comments aside — init-time placeholders), otherwise
+# the sync below would carry a replay defect into every later version.
+def strip_comments(text):
+    """HTML comment blocks dropped — init-time placeholders, not chain content
+    (same normalization as the byte-diff at the end of this test)."""
+    out, inside = [], False
+    for l in text.splitlines():
+        if l.startswith("<!--"):
+            inside = "-->" not in l
+            continue
+        if inside:
+            inside = "-->" not in l
+            continue
+        out.append(l)
+    return "\n".join(out)
+if strip_comments(open(A, encoding="utf-8").read()) != strip_comments(open(PREV, encoding="utf-8").read()):
+    log("v1.7.1", "replayed AGENTS.md vs archived v1.7.1 asset", "FAILED", "differs before the sync era")
+    for a, b in zip(strip_comments(open(A, encoding="utf-8").read()).splitlines(),
+                    strip_comments(open(PREV, encoding="utf-8").read()).splitlines()):
+        if a != b:
+            print(f"  replayed: {a[:110]}\n  archived: {b[:110]}")
+            break
+    sys.exit(1)
+shutil.copy2(A, PRE_SYNC)
+log("v1.7.1", "replayed AGENTS.md == archived v1.7.1 asset (comments aside)", "applied")
+
+# --- v1.7.2: the changelog carries a sync line — the real script, the real
+#     baselines, on a ledger that owns its history (the sync requires a
+#     rollback tag at HEAD) ---
+GIT = "git -c user.name=t13 -c user.email=t13@test"
+r = subprocess.run(f"cd {WS} && git init -q -b main && {GIT} add -A && {GIT} commit -qm 'chore: pre-update' && git tag pre-update-v1.7.1",
+                   shell=True, capture_output=True, text=True)
+if r.returncode != 0:
+    log("v1.7.2", "ledger repository + rollback tag", "FAILED", r.stderr.strip()[-200:])
+    sys.exit(1)
+r = subprocess.run(
+    f"bash {REPO}/skills/agentspace-update/scripts/update-assets.sh {os.path.dirname(WS)} "
+    f"sync-agents-md --baseline {ARCH}/v1.7.1/agents-md-full.md --baseline {ARCH}/v1.7.1/agents-md-light.md",
+    shell=True, capture_output=True, text=True)
+if r.returncode != 0 or "CHANGED AGENTS.md" not in r.stdout:
+    log("v1.7.2", "AGENTS.md sync (changelog sync line)", "FAILED", (r.stdout + r.stderr).strip()[-300:])
+    sys.exit(1)
+if "agents_md_additions_kept: 0" not in r.stdout:
+    log("v1.7.2", "AGENTS.md sync", "FAILED", "a pristine workspace must have no additions: " + r.stdout.strip()[-300:])
+    sys.exit(1)
+log("v1.7.2", "AGENTS.md sync (changelog sync line)", "applied", "pristine: no additions kept")
+
 # ---------- STEP 8c: version markers ----------
 r = subprocess.run(f"cd {WS} && bash {REPO}/skills/agentspace-update/scripts/update-version.sh {os.path.dirname(WS)} {CUR}",
                    shell=True, capture_output=True, text=True)
@@ -463,6 +521,11 @@ if r.returncode != 0:
 log("8c", f"update-version.sh {CUR}", "applied")
 shutil.copy2(f"{ARCH}/v{CUR}/architecture.json", f"{WS}/.agentspace-architecture.json")
 log("8c", ".agentspace-architecture.json", "applied", CUR)
+# the update commit: doctor's worktree check needs a committed ledger
+r = subprocess.run(f"cd {WS} && {GIT} add -A && {GIT} commit -qm 'update: replay to v{CUR}'", shell=True, capture_output=True, text=True)
+if r.returncode != 0:
+    log("8c", "update commit", "FAILED", r.stderr.strip()[-200:])
+    sys.exit(1)
 
 print("\n===== LEDGER =====")
 for ver, item, status, note in LEDGER:
@@ -470,32 +533,55 @@ for ver, item, status, note in LEDGER:
 PYEOF
 
 WS="$SB/project/AGENTSPACE"
-# --- convergence assertions (the three GAP text points) ---
-assert_contains "$WS/AGENTS.md" "module-entry / note / handoff"          # GAP #1: templates 行
-assert_contains "$WS/AGENTS.md" "回链该 iteration 的 readme"               # GAP #2: 回链子句
-assert_contains "$WS/AGENTS.md" '建议打主题"标签"'                          # GAP #2: 标签子句
-assert_contains "$WS/AGENTS.md" "data/ 全部 gitignore(与 .gitignore 行为一致"  # GAP #3: data bullet(唯一子串)
+# --- the text-op era: every historical pin is a statement about the document
+#     as it stood right before the sync era (saved by the replay) ---
+OLD="$SB/project/AGENTS.pre-sync.md"
+[ -f "$OLD" ] || fail "pre-sync copy of the replayed AGENTS.md missing"
+assert_contains "$OLD" "module-entry / note / handoff"          # GAP #1: templates 行
+assert_contains "$OLD" "回链该 iteration 的 readme"               # GAP #2: 回链子句
+assert_contains "$OLD" '建议打主题"标签"'                          # GAP #2: 标签子句
+assert_contains "$OLD" "data/ 全部 gitignore(与 .gitignore 行为一致"  # GAP #3: data bullet(唯一子串)
+assert_contains "$OLD" "## agentspace mode"
+assert_contains "$OLD" "hybrid"
+assert_contains "$OLD" "## 关键代码仓库"
+assert_contains "$OLD" "commit 检查门(commit-check.sh)"
+assert_contains "$OLD" "agentspace-code-clean skill"        # v0.6.4 rename swap
+assert_not_contains "$OLD" "agentspace-commit"              # v0.6.4: no stale reference survives
+assert_contains "$OLD" "并行工作区约定"                        # v1.0.0: 纪律 bullet (8b)
+assert_contains "$OLD" "用户规则守护"                          # v1.1.0: 纪律 MUST (8b)
+assert_contains "$OLD" "## 用户规则"                          # v1.1.0: user-owned section (8b)
+assert_contains "$OLD" "基准计划不可变"                         # v1.5.0: 纪律 MUST (8b)
+assert_contains "$OLD" "base plan 创建/激活/取代/废弃"           # v1.5.0: milestone trigger (8b)
+assert_contains "$OLD" '[--claim NNNN]'                       # v1.5.2: plan how line (8b)
+assert_contains "$OLD" "禁止 IP/主机名等机器标识与秘密"          # v1.5.3: 代码卫生行 (8b)
+assert_contains "$OLD" "一个 exp = 一个大目标下的一组实验轮次"      # v1.6.1: exp 目标粒度 (8b)
+assert_contains "$OLD" "后续轮次归并"                             # v1.6.1: exp when 行 (8b)
+assert_contains "$OLD" "exp 创建/完成/重开"                        # v1.6.1: 里程碑行 (8b)
+assert_contains "$OLD" "**默认走宿主 agent 的原生 worktree 能力**"        # v1.7.0: 并行约定行默认原生 worktree (8b)
+assert_not_contains "$OLD" "多 plan 并行开发走 agentspace-parallel skill"  # v1.7.0: 旧默认路由不残留
+assert_contains "$OLD" "一个 plan 每仓库恰好一个 squash commit"           # v1.7.0: 合回形态规则 (8b)
+
+# --- after the sync era: the same rules, in the English document ---
 assert_contains "$WS/.agentspace-version.json" "\"version\": \"$CUR\""
 assert_contains "$WS/.agentspace-architecture.json" "\"version\": \"$CUR\""
 assert_contains "$WS/AGENTS.md" "## agentspace mode"
 assert_contains "$WS/AGENTS.md" "hybrid"
-assert_contains "$WS/AGENTS.md" "## 关键代码仓库"
-assert_contains "$WS/AGENTS.md" "commit 检查门(commit-check.sh)"
-assert_contains "$WS/AGENTS.md" "agentspace-code-clean skill"        # v0.6.4 rename swap
-assert_not_contains "$WS/AGENTS.md" "agentspace-commit"              # v0.6.4: no stale reference survives
-assert_contains "$WS/AGENTS.md" "并行工作区约定"                        # v1.0.0: 纪律 bullet (8b)
-assert_contains "$WS/AGENTS.md" "用户规则守护"                          # v1.1.0: 纪律 MUST (8b)
-assert_contains "$WS/AGENTS.md" "## 用户规则"                          # v1.1.0: user-owned section (8b)
-assert_contains "$WS/AGENTS.md" "基准计划不可变"                         # v1.5.0: 纪律 MUST (8b)
-assert_contains "$WS/AGENTS.md" "base plan 创建/激活/取代/废弃"           # v1.5.0: milestone trigger (8b)
-assert_contains "$WS/AGENTS.md" '[--claim NNNN]'                       # v1.5.2: plan how line (8b)
-assert_contains "$WS/AGENTS.md" "禁止 IP/主机名等机器标识与秘密"          # v1.5.3: 代码卫生行 (8b)
-assert_contains "$WS/AGENTS.md" "一个 exp = 一个大目标下的一组实验轮次"      # v1.6.1: exp 目标粒度 (8b)
-assert_contains "$WS/AGENTS.md" "后续轮次归并"                             # v1.6.1: exp when 行 (8b)
-assert_contains "$WS/AGENTS.md" "exp 创建/完成/重开"                        # v1.6.1: 里程碑行 (8b)
-assert_contains "$WS/AGENTS.md" "**默认走宿主 agent 的原生 worktree 能力**"        # v1.7.0: 并行约定行默认原生 worktree (8b)
-assert_not_contains "$WS/AGENTS.md" "多 plan 并行开发走 agentspace-parallel skill"  # v1.7.0: 旧默认路由不残留
-assert_contains "$WS/AGENTS.md" "一个 plan 每仓库恰好一个 squash commit"           # v1.7.0: 合回形态规则 (8b)
+for h in "## Project Overview" "## Host Repositories" "## Registered Code Repositories" "## Layout" "## Modules" "## Reading Rules" "## Discipline" "## User Rules"; do
+  assert_contains "$WS/AGENTS.md" "$h"
+done
+assert_contains "$WS/AGENTS.md" "**[MUST] Guard the user rules"        # v1.1.0 rule survives the rename
+assert_contains "$WS/AGENTS.md" "**[MUST] Base plans are immutable"     # v1.5.0
+assert_contains "$WS/AGENTS.md" "[--claim NNNN]"                       # v1.5.2
+assert_contains "$WS/AGENTS.md" "one exp = one goal"                   # v1.6.1
+assert_contains "$WS/AGENTS.md" "Follow-up rounds fold into the open exp"
+assert_contains "$WS/AGENTS.md" "native worktree feature"              # v1.7.0
+assert_contains "$WS/AGENTS.md" "exactly one squash commit per repo per plan"
+assert_contains "$WS/AGENTS.md" "git -C AGENTSPACE add -- <changed paths>"   # v1.7.2: explicit-path staging
+# no pre-English heading and no Chinese managed text survives the sync
+if grep -qE '^## (项目简介|根仓库简介|关键代码仓库|结构|模块|读取规则|纪律|用户规则)' "$WS/AGENTS.md"; then
+  fail "a Chinese section heading survived the sync"
+fi
+assert_not_contains "$WS/AGENTS.md" "workspace additions kept by the update"   # pristine: nothing was added
 [ -f "$WS/scripts/parallel-workspace.sh" ] || fail "parallel-workspace.sh missing after 8a (kept, deprecated)"
 assert_not_contains "$WS/templates/plan.md" "agentspace-parallel"                 # v1.7.0: 模板注释中性化 (8a)
 [ -f "$WS/scripts/reopen-exp.sh" ] || fail "v1.6.1 reopen-exp.sh missing after 8a"

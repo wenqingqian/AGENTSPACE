@@ -8,6 +8,7 @@ set -euo pipefail
 #   replace                            install the plugin-managed files (scripts/, templates/, .gitignore)
 #   expand-light                       create the module files a light workspace is missing
 #   sync-agents-md --baseline <file>   rebuild AGENTS.md from the asset, keeping workspace-owned content
+#                                      (--baseline is repeatable: one per workspace edition the release ships)
 #   relocate <src> <dst>               move a path inside the ledger (idempotent)
 #   rewrite-path <old> <new>           replace a path token in tracked text files
 #   prune <recorded-version>           delete managed files the newest archive no longer declares
@@ -22,7 +23,7 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: update-assets.sh <PROJECT_ROOT> <verb> [args] [--dry-run]\n' >&2
-  printf 'Verbs: replace | expand-light | sync-agents-md --baseline <file>\n' >&2
+  printf 'Verbs: replace | expand-light | sync-agents-md --baseline <file> [--baseline <file>...]\n' >&2
   printf '       relocate <src> <dst> | rewrite-path <old> <new>\n' >&2
   printf '       prune <recorded-version> | rollback <tag>\n' >&2
   exit 3
@@ -33,14 +34,14 @@ UL_PROJECT_ROOT="$1"
 VERB="$2"
 shift 2
 DRY=0
-BASELINE=""
+BASELINES=()
 ARGS=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1; shift ;;
     --baseline)
       [ "$#" -ge 2 ] || usage
-      BASELINE="$2"; shift 2 ;;
+      BASELINES+=("$2"); shift 2 ;;
     --*) printf 'error: unknown option: %s\n' "$1" >&2; exit 3 ;;
     *) ARGS+=("$1"); shift ;;
   esac
@@ -163,8 +164,18 @@ replace_unmanaged_present() {
 }
 
 cmd_expand_light() {
-  local rel dir tmp
-  for rel in iterations.md exp.md exp/index.md data.md examples.md utils.md tests.md notes.md register.md handoff/index.md; do
+  local rel dir tmp pre
+  # One ignored path makes git add refuse the whole manifest list: a created
+  # path that git ignores is reported and never staged.
+  exp_manifest() {  # <rel>
+    if git -C "$WS" check-ignore -q -- "$1"; then
+      if [ "$DRY" -eq 1 ]; then pre="DRY-RUN "; else pre=""; fi
+      printf '%signored %s (gitignored — not part of the manifest)\n' "$pre" "$1"
+    else
+      add_changed "$1"
+    fi
+  }
+  for rel in iterations.md iterations/index.md exp.md exp/index.md data.md examples.md utils.md tests.md notes.md register.md handoff/index.md; do
     if [ -f "$WS/$rel" ]; then
       printf 'kept %s\n' "$rel"
       continue
@@ -176,7 +187,7 @@ cmd_expand_light() {
       install_asset "$ASSETS/$rel" "$WS/$rel" "$rel"
       printf 'created %s\n' "$rel"
     fi
-    add_changed "$rel"
+    exp_manifest "$rel"
   done
   for dir in iterations exp/todo exp/doing exp/done data examples utils tests notes handoff; do
     if [ -d "$WS/$dir" ]; then continue; fi
@@ -186,7 +197,7 @@ cmd_expand_light() {
       mkdir -p "$WS/$dir"
       printf 'created %s/\n' "$dir"
     fi
-    add_changed "$dir"
+    exp_manifest "$dir"
   done
   for dir in exp/todo exp/doing exp/done examples utils tests notes; do
     if [ -f "$WS/$dir/.gitkeep" ]; then continue; fi
@@ -199,7 +210,7 @@ cmd_expand_light() {
       as_atomic_write "$WS/$dir/.gitkeep" "$tmp"
       printf 'created %s/.gitkeep\n' "$dir"
     fi
-    add_changed "$dir/.gitkeep"
+    exp_manifest "$dir/.gitkeep"
   done
   return 0
 }
@@ -272,12 +283,18 @@ $(printf '%s' "$_nested")"
 
 # ---- sync-agents-md ----
 # Inputs: W = the workspace AGENTS.md, A = the canonical asset AGENTS.md,
-# B = the baseline (the previous release's asset AGENTS.md).
+# B = the baseline (the previous release's asset AGENTS.md). A release that
+# ships more than one workspace edition names one baseline per edition: a
+# workspace was one of them before the update, so every line any baseline knows
+# is release text, never something the workspace wrote.
 # Output: A's preamble and A's sections in order, each followed by the
 # workspace-owned sections that were placed after the corresponding section in
 # W; sections W owns that follow no section of A go last.
 #   mode block        A's heading + the workspace's value (workspace state)
-#   user-owned        A's heading + the workspace's body
+#   user-owned        A's heading + A's guidance + the workspace's own lines
+#                     (the plugin's guidance and placeholder in the workspace
+#                     copy are known text and follow the asset); the asset's
+#                     section as it ships when the workspace wrote nothing there
 #   managed           A's text; the workspace lines neither B nor A knows are
 #                     re-emitted once, after the additions marker
 #   edition block     A's when A has one, none otherwise (light -> full)
@@ -289,21 +306,28 @@ $(printf '%s' "$_nested")"
 # managed lines. Excluding A's lines is what makes a second run on the output a
 # no-op: A's new wording is never mistaken for something the workspace wrote.
 # A line added to the preamble is kept the same way, after A's preamble.
+# A fenced block in that text travels whole: kept with both fences when it
+# holds a line neither B nor A knows, dropped whole when every line of it is
+# release text — a delimiter line on its own is never the decision, because
+# the baselines ship bare ``` delimiters of their own.
 SYNC_SCRATCH=""
 cmd_sync_agents_md() {
-  local W="$WS/AGENTS.md" W_FILE="$WS/AGENTS.md" A="$ASSETS/AGENTS.md" B="$BASELINE" D
+  local W="$WS/AGENTS.md" W_FILE="$WS/AGENTS.md" A="$ASSETS/AGENTS.md" B D
   local na=0 nw=0 nb=0 atotal=0 wtotal=0 i j k s e t node sp idx nk
   local key h r pkey heading_line wtext line removed coll_linenos="" a_user="" b_user="" renamed=""
-  local n_replaced=0 n_add=0 n_mode="<none>" out_total final tmp
-  local akey=() aline=() wkey=() wline=() bkey=()
+  local n_replaced=0 n_add=0 n_user_kept=0 n_mode="<none>" out_total final tmp
+  local akey=() aline=() wkey=() wline=() bi=0
   local banchor=() bhead=() bnode_of_w=() kids=() karr=() stack=()
 
   [ -f "$W" ] || as_die "sync-agents-md: workspace AGENTS.md not found: $W"
   [ -L "$W" ] && as_die "refusing to write through a symlink: AGENTS.md"
   [ -f "$A" ] || as_die "sync-agents-md: asset AGENTS.md not found: $A"
-  [ -f "$B" ] || as_die "sync-agents-md: baseline not found: $B"
-  for node in "$W" "$A" "$B"; do
+  for node in "$W" "$A"; do
     ul_md_fences_closed "$node" || as_die "sync-agents-md: unclosed \`\`\` fence in $node — close it first"
+  done
+  for B in ${BASELINES[@]+"${BASELINES[@]}"}; do
+    [ -f "$B" ] || as_die "sync-agents-md: baseline not found: $B"
+    ul_md_fences_closed "$B" || as_die "sync-agents-md: unclosed \`\`\` fence in $B — close it first"
   done
 
   if [ "$DRY" -eq 1 ]; then
@@ -329,7 +353,6 @@ cmd_sync_agents_md() {
   # ---- headings ----
   ul_md_headings "$A" > "$D/A.headings"
   ul_md_headings "$W" > "$D/W.headings"
-  ul_md_headings "$B" > "$D/B.headings"
   while IFS=$'\t' read -r s h; do
     na=$((na + 1)); aline[$na]="$s"; akey[$na]="$(ul_heading_key "$h")"
   done < "$D/A.headings"
@@ -348,19 +371,25 @@ cmd_sync_agents_md() {
       as_die "sync-agents-md: the workspace AGENTS.md has a user-owned section heading more than once — merge them by hand first: $(head -1 "$D/W.dupuser")"
     fi
   fi
-  while IFS=$'\t' read -r s h; do
-    bkey[${#bkey[@]}]="$(ul_heading_key "$h")"
-  done < "$D/B.headings"
   printf '%s\n' "${akey[@]}" | sort -u > "$D/A.keys"
-  if [ "${#bkey[@]}" -gt 0 ]; then
-    printf '%s\n' "${bkey[@]}" | sort -u > "$D/B.keys"
-  else
-    : > "$D/B.keys"
-  fi
-  # a baseline that shares no heading key with the asset is the wrong file
-  if ! grep -Fqx -f "$D/B.keys" "$D/A.keys" 2>/dev/null; then
-    as_die "sync-agents-md: baseline shares no heading with the asset — pass the previous release's AGENTS.md: $B"
-  fi
+  bi=0
+  : > "$D/B.keys"
+  for B in ${BASELINES[@]+"${BASELINES[@]}"}; do
+    bi=$((bi + 1))
+    ul_md_headings "$B" > "$D/B.headings.$bi"
+    while IFS=$'\t' read -r _s _h; do
+      [ -n "$_h" ] || continue
+      ul_heading_key "$_h"
+    done < "$D/B.headings.$bi" | sort -u > "$D/B.keys.$bi"
+    # each baseline must be an AGENTS.md of this plugin: share at least one
+    # section with the asset. Checked per file — a union would let one right
+    # file launder a wrong one, and every line of a wrong file would then
+    # count as release text.
+    if ! grep -Fqx -f "$D/B.keys.$bi" "$D/A.keys" 2>/dev/null; then
+      as_die "sync-agents-md: baseline shares no heading with the asset — pass the previous release's AGENTS.md: $B"
+    fi
+    cat "$D/B.keys.$bi" >> "$D/B.keys"
+  done
   atotal="$(awk 'END { print NR + 0 }' "$A")"
   wtotal="$(awk 'END { print NR + 0 }' "$W")"
 
@@ -368,10 +397,16 @@ cmd_sync_agents_md() {
   for ((i = 1; i <= na; i++)); do
     if ul_user_owned_key "${akey[$i]}"; then a_user="$a_user${aline[$i]}"$'\n'; fi
   done
-  while IFS=$'\t' read -r s h; do
-    if ul_user_owned_key "$(ul_heading_key "$h")"; then b_user="$b_user$s"$'\n'; fi
-  done < "$D/B.headings"
-  ul_md_outside_sections "$B" "$b_user" | grep -v '^[[:space:]]*$' > "$D/base.lines" || true
+  # one pass per baseline: its user-owned sections are located by line numbers
+  # that only mean something inside that file
+  : > "$D/base.lines"
+  for B in ${BASELINES[@]+"${BASELINES[@]}"}; do
+    b_user=""
+    while IFS=$'\t' read -r s h; do
+      if ul_user_owned_key "$(ul_heading_key "$h")"; then b_user="$b_user$s"$'\n'; fi
+    done < <(ul_md_headings "$B")
+    ul_md_outside_sections "$B" "$b_user" | grep -v '^[[:space:]]*$' >> "$D/base.lines" || true
+  done
   ul_md_outside_sections "$A" "$a_user" | grep -v '^[[:space:]]*$' > "$D/target.lines" || true
   cat "$D/base.lines" "$D/target.lines" > "$D/known.lines"
 
@@ -393,11 +428,28 @@ cmd_sync_agents_md() {
       marker = ENVIRON["UL_ADD"]; keep = 1; idx = 0
     }
     FILENAME == ENVIRON["UL_KNOWN"] { known[$0] = 1; next }
-    /^## / && !fence { idx++; keep = (FNR in coll); next }
+    /^## / && !inblk { idx++; keep = (FNR in coll); next }
     {
-      if (/^[ \t]*(```|~~~)/) fence = !fence
       line = $0
       sub(/\r$/, "", line)
+      if (line ~ /^[ \t]*(```|~~~)/) {
+        # A fenced block travels whole: kept with both fences when it holds a
+        # line the release does not know, dropped whole when every line of it
+        # is release text. A delimiter on its own says nothing — the baselines
+        # ship bare ``` lines too.
+        if (!inblk) { inblk = 1; opener = line; nblk = 0; next }
+        inblk = 0
+        if (keep && nblk > 0) {
+          print idx "\t" opener
+          for (i = 1; i <= nblk; i++) print idx "\t" blk[i]
+          print idx "\t" line
+        }
+        next
+      }
+      if (inblk) {
+        if (keep && NF && line != "" && line != marker && !(line in known)) { nblk++; blk[nblk] = line }
+        next
+      }
       if (keep && NF && line != "" && line != marker && !(line in known)) print idx "\t" line
     }
   ' "$D/known.lines" "$W" > "$D/additions"
@@ -472,7 +524,22 @@ cmd_sync_agents_md() {
       h="$(ul_md_heading_by_key "$D/W.headings" "$key")"
       if [ -n "$h" ]; then
         if [ "$h" != "$heading_line" ]; then renamed="${renamed}agents_md_heading_renamed: $h -> $heading_line"$'\n'; fi
-        { printf '%s\n' "$heading_line"; sync_w_body "$key"; } > "$D/node.$i"
+        # A user-owned section holds two kinds of lines. The plugin's own —
+        # its guidance and its placeholder — are whatever the asset and the
+        # baselines hold for this section: they follow the asset like managed
+        # text. Every other line is the workspace's and is kept, in its order.
+        ul_agents_own_lines "$W" "$key" "$D" "$A" ${BASELINES[@]+"${BASELINES[@]}"} > "$D/own.$i"
+        if [ ! -s "$D/own.$i" ]; then
+          # nothing of the workspace here: the asset's section as it ships
+          cp "$D/a.$i" "$D/node.$i"
+        else
+          # the asset's guidance: its body with the placeholder comment left out
+          sed -n '2,$p' "$D/a.$i" | ul_strip_comment_blocks | ul_trim_blanks > "$D/guide.$i"
+          { printf '%s\n' "$heading_line"; printf '\n'
+            if [ -s "$D/guide.$i" ]; then cat "$D/guide.$i"; printf '\n'; fi
+            cat "$D/own.$i"; } | sync_end_with_blank > "$D/node.$i"
+          n_user_kept=$((n_user_kept + 1))
+        fi
       else
         cp "$D/a.$i" "$D/node.$i"
       fi
@@ -567,6 +634,7 @@ cmd_sync_agents_md() {
   printf '%s' "$renamed"
   for ((j = 1; j <= nb; j++)); do ul_kv agents_md_custom_sections "${bhead[$j]}"; done
   ul_kv agents_md_additions_kept "$n_add"
+  ul_kv agents_md_user_sections_with_content "$n_user_kept"
   ul_kv agents_md_mode "$n_mode"
 
   if cmp -s "$final" "$W_FILE"; then
@@ -701,7 +769,7 @@ case "$VERB" in
   replace|expand-light) ;;
   sync-agents-md)
     [ "${#ARGS[@]}" -eq 0 ] || usage
-    [ -n "$BASELINE" ] || usage
+    [ "${#BASELINES[@]}" -gt 0 ] || usage
     ;;
   relocate|rewrite-path)
     [ "${#ARGS[@]}" -eq 2 ] || usage
@@ -711,7 +779,7 @@ case "$VERB" in
     ;;
   *) usage ;;
 esac
-[ -z "$BASELINE" ] || [ "$VERB" = "sync-agents-md" ] || usage
+[ "${#BASELINES[@]}" -eq 0 ] || [ "$VERB" = "sync-agents-md" ] || usage
 
 # The ledger must own its history for every verb, previews included: a
 # --dry-run that reads a host repository would preview the wrong history.

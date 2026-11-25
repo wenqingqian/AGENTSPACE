@@ -80,6 +80,18 @@ open(dst, "w").write(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
 print(f"  {dst}: copied from {src}, version -> {ver}")
 EOF
 
+# --- 1b. AGENTS.md asset snapshots -------------------------------------------
+# The archive carries the two AGENTS.md assets this version ships: they are the
+# baselines of the next release's sync line and of a light workspace's
+# expansion sync. Copied from the working tree at scaffold time; copy them
+# again whenever the assets change before the release — verify-release refuses
+# a stale pair.
+for snap in "skills/agentspace-init/assets/agentspace/AGENTS.md:agents-md-full.md" \
+            "skills/agentspace-init-light/assets/agentspace/AGENTS.md:agents-md-light.md"; do
+  cp "$ROOT/${snap%%:*}" "$VERSIONS/v$NEW/${snap##*:}"
+  echo "  $VERSIONS/v$NEW/${snap##*:}: snapshot of ${snap%%:*}"
+done
+
 # --- 2. version field bumps -------------------------------------------------
 # Load + apply to all targets in memory first; only write once every target
 # validated, so a missing/corrupt file cannot leave a partially-applied state.

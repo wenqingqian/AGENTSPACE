@@ -29,39 +29,12 @@ as_lock
 
 HASH="$(PYTHONIOENCODING=utf-8 python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()[:12])" "${SRC[0]}")"
 
-# plan/index.md Base row: $4=状态 $6=审核日期 $7=校验 (escape-aware split for
-# consistency with the other row updaters; hash/date carry no escapes).
-tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-ESC="$(printf '\037')"
-sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" \
-  | awk -F'|' -v id="$KEY" -v d="$DATE" -v h="$HASH" -v esc="$ESC" '
-    BEGIN { pat="^\\| *" id " *\\|"; found=0 }
-    $0 ~ pat {
-      $4=" 生效 "; $6=" " d " "; $7=" " h " "
-      out=$1; for (i=2; i<=NF; i++) out=out "|" $i
-      print out; found=1; next
-    }
-    { print }
-    END { if (!found) exit 3 }
-  ' | sed "s/$ESC/\\\\|/g" > "$tmp" || { rm -f "$tmp"; as_die "index missing $KEY"; }
-as_atomic_write "$AS_ROOT/plan/index.md" "$tmp"
+# plan/index.md Base row: state ($4), review date ($6), checksum ($7).
+as_set_row_cells "$AS_ROOT/plan/index.md" "$KEY" "index missing $KEY" \
+  "4=生效" "6=$DATE" "7=$HASH"
 
-# plan.md Base row: state cell only ($4). Escape-aware split — the 方向 cell
-# may carry an escaped pipe from as_cell (same shield as the index pass above).
-tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-ESC2="$(printf '\037')"
-sed "s/\\\\|/$ESC2/g" "$AS_ROOT/plan.md" \
-  | awk -F'|' -v id="$KEY" -v esc="$ESC2" '
-    BEGIN { pat="^\\| *" id " *\\|"; found=0 }
-    $0 ~ pat {
-      $4=" 生效 "
-      out=$1; for (i=2; i<=NF; i++) out=out "|" $i
-      print out; found=1; next
-    }
-    { print }
-    END { if (!found) exit 3 }
-  ' | sed "s/$ESC2/\\\\|/g" > "$tmp" || { rm -f "$tmp"; as_die "plan.md Base section missing $KEY"; }
-as_atomic_write "$AS_ROOT/plan.md" "$tmp"
+# plan.md Base row: state ($4) — the 方向 cell may carry an escaped pipe.
+as_set_row_cells "$AS_ROOT/plan.md" "$KEY" "plan.md Base section missing $KEY" "4=生效"
 
 echo "$KEY → 生效 (checksum pinned: $HASH)"
 echo "The file is now immutable — any modification is reported by doctor [17]; a direction change can only be a NEW base plan superseding this one (retire-base-plan.sh $ID replaced \"reason\" --by <new-id>)"

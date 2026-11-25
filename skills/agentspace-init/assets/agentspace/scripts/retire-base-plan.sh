@@ -53,22 +53,9 @@ fi
 
 as_lock
 
-# plan/index.md Base row: $4=状态 $8=备注 (escape-aware: the reason cell may
-# carry escaped pipes — same shield discipline as complete-plan.sh).
-tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-ESC="$(printf '\037')"
-sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" \
-  | NOTE_CELL="$NOTE_CELL" awk -F'|' -v id="$KEY" -v st="$STATUS_CN" -v esc="$ESC" '
-    BEGIN { pat="^\\| *" id " *\\|"; found=0; n=ENVIRON["NOTE_CELL"] }
-    $0 ~ pat {
-      $4=" " st " "; $8=" " n " "
-      out=$1; for (i=2; i<=NF; i++) out=out "|" $i
-      print out; found=1; next
-    }
-    { print }
-    END { if (!found) exit 3 }
-  ' | sed "s/$ESC/\\\\|/g" > "$tmp" || { rm -f "$tmp"; as_die "index missing $KEY"; }
-as_atomic_write "$AS_ROOT/plan/index.md" "$tmp"
+# plan/index.md Base row: state ($4) and note ($8).
+as_set_row_cells "$AS_ROOT/plan/index.md" "$KEY" "index missing $KEY" \
+  "4=$STATUS_CN" "8=$NOTE_CELL"
 
 # Entry view: retired anchors leave the Base view (full history stays in the
 # index; the file itself is never modified).

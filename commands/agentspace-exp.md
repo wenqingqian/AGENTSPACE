@@ -1,5 +1,5 @@
 ---
-description: Record an experiment into the AGENTSPACE exp module (enrollment gate plus manual lifecycle; delegates design alignment to agentspace-better-exp and reports to agentspace-better-exp-report)
+description: Record an experiment goal into the AGENTSPACE exp module (enrollment gate plus manual lifecycle)
 argument-hint: "[english experiment title]"
 skills: agentspace-exp
 ---

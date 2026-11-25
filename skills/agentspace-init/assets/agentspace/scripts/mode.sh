@@ -23,7 +23,7 @@ usage() { echo "usage: mode.sh [--hybrid|--standalone|--list|--allow <path>|--de
 
 # --- whitelist add/remove live in lib.sh (shared with doctor.sh [13]) ---
 
-# --- mode switch: rewrite the AGENTS.md block (insert before 项目简介 when
+# --- mode switch: rewrite the AGENTS.md block (insert before Project Overview when
 #     the block is missing — legacy workspace); standalone mode additionally
 #     auto-whitelists large (≥ WHITELIST_LARGE_BYTES) external refs — copying
 #     them is unrealistic — then runs doctor.sh for the rest ---
@@ -43,7 +43,7 @@ set_mode() {
       f=1; done=1; next
     }
     f { if (NF && $0 !~ /^## /) next; f=0 }
-    /^## 项目简介/ && !done {
+    /^## (项目简介|Project Overview)[[:space:]]*$/ && !done {
       print "## agentspace mode"; print ENVIRON["want"]
       if (ENVIRON["want"] == "standalone") print "rules"
       print ""; done=1

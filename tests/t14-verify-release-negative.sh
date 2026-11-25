@@ -92,7 +92,7 @@ cp "$REPO/skills/agentspace/SKILL.md" "$SKF"
 # over the cap) must fail the same check — the cap value itself is guarded
 # (1024 vs 1000 regressions pass silently without this case). The filler is
 # appended on the same line so the description stays one YAML scalar.
-awk 'NR==3 { printf "%s ", $0; for (i = 0; i < 600; i++) printf "x"; printf "\n"; next } { print }' "$SKF" > "$SKF.tmp" \
+awk 'NR==3 { printf "%s ", $0; for (i = 0; i < 1100; i++) printf "x"; printf "\n"; next } { print }' "$SKF" > "$SKF.tmp" \
   && mv "$SKF.tmp" "$SKF"
 OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "[fail]"
@@ -133,6 +133,26 @@ assert_output_contains "$OUT" "[fail]"
 assert_output_contains "$OUT" "[13]"
 assert_output_contains "$OUT" "exactly once (found 0)"
 cp "$REPO/skills/agentspace-update/scripts/update-lib.sh" "$ULIB"
+
+# [18] negative: a link broken in a shipped entry file is broken in every
+# fresh workspace — the gate names it. The day-one pointer the update verifier
+# tolerates (iterations.md -> iterations/latest) is not a finding.
+EX="$SB/skills/agentspace-init/assets/agentspace/examples.md"
+printf '\nsee [gone](no-such-entry-file.md)\n' >> "$EX"
+OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
+assert_output_contains "$OUT" "[fail]"
+assert_output_contains "$OUT" "[18]"
+assert_output_contains "$OUT" "examples.md"$'\t'"no-such-entry-file.md"
+cp "$REPO/skills/agentspace-init/assets/agentspace/examples.md" "$EX"
+# [18] negative, damaged-text class: a broken link behind an HTML comment that
+# never closes is still seen — such a comment is content, not a comment
+NU="$SB/skills/agentspace-init/assets/agentspace/notes.md"
+printf '\n<!-- never closed\nsee [gone too](no-such-note-file.md)\n' >> "$NU"
+OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
+assert_output_contains "$OUT" "[fail]"
+assert_output_contains "$OUT" "[18]"
+assert_output_contains "$OUT" "notes.md"$'\t'"no-such-note-file.md"
+cp "$REPO/skills/agentspace-init/assets/agentspace/notes.md" "$NU"
 
 # planted defects all restored → the gate must pass again
 OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"

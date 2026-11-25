@@ -19,10 +19,10 @@
 
 ```
 <项目>/
-├── AGENTS.md                  # 根引导: 项目背景 + 实验环境 + 关键代码仓库 + 何时读取规则
+├── AGENTS.md                  # 根引导(英文): Project Background + Experiment Environment + Key Code Repositories + 读取规则
 ├── worktrees/  .locks/        # 已弃用的 agentspace-parallel 泳道与协同锁(按需创建; gitignore)
 └── AGENTSPACE/                # 独立 git 仓库
-    ├── AGENTS.md              # 核心入口: 结构/模块 what-when-how/纪律
+    ├── AGENTS.md              # 核心入口(英文): Layout / Modules / Reading Rules / Discipline
     ├── plan.md                # 入口: Todo + Done(最近10条) + Base 基准计划
     ├── plan/{index.md, todo/, done/, base/}   # base/ = 不可变方向锚点
     ├── iterations.md          # 入口: 进行中 + 最近完成(10条)
@@ -162,6 +162,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 | 版本 | 日期 | 更新内容 |
 | --- | --- | --- |
+| v1.7.2 | 2026-11-25 | 工作区 AGENTS.md 全家改写为英文并精简(完整版 18332 → 12070 字节, 轻量版 10251 → 8382; 规则一条不少), 并经首次启用的 `sync-agents-md` 迁移(托管节标题别名把添加行带进改名后的节; 用户自有节里插件的指引与占位注释随资产更新、工作区自己写的行保留; 一行同步指令以可重复的 `--baseline` 同时覆盖两种 edition; 自 v1.7.1 起每个档案携带两份 AGENTS.md 资产); light 工作区扩展路径补全(最新版的 light 工作区也能扩展, 链条无同步指令时由扩展同步完成, `expand-light` 补齐迭代索引且不把被忽略目录列入提交清单, 校验拒绝残留的 light 标记); 常驻上下文瘦身(日常 skill 118 → 69 行, 描述合计 7714 → 5252 字符, 新增体量门禁); 里程碑提交逐路径暂存; 八处内联表格行改写合并为 `as_set_row_cells`(产出逐字节不变); 门禁: 全 skill 规则词与命令对齐、追加块与模板一致、快照对; 演练用旧版本自己的 init 在预埋标记行的工作区上执行并新增 light → full 路径; 新增 t45 / t46 |
 | v1.7.1 | 2026-11-25 | 更新流程安全加固 — 四个插件侧脚本承接确定性步骤(只读把关的 `update-preflight.sh`、负责托管文件替换/搬迁/回滚/AGENTS.md 同步的 `update-assets.sh`、`update-verify.sh`、显式根路径的 `update-version.sh`); 更新是原子的: 拒绝发生在计划确认阶段, 任一步失败即回滚到更新前; 降级、脏台账、没有自己 git 仓库的台账、托管目标是符号链接、版本链有缺口, 都在写入任何东西之前阻断; `.gitignore` 分为插件管理区与规则在更新后保留的工作区自定区; AGENTS.md 迁移改为基线整体同步(自后续版本起启用); 更新 skill 中英完全对齐; 新增 t42/t43/t44 回归 |
 | v1.7.0 | 2026-11-25 | agentspace-parallel 弃用(保留, 只修缺陷) — 多 plan 并行默认走宿主 agent 的原生 worktree 能力; 该 skill 仅在用户明确要求、或原生 worktree 不适用时使用(agent 附理由提议一次, 用户确认); 工作区 AGENTS.md 并行工作区约定补原生 worktree 默认规则(worktree 会话经携带 AGENTSPACE/ 的项目根路径调用台账脚本与 commit 门; 合回 = 一个 plan 每仓库恰好一个 squash commit, 先吸收主线并复测); skill 中英双语 description 与正文带弃用闸门, plan/iteration 模板不再指向该 skill; 脚本零改动, 泳道机制(parallel-workspace.sh、doctor [15] 泳道审计、status 泳道折叠)保留; 新增 t41 回归 |
 | v1.6.1 | 2026-09-24 | exp 目标分组 — 一个 exp = 一个大目标下的一组实验轮次: 只有大目标走登记门, 后续轮次(新参数轮/补测/增量结果)经手册新增的"轮次"节归并进行中 exp(配置按轮命名、数据按轮建目录), 无需再次确认; 已关闭 exp 经新增 reopen-exp.sh 重开(done→doing, 此前结论留痕"日志"节, 完成快照清空); complete-exp 收紧为目标有结论时才关闭; 修复 as_remove_row_section 对含括号节名静默不匹配; 双语 skill/资产 AGENTS.md/README 同步, 新增 t40 回归, t13/t39/发布门扩展 |

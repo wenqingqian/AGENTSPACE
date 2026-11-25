@@ -1,11 +1,11 @@
 ---
 name: agentspace-base-plan
-description: Base-plan (direction anchor) trigger for AGENTSPACE workspaces — the workflow entry for creating, reviewing, activating and retiring base plans under plan/base/. A base plan is an immutable direction anchor that spans and constrains every plan, iteration and experiment derived from it (new-plan.sh --base NNNN records the lineage). Activate when the user asks to create or change a base plan, mentions anchoring a direction because plans keep drifting, or asks what a base plan says. Owns the review gate — the draft file is written, then the agent session ends so the user can comment directly on the file (never the agent-plan-mode review); activation runs only on the user's explicit approval in a later session. After activation the file is frozen (checksum pinned, doctor-audited) — if the anchor proves unimplementable or wrong, tell the user plainly; only the user changes direction (a new base plan supersedes, the old file is never edited).
+description: Base-plan trigger for AGENTSPACE workspaces — creating, reviewing, activating and retiring base plans under plan/base/. A base plan is an immutable direction anchor that constrains every plan, iteration and experiment derived from it (new-plan.sh --base NNNN). Activate when the user asks to create or change a base plan, wants a direction anchored because plans keep drifting, or asks what a base plan says. The draft is written and the session ends for the user's review on the file; activation needs the user's explicit approval in a later session. Once activated the file is frozen — if the anchor proves wrong, tell the user; only the user changes direction.
 ---
 
 # Base Plans (agentspace-base-plan)
 
-> Workflow entry for base plans — creation gate, user review flow, lifecycle. Semantics and discipline live in the workspace AGENTS.md plan module; this skill is the trigger and holds the review-flow contract.
+> Workflow entry for base plans — creation gate, user review flow, lifecycle. Semantics and discipline live in the workspace AGENTS.md Modules: plan; this skill is the trigger and holds the review-flow contract.
 
 ## 0. Activation guard
 

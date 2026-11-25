@@ -1,6 +1,6 @@
 ---
 name: agentspace-parallel
-description: 【已弃用 · 自 v1.7.0 起(保留不删除, 只修缺陷)】AGENTSPACE 项目的并行开发 — 每 plan 一组 git worktree, PR-like 纯本地分支生命周期(一 plan = 一组 worktree = 每个被改仓库一个分支; CAS squash 合回; 台账写竞争协议; 共享资源仲裁)。现在多数 agent 宿主已原生支持 worktree — 那是跑并行 plan 的默认方式。仅两种情况使用本 skill — (1) 用户明确要求用 agentspace-parallel; (2) 原生 worktree 不适用且本 skill 更合适 — 情形 (2) 附理由提议一次并等待用户确认。其余情况一律不用。
+description: 【已弃用 · 自 v1.7.0 起(保留不删除, 只修缺陷)】AGENTSPACE 项目的并行开发 — 每 plan 一组 git worktree, PR 式纯本地分支生命周期。现在多数 agent 宿主已原生支持 worktree — 那是跑并行 plan 的默认方式。仅两种情况使用本 skill — (1) 用户明确要求用 agentspace-parallel; (2) 原生 worktree 不适用且本 skill 更合适 — 情形 (2) 附理由提议一次并等待用户确认。其余情况一律不用。
 ---
 
 # AGENTSPACE 项目的并行工作区(PR-like, 纯本地)
@@ -193,7 +193,7 @@ loop:
             → git merge --squash plan-<id>          # 暂存本 plan 净 diff
             → commit-check.sh <repo> "<PR名标题>"    # 先过门再 commit; 内容扫描顺带
             → git commit -m "<PR名标题>"               #   成为全 plan 净 diff 的兜底网
-            → git diff plan-<id> <主分支>  →  必须为空
+            → git diff plan-<id> <主分支>  →  必须为空(MUST)
               (合入树 == 已测分支树; 非空 = 钩子/过滤/合错分支 — 中止并报告)
        否 → 放锁 → 回 1
      放锁; 完成

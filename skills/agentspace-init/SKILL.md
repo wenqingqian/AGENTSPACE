@@ -1,6 +1,6 @@
 ---
 name: agentspace-init
-description: Internal initialization flow for the explicit /agentspace-init command — creates the git-managed AGENTSPACE workspace (plans, iterations, utils, tests, notes) in the current project. Use ONLY via the /agentspace-init command. Never trigger automatically for project work, and never initialize a workspace on your own.
+description: Workflow behind the explicit /agentspace-init command — initializes the AGENTSPACE workspace. Never triggered automatically.
 ---
 
 # AGENTSPACE Initialization Flow
@@ -21,13 +21,25 @@ Only proceed when the user explicitly executes `/agentspace-init`. Under no othe
    ```markdown
    <!-- AGENTSPACE -->
    ## AGENTSPACE
-   本项目的实验与迭代状态由 AGENTSPACE/ 管理(独立 git 仓库): plan(任务计划)、iterations(代码变更迭代)、exp(实验记录)、utils(复用工具)、tests(环境与测试)、notes(知识)。
-   - 何时读取 AGENTSPACE/AGENTS.md: 对话涉及本项目的实验、代码改动、项目迭代或状态查询/变更时 → 先读 AGENTSPACE/AGENTS.md 并按其规则工作
-   - 何时不必读取: 与本项目无关的问答、无状态变化的纯查询, 且用户未明确要求使用 AGENTSPACE 时
-   - 硬规则: 初始化只通过显式 /agentspace-init; AGENTSPACE 的索引/条目状态只能由 AGENTSPACE/scripts/ 下的脚本改写; 实验(exp)只在用户显式要求走 /agentspace-exp(命令或同名触发器 skill)或经确认提议后登记, 设计对齐走 agentspace-better-exp、报告走 agentspace-better-exp-report
-   - 硬规则(commit 门): 在已登记关键代码仓库(.agentspace-repos)执行 git commit 前, 必须先运行 AGENTSPACE/scripts/commit-check.sh <仓库> "<message>" 并通过; 未登记仓库先登记后提交
-   - 硬规则(代码卫生): 代码/注释/commit 文本卫生遵循 agentspace-code-clean 规则(默认被动层); 对既有代码/历史的清理与重建仅在用户显式要求时执行
-   - 硬规则(基准计划): plan/base/ 下的基准计划(base plan)文件一经激活不可修改; 发现基准不可实现或有正确性错误必须显式告知用户, 方向变更由用户决定; 基准计划的创建与修改呈交用户审核 — 草稿写好后直接结束会话, 用户在文件上评论反馈
+
+   This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), utils (reusable tools), tests (environment and tests), notes (knowledge).
+
+   ### When to read AGENTSPACE/AGENTS.md
+
+   When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `tests.md` and `iterations.md`).
+
+   ### When not to
+
+   Chat unrelated to this project, casual conversation, pure queries with no state change, and the user has not explicitly asked for AGENTSPACE.
+
+   ### Hard rules
+
+   - AGENTSPACE is initialized only through the explicit `/agentspace-init` command — never automatically
+   - Index and entry state (plan.md, iterations.md, exp.md, the index.md files) is rewritten only by scripts under `AGENTSPACE/scripts/`; an exp is enrolled only when the user asks for /agentspace-exp (the command or the skill of the same name) or confirms a proposal — one exp = one goal; follow-up rounds under the same goal fold into the open exp, a closed one is reopened via reopen-exp.sh first, never a new exp for them; design alignment: agentspace-better-exp; reports: agentspace-better-exp-report
+   - A base plan (plan/base/) is never modified once activated; when a base plan proves unworkable or wrong, tell the user explicitly — only the user changes direction; creating or changing a base plan goes to user review: once the draft is written, end the session and let the user comment on the file
+   - Commit gate: before `git commit` in a registered key code repo (listed in `AGENTSPACE/.agentspace-repos`), run `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and pass; an unregistered repo is registered first (with the user's confirmation)
+   - Code, comment and commit-text hygiene follows the agentspace-code-clean skill (passive layer by default); cleaning up existing code or history only on the user's explicit request
+   - Never read plugin development data: `skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json` etc. are unrelated to the project
    <!-- /AGENTSPACE -->
    ```
 
@@ -45,9 +57,9 @@ Only proceed when the user explicitly executes `/agentspace-init`. Under no othe
 6. **Deep analysis of key code repositories** (only for repos/files confirmed in the previous step): read README, directory structure, entry files, core modules and dependencies; understand each key repo's responsibility, key paths, and entry points. Goal: accurately describe project background and key file inventory — no need to read code line by line.
 
 7. **Persist to files (confirm content with user first)**:
-   - Root AGENTS.md **new** (from template): fill in project background (goal), experiment environment (one-liner, see tests.md), key code repositories (path + responsibility + key entry files/directories)
-   - Root AGENTS.md **already exists** (only write within confirmed append block; nothing outside the block): goal and key repos go into `AGENTSPACE/AGENTS.md` "项目简介" and "根仓库简介"
-   - Always update: `AGENTSPACE/tests.md` experiment environment table (container / conda / GPU / key deps) and `AGENTSPACE/AGENTS.md` project/repo overview
+   - Root AGENTS.md **new** (from template): fill in Project Background (goal), Experiment Environment (one-liner, see tests.md), Key Code Repositories (path + responsibility + key entry files/directories)
+   - Root AGENTS.md **already exists** (only write within confirmed append block; nothing outside the block): goal and key repos go into `AGENTSPACE/AGENTS.md` "Project Overview" and "Host Repositories"
+   - Always update: `AGENTSPACE/tests.md` experiment environment table (container / conda / GPU / key deps) and `AGENTSPACE/AGENTS.md` Project Overview / Host Repositories
    - **Register key repos** (each registration needs explicit user consent — never self-register): `bash AGENTSPACE/scripts/repos.sh --add <path>`. When the workspace nests inside a host repo, propose the host by default (user may decline); external repos register by absolute path. State lives in `AGENTSPACE/.agentspace-repos` — repos.sh only, never hand-edited. Note the detected form in the report: nested (host shields AGENTSPACE/ via .gitignore, step 8) vs separate (no shield needed)
 
 8. **Host .gitignore**: ask the user whether to add `AGENTSPACE/` to the host repo's .gitignore (recommended, to prevent host git from tracking the nested repo); only modify with consent.

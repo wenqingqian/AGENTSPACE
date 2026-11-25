@@ -86,22 +86,28 @@ assert_contains "$EN" "parallel-workspace.sh --worktree"
 assert_contains "$ZH" "## 8. merge 回主线: CAS squash(唯一合法序列)"
 
 # --- B. asset AGENTS.md: one convention line, new default + exceptions ------
-conv_count_full="$(grep -c -- '^- \*\*\[MUST\] 并行工作区约定\*\*' "$FULL" || true)"
-conv_count_light="$(grep -c -- '^- \*\*\[MUST\] 并行工作区约定\*\*' "$LIGHT" || true)"
-[ "$conv_count_full" -eq 1 ] || fail "full asset: expected exactly one 并行工作区约定 line, got $conv_count_full"
-[ "$conv_count_light" -eq 1 ] || fail "light asset: expected exactly one 并行工作区约定 line, got $conv_count_light"
-CONV="$(grep -m1 -- '^- \*\*\[MUST\] 并行工作区约定\*\*' "$FULL" || true)"
-CONV_LIGHT="$(grep -m1 -- '^- \*\*\[MUST\] 并行工作区约定\*\*' "$LIGHT" || true)"
+# (English since v1.7.2; the Chinese wording it migrated from is pinned in G)
+CONV_PREFIX='- **[MUST] Parallel work**'
+conv_count_full="$(grep -cF -- "$CONV_PREFIX" "$FULL" || true)"
+conv_count_light="$(grep -cF -- "$CONV_PREFIX" "$LIGHT" || true)"
+[ "$conv_count_full" -eq 1 ] || fail "full asset: expected exactly one Parallel work line, got $conv_count_full"
+[ "$conv_count_light" -eq 1 ] || fail "light asset: expected exactly one Parallel work line, got $conv_count_light"
+CONV="$(grep -m 1 -F -- "$CONV_PREFIX" "$FULL" || true)"
+CONV_LIGHT="$(grep -m 1 -F -- "$CONV_PREFIX" "$LIGHT" || true)"
 [ -n "$CONV" ] || fail "full asset convention line unreadable"
-assert_output_contains "$CONV" "多 plan 并行开发**默认走宿主 agent 的原生 worktree 能力**"
-assert_output_contains "$CONV" "**已弃用**(保留不删除, 只修缺陷不加功能)"
-assert_output_contains "$CONV" "① 用户明确要求; ② 原生 worktree 不适用且该 skill 更合适"
-assert_output_contains "$CONV" "agent 附理由提议一次, 用户确认后才用"
-assert_output_contains "$CONV" "经**携带 AGENTSPACE/ 的项目根路径**调用"
-assert_output_contains "$CONV" "一个 plan 每仓库恰好一个 squash commit"
-assert_output_contains "$CONV" ".locks/ledger/"
-assert_output_not_contains "$CONV" "多 plan 并行开发走 agentspace-parallel skill"
+assert_output_contains "$CONV" "parallel plans default to the host agent's native worktree feature"
+assert_output_contains "$CONV" "deprecated — kept, fix-only"
+assert_output_contains "$CONV" "only on the user's explicit request"
+assert_output_contains "$CONV" "native worktrees are unsuitable and the agent proposes it once with a reason and the user confirms"
+# the convention's sub-rules travel with it
+assert_contains "$FULL" "call the ledger scripts and the commit gate through the project root that holds it"
+assert_contains "$FULL" "Merge back as exactly one squash commit per repo per plan"
+assert_contains "$FULL" ".locks/ledger/"
+assert_contains "$LIGHT" "Merge back as exactly one squash commit per repo per plan"
 [ "$CONV" = "$CONV_LIGHT" ] || fail "full and light asset convention lines are not byte-identical"
+# the convention's sub-rules travel with it (the deprecated skill is never the default route)
+assert_not_contains "$FULL" "多 plan 并行开发走 agentspace-parallel skill"
+assert_not_contains "$LIGHT" "多 plan 并行开发走 agentspace-parallel skill"
 
 # --- C. templates: neutral comments, no skill pointer -----------------------
 assert_not_contains "$ASSETS/templates/plan.md" "agentspace-parallel"
@@ -130,7 +136,7 @@ assert_output_contains "$OUT" "PLAN|0001|doing|deprecated lane|"
 OUT="$(bash "$PWS" --remove 1)"
 assert_output_contains "$OUT" "removed: plan 0001"
 # the deployed workspace carries the rewritten convention line, not the old route
-assert_contains "$WS/AGENTS.md" "**默认走宿主 agent 的原生 worktree 能力**"
+assert_contains "$WS/AGENTS.md" "default to the host agent's native worktree feature"
 assert_not_contains "$WS/AGENTS.md" "多 plan 并行开发走 agentspace-parallel skill"
 
 # --- F. README bilingual sync -----------------------------------------------
@@ -139,11 +145,12 @@ assert_contains "$REPO/README.md" "| v1.7.0 |"
 assert_contains "$REPO/README.zh-CN.md" '| `agentspace-parallel` | **已弃用(v1.7.0)**'
 assert_contains "$REPO/README.zh-CN.md" "| v1.7.0 |"
 
-# --- G. changelog <-> asset <-> v1.0.0 history integrity ---------------------
-# The changelog's fenced replacement must be the asset line verbatim, and its
-# old-line anchor must be a prefix of the line the v1.0.0 archive quotes. An
-# intermediate archive rewriting that line is outside what this check asserts.
-python3 - "$CL" "$FULL" "$CL_V100" <<'PYEOF' || fail "changelog <-> asset <-> v1.0.0 history cross-check failed"
+# --- G. changelog <-> archived asset <-> v1.0.0 history integrity ------------
+# The v1.7.0 changelog's fenced replacement was the asset line of the Chinese
+# era verbatim: it must still equal the line archived with v1.7.1 (the last
+# release before the English rewrite carried it over through the sync), and
+# its old-line anchor must be a prefix of the line the v1.0.0 archive quotes.
+python3 - "$CL" "$REPO/skills/agentspace-update/versions/v1.7.1/agents-md-full.md" "$CL_V100" <<'PYEOF' || fail "changelog <-> archived asset <-> v1.0.0 history cross-check failed"
 import sys
 
 def bullet_lines(path):
@@ -153,14 +160,14 @@ def bullet_lines(path):
 cl_path, full_path, v100_path = sys.argv[1], sys.argv[2], sys.argv[3]
 conv = bullet_lines(full_path)
 if len(conv) != 1:
-    sys.exit(f"asset convention line count = {len(conv)}")
+    sys.exit(f"archived v1.7.1 asset convention line count = {len(conv)}")
 conv = conv[0]
 cl = open(cl_path, encoding="utf-8").read()
 conv_cl = bullet_lines(cl_path)
 if len(conv_cl) != 1:
     sys.exit(f"changelog convention line count = {len(conv_cl)}")
 if conv_cl[0] != conv:
-    sys.exit("changelog replacement text is not the asset convention line verbatim")
+    sys.exit("changelog replacement text is not the archived v1.7.1 asset convention line verbatim")
 if "**AGENTS.md (step 8b" not in cl:
     sys.exit("changelog misses the AGENTS.md step 8b marker")
 ANCHOR = "- **[MUST] 并行工作区约定**: 多 plan 并行开发走 agentspace-parallel skill(PR-like 本地泳道)。"

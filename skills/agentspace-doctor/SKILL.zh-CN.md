@@ -1,6 +1,6 @@
 ---
 name: agentspace-doctor
-description: 对已有 AGENTSPACE 工作区的深度健康检查 — 确定性一致性、逐文件内容审查、跨历史审计、分级修复。仅在显式 /agentspace-doctor 命令(--minor | --major [--fix])时触发。绝不自动触发, 也绝不替代收尾协议中的低成本闸门 AGENTSPACE/scripts/doctor.sh。
+description: 显式 /agentspace-doctor 命令的工作流 — 对 AGENTSPACE 工作区做深度健康检查(--minor | --major [--fix])。绝不自动触发。
 ---
 
 # AGENTSPACE Doctor 命令
@@ -32,8 +32,8 @@ description: 对已有 AGENTSPACE 工作区的深度健康检查 — 确定性�
 - 管理表: `plan.md`、`iterations.md`、`exp.md`、`notes.md`、`data.md`、`register.md`
 - 条目: `plan/todo/*.md`、`plan/done/*.md`、`iterations/iteration_NNNN/readme.md`、`exp/todo/*.md`、`exp/doing/*.md`、`exp/done/*.md`、`notes/*.md`、`examples/*.md`、`templates/*.md`
 - 范围内的文件缺失时(如早于 data/examples 模块的工作区没有 `data.md`/`examples.md`): 记为蓝级观察 — 不升级为红/黄
-- 宿主根 `AGENTS.md` — 其中的 AGENTSPACE 区块: 只做内部一致性(规则与硬规则存在且不互相矛盾、结构块与实际布局一致)。**不要**与插件侧模板比对 — 用户项目中插件开发数据禁读
-- `utils/`、`tests/` — 只做与入口表的存在性/结构对应(如 `utils.md` ↔ `utils/`); `scripts/` — 与架构契约(`AGENTS.md` 结构块 + `.agentspace-architecture.json`)对应, 因为 `scripts/` 没有入口表; 不对脚本做文字审查
+- 宿主根 `AGENTS.md` — 其中的 AGENTSPACE 区块: 只做内部一致性(规则与硬规则存在且不互相矛盾、Layout 节与实际布局一致)。**不要**与插件侧模板比对 — 用户项目中插件开发数据禁读
+- `utils/`、`tests/` — 只做与入口表的存在性/结构对应(如 `utils.md` ↔ `utils/`); `scripts/` — 与架构契约(`AGENTS.md` 的 Layout 节 + `.agentspace-architecture.json`)对应, 因为 `scripts/` 没有入口表; 不对脚本做文字审查
 - `.agentspace-repos` / `.agentspace-whitelist` — 脚本管理态文件(只能 repos.sh / mode.sh 改写); 不做文字审查, 绝不手工编辑。它们的一致性由 doctor.sh [13]/[14] 负责
 - `data/` 载荷: 绝不读
 - 插件开发数据(`skills/agentspace-update/versions/`、`DEVELOPMENT.md`、`marketplace.json` 等): 绝不读(用户项目)
@@ -49,7 +49,7 @@ description: 对已有 AGENTSPACE 工作区的深度健康检查 — 确定性�
 
 ## 4. 阶段 C — Major: 跨目录深度审计
 
-阶段 A + B 的全部, 再加**并行分发 subagent**(每块一个 — 主 agent 不做分块工作), 然后汇总各块报告。若本会话没有 subagent 工具, 串行执行各块并在报告中注明偏离。子代理指令必须包含: 只读(绝不修改工作区)、用户项目中绝不读插件开发数据、以 file:line 证据报告发现、返回结构化清单。
+阶段 A + B 的全部, 再加**并行分发 subagent**(每块一个 — 主 agent 不做分块工作), 然后汇总各块报告。若本会话没有 subagent 工具, 串行执行各块并在报告中注明偏离。子代理指令必须(MUST)包含: 只读(绝不修改工作区)、用户项目中绝不读插件开发数据、以 file:line 证据报告发现、返回结构化清单。
 
 - **块 1 — 宿主代码+git 成果核对**: 核对 iterations/notes 中的成果断言("已实现 / 已修复 / 已上线")在宿主代码与 git log 中是否有迹可循
 - **块 2 — 工作区 git 审计**: 工作区仓库提交卫生(里程碑化, 非碎片提交)、close-iteration 记录的宿主起始/结束 commit 存在且分支正确、pre-update tag 合理、`.agentspace-version.json` 的 lastUpdatedAt 未久未刷新; **另加**: 对已登记关键代码仓库(`.agentspace-repos`)最近 20 条 commit message(与 doctor [15] 同窗口)按 agentspace-code-clean rubric 做三维语义审计: (a) 记账引用变体 — `plan_0013`、"迭代 3"、任何语言形态的记账叙述; (b) 文本质量 — 标题必须是对真实改动的一句话描述(无实验/run 标识如 `(6-run driver launch on .42)`、无机器地址、无无信息标题); (c) 相关性 — 标题/正文主题必须落在实际 diff 里(核对 `git show --stat`)。每条违规报告: sha + 维度 + 具体建议(如拟改写的标题)。只报告。

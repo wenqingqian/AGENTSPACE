@@ -484,8 +484,10 @@ ul_broken_links() {
 # the file: every ](target), every reference-style definition line
 # "[label]: target", and angle-bracket targets <…>; balanced parentheses in a
 # target are kept whole. Fenced blocks (``` and ~~~) are skipped — example
-# links in them are not scanned. http(s)/mailto/# targets, "…" titles and
-# #anchor suffixes are dropped.
+# links in them are not scanned — and so is the content of HTML comments. A
+# comment that never closes is damaged text, not a comment: what follows it is
+# scanned like any other content once the file ends. http(s)/mailto/# targets,
+# "…" titles and #anchor suffixes are dropped.
 ul_link_targets() {
   awk '
     function flush_target(tgt) {
@@ -498,19 +500,16 @@ ul_link_targets() {
       if (tgt == "") return
       print tgt
     }
-    {
-      line = $0
-      sub(/\r$/, "", line)
-      if (line ~ /^[ \t]*(```|~~~)/) { fence = !fence; next }
-      if (fence) next
-      if (match(line, /^[ \t]*\[[^]]+\]:[ \t]+/)) { flush_target(substr(line, RSTART + RLENGTH)); next }
-      while ((p = index(line, "](")) > 0) {
-        rest = substr(line, p + 2)
+    # every link target written on one comment-free piece of text
+    function scan(text,   p, rest, gt, depth, q, i, c) {
+      if (match(text, /^[ \t]*\[[^]]+\]:[ \t]+/)) { flush_target(substr(text, RSTART + RLENGTH)); return }
+      while ((p = index(text, "](")) > 0) {
+        rest = substr(text, p + 2)
         if (substr(rest, 1, 1) == "<") {
           gt = index(rest, ">")
-          if (gt == 0) { line = rest; continue }
+          if (gt == 0) { text = rest; continue }
           flush_target(substr(rest, 2, gt - 2))
-          line = substr(rest, gt + 1)
+          text = substr(rest, gt + 1)
           continue
         }
         depth = 1; q = 0
@@ -521,9 +520,76 @@ ul_link_targets() {
         }
         if (q == 0) break
         flush_target(substr(rest, 1, q - 1))
-        line = substr(rest, q + 1)
+        text = substr(rest, q + 1)
       }
-    }'
+    }
+    # one comment-free piece of a line: a fence delimiter outside any comment
+    # toggles the fence, other text is scanned when not inside a fence
+    function piece(text) {
+      if (text ~ /^[ \t]*(```|~~~)/) { fence = !fence; return }
+      if (!fence && text != "") scan(text)
+    }
+    # feed a stretch of text that starts outside a comment: comments are
+    # stripped (their content is never scanned); inside a fence nothing is
+    # stripped, and the content of a fence is not markup
+    function feed(text,   c, e) {
+      if (fence) { piece(text); return }
+      while (1) {
+        c = index(text, "<!--")
+        if (c == 0) { piece(text); return }
+        piece(substr(text, 1, c - 1))
+        text = substr(text, c + 4)
+        e = index(text, "-->")
+        if (e == 0) {
+          # the comment does not close on this line: hold what follows until
+          # it does — or until the file ends, which makes it damaged text
+          # rather than a comment (see END)
+          inc = 1; nc = 0
+          if (text != "") held[++nc] = text
+          return
+        }
+        text = substr(text, e + 3)
+        if (fence) { piece(text); return }
+      }
+    }
+    {
+      line = $0
+      sub(/\r$/, "", line)
+      if (inc) {
+        e = index(line, "-->")
+        if (e == 0) { held[++nc] = line; next }
+        inc = 0
+        feed(substr(line, e + 3))
+        next
+      }
+      feed(line)
+    }
+    END {
+      # a comment that never closed is not a comment: its held lines are
+      # content after all (fences are not re-tracked in that damaged tail)
+      if (inc) for (i = 1; i <= nc; i++) scan(held[i])
+    }
+'
+}
+
+# Broken links the shipped entry files carry themselves, as file<TAB>target:
+# a target that neither the asset tree nor the workspace holds (a template
+# example, the iterations/latest pointer before the first iteration). Such a
+# link exists from the first day of a workspace; an update that installs its
+# file did not break it.
+ul_asset_broken_links() {
+  local rel tgt d
+  (cd "$ASSETS" && find . -type f -name '*.md' -not -path './templates/*' -not -path './scripts/*' 2>/dev/null | sed 's|^\./||') \
+    | while IFS= read -r rel; do
+      d="$(dirname "$rel")"
+      ul_link_targets < "$ASSETS/$rel" | while IFS= read -r tgt; do
+        [ -n "$tgt" ] || continue
+        case "$tgt" in /*) continue ;; esac
+        [ -e "$ASSETS/$d/$tgt" ] && continue
+        printf '%s\t%s\n' "$rel" "$tgt"
+      done
+    done | sort -u
+  return 0
 }
 
 # Token occurrences in tracked + untracked-not-ignored text files:
@@ -564,18 +630,22 @@ ul_arch_managed_keys() {
   grep -E '^    "(scripts|templates)/[^"]+": \{$' "$f" 2>/dev/null | sed 's/^    "//; s/": {$//' || true
 }
 
-# Heading keys ("## <name>") of the AGENTS.md sections an architecture snapshot
-# declares — the sections the plugin managed at that version. Same reading
-# convention as ul_arch_managed_keys: the pretty-printed json shape puts the
-# names at a fixed indent. Empty when the snapshot is absent or unreadable.
+# Canonical heading keys of the AGENTS.md sections an architecture snapshot
+# declares — the sections the plugin managed at that version, whatever
+# spelling they had there. Same reading convention as ul_arch_managed_keys: the
+# pretty-printed json shape puts the names at a fixed indent. Empty when the
+# snapshot is absent or unreadable.
 ul_arch_agents_section_keys() {
   [ -f "$1" ] || return 0
-  awk '
+  local h
+  while IFS= read -r h; do
+    ul_heading_key "$h"
+  done < <(awk '
     /^    "AGENTS\.md": \{$/ { in_agents = 1; next }
     in_agents && /^      "sections": \{$/ { in_sections = 1; next }
     in_sections && /^      \}/ { exit }
     in_sections && /^        "[^"]+": / { sub(/^        "/, ""); sub(/": .*$/, ""); print "## " $0 }
-  ' "$1"
+  ' "$1")
   return 0
 }
 
@@ -597,15 +667,22 @@ readonly UL_AGENTS_EDITION_HEADING="## agentspace edition"
 # update kept: it is never baseline text, and it is emitted once per section.
 readonly UL_AGENTS_ADD_MARKER="<!-- workspace additions kept by the update -->"
 
-# Canonical key of a "## " heading line. A user-owned heading has an old
-# Chinese and a new English spelling; both give one key, so a renamed heading
-# still pairs with its former body. Every other heading is its own key.
+# Canonical key of a "## " heading line. A plugin section and a user-owned
+# section each have a Chinese and an English spelling; both give one key, so a
+# renamed heading still pairs with its former body, and workspace additions
+# under the old heading land in the section the plugin renamed. Every other
+# heading is its own key.
 ul_heading_key() {
   local h="$1"
   h="${h%"${h##*[![:space:]]}"}"
   case "$h" in
     "## 项目简介"|"## Project Overview") h="## 项目简介" ;;
     "## 根仓库简介"|"## Host Repositories") h="## 根仓库简介" ;;
+    "## 关键代码仓库"|"## Registered Code Repositories") h="## 关键代码仓库" ;;
+    "## 结构"|"## Layout") h="## 结构" ;;
+    "## 模块: what / when / how"|"## Modules") h="## 模块: what / when / how" ;;
+    "## 读取规则"|"## Reading Rules") h="## 读取规则" ;;
+    "## 纪律"|"## Discipline") h="## 纪律" ;;
     "## 用户规则"|"## User Rules") h="## 用户规则" ;;
   esac
   printf '%s\n' "$h"
@@ -689,6 +766,87 @@ ul_md_body_by_key() {
   sec="$(ul_md_section_by_key "$1" "$2")"
   [ -n "$sec" ] || return 0
   printf '%s\n' "$sec" | awk 'NR > 1'
+}
+
+# A stream with the blank lines at both ends left out.
+ul_trim_blanks() {
+  awk '{ l[NR] = $0 } END { a = 1; b = NR; while (a <= b && l[a] ~ /^[[:space:]]*$/) a++; while (b >= a && l[b] ~ /^[[:space:]]*$/) b--; for (i = a; i <= b; i++) print l[i] }'
+}
+
+# A stream without its HTML comment blocks: from a line that opens one (<!--
+# before any other text) through the line that closes it, inclusive.
+ul_strip_comment_blocks() {
+  awk '
+    !inc && /^[[:space:]]*<!--/ { inc = ($0 !~ /-->/); next }
+    inc { inc = ($0 !~ /-->/); next }
+    { print }
+  '
+}
+
+# The workspace's own lines of the user-owned section <key> of <file>: its body
+# without the plugin's text for that section and without the blank line that
+# follows each removed run. Plugin text is a non-blank line that any of the
+# <known> files (the asset, the baselines) holds in the same section, or a
+# whole HTML comment block whose opening line one of them opens there — a
+# placeholder reworded by a later release is still the plugin's, never half
+# of it left behind. Blank lines at both ends are left out; the comparison
+# ignores a trailing CR. Without a known file that has the section, the whole
+# body is the workspace's.
+# Usage: ul_agents_own_lines <file> <key> <scratch-dir> [known-file...]
+ul_agents_own_lines() {
+  local file="$1" key="$2" d="$3" k body known
+  shift 3
+  body="$(mktemp "$d/own-body.XXXXXX")" || as_die "ul_agents_own_lines: mktemp failed in $d"
+  known="$(mktemp "$d/own-known.XXXXXX")" || { rm -f "$body"; as_die "ul_agents_own_lines: mktemp failed in $d"; }
+  ul_md_body_by_key "$file" "$key" > "$body"
+  for k in "$@"; do
+    [ -f "$k" ] || continue
+    ul_md_body_by_key "$k" "$key" >> "$known"
+  done
+  if [ -s "$known" ]; then
+    awk '
+      NR == FNR {
+        line = $0; sub(/\r$/, "", line)
+        if (line ~ /^[ \t]*$/) next
+        k[line] = 1
+        if (!kinc && line ~ /^[ \t]*<!--/) { o[line] = 1; kinc = (line !~ /-->/); next }
+        if (kinc && line ~ /-->/) kinc = 0
+        next
+      }
+      {
+        line = $0; sub(/\r$/, "", line)
+        if (inblock) {
+          if (line ~ /-->/) inblock = 0
+          if (dropblock) { removed = 1; next }
+          print; next
+        }
+        if (line ~ /^[ \t]*<!--/) {
+          inblock = (line !~ /-->/)
+          if ((line in k) || (line in o)) { dropblock = 1; removed = 1; next }
+          dropblock = 0
+          print; next
+        }
+        if (line in k) { removed = 1; next }
+        if (removed && line ~ /^[ \t]*$/) { removed = 0; next }
+        removed = 0
+        print
+      }
+    ' "$known" "$body"
+  else
+    cat "$body"
+  fi | ul_trim_blanks
+  rm -f "$body" "$known"
+  return 0
+}
+
+# Edition of an AGENTS.md file: the first non-blank line of its edition block
+# ("light"), empty when the file carries no block — the full edition.
+ul_agents_edition() {
+  local body
+  body="$(ul_md_body_by_key "$1" "$UL_AGENTS_EDITION_HEADING")"
+  [ -n "$body" ] || return 0
+  printf '%s\n' "$body" | awk 'NF { print; exit }'
+  return 0
 }
 
 # Heading line of the first heading in <headings-file> (ul_md_headings output)

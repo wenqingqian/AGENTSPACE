@@ -1,6 +1,6 @@
 ---
 name: agentspace-status
-description: 查看 AGENTSPACE 工作区状态工作台 — 项目总览 + 现状 + 软告警。仅由显式 /agentspace-status 命令触发, 绝不自动运行。
+description: 显式 /agentspace-status 命令的工作流 — 工作区状态工作台。绝不自动触发。
 ---
 
 # AGENTSPACE 状态工作台
@@ -68,7 +68,7 @@ description: 查看 AGENTSPACE 工作区状态工作台 — 项目总览 + 现�
 
 ## 项目段落子代理提示词 (逐字; 把 <SHA1> <SHA2> … 替换为收集到的列表)
 
-> Read-only synthesis. Read ONLY these files: AGENTSPACE/AGENTS.md (项目背景 section), AGENTSPACE/plan.md, AGENTSPACE/plan/index.md, AGENTSPACE/iterations.md, AGENTSPACE/iterations/index.md, AGENTSPACE/exp.md, AGENTSPACE/exp/index.md, AGENTSPACE/notes.md. Produce THREE deliverables:
+> Read-only synthesis. Read ONLY these files: AGENTSPACE/AGENTS.md (Project Overview section), AGENTSPACE/plan.md, AGENTSPACE/plan/index.md, AGENTSPACE/iterations.md, AGENTSPACE/iterations/index.md, AGENTSPACE/exp.md, AGENTSPACE/exp/index.md, AGENTSPACE/notes.md. Produce THREE deliverables:
 > 1. `PROJECT_SUMMARY=<paragraph>` — ONE paragraph (≤120 Chinese characters) stating what the project is and its current state.
 > 2. `RECENT_SUMMARY=<2-3 句>` — what the recent activity (events + commits) means as a whole: what converged, what was reverted, what is pending. Do not enumerate — synthesize.
 > 3. For EACH `SHA@REPO` pair in this list: <SHA1>@<REPO1> <SHA2>@<REPO2> — inspect it via `git -C <REPO> show --stat <sha>` and `git -C <REPO> log -1 --format='%s' <sha>`; write `COMMIT_SUMMARY_<sha>=<2-3 句中文>` — what the change does and why, linking to its iteration/plan when the workspace records it. If a SHA cannot be inspected, omit its line.

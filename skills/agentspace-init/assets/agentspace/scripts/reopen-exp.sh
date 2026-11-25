@@ -60,23 +60,11 @@ as_remove_row_section "$AS_ROOT/exp.md" "$SEC_RECENT" "$ID"
 as_insert_row "$AS_ROOT/exp.md" "$SEC_EXP_DOING" \
   "| $ID | $(as_cell "$TITLE") | $DATE | [$DEST]($DEST) |"
 
-# exp/index.md: state→doing, clear 完成日期/结果 (kept: commits/configs — the
-# points tested so far; the next complete-exp re-snapshots them), link→doing.
-# Escape-aware \| shield + ENVIRON — same shape as start/complete-exp passes.
-tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXX")"
-ESC="$(printf '\037')"
-sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp/index.md" \
-  | awk -F'|' -v id="$ID" -v st="doing" -v link="[$DEST]($DEST)" -v esc="$ESC" '
-    BEGIN { pat="^\\| *" id " *\\|"; found=0 }
-    $0 ~ pat {
-      $4=" " st " "; $10="  "; $11="  "; $12=" " link " "
-      out=$1; for (i=2; i<=NF; i++) out=out "|" $i
-      print out; found=1; next
-    }
-    { print }
-    END { if (!found) exit 3 }
-  ' | sed "s/$ESC/\\\\|/g" > "$tmp" || { rm -f "$tmp"; as_die "index missing exp_$ID"; }
-as_atomic_write "$AS_ROOT/exp/index.md" "$tmp"
+# exp/index.md: state→doing, completed date / result cleared (commits and
+# configs stay — the points tested so far; the next complete-exp re-snapshots
+# them), link→doing ($4 $10 $11 $12).
+as_set_row_cells "$AS_ROOT/exp/index.md" "$ID" "index missing exp_$ID" \
+  "4=doing" "10=" "11=" "12=[$DEST]($DEST)"
 
 # Move file + rewrite the status line (only after the table operations succeed)
 mv "$SRC" "$AS_ROOT/$DEST"

@@ -29,22 +29,9 @@ as_remove_row_section "$AS_ROOT/exp.md" "$SEC_TODO" "$ID"
 as_insert_row "$AS_ROOT/exp.md" "$SEC_EXP_DOING" \
   "| $ID | $TITLE | $DATE | [$DEST]($DEST) |"
 
-# exp/index.md: state cell todo→doing + link cell rewrite. Escape-aware (\| shield),
-# ENVIRON for the title-free row edit — same shape as complete-plan's index pass.
-tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-ESC="$(printf '\037')"
-sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp/index.md" \
-  | awk -F'|' -v id="$ID" -v st="doing" -v link="[$DEST]($DEST)" -v esc="$ESC" '
-    BEGIN { pat="^\\| *" id " *\\|"; found=0 }
-    $0 ~ pat {
-      $4=" " st " "; $12=" " link " "
-      out=$1; for (i=2; i<=NF; i++) out=out "|" $i
-      print out; found=1; next
-    }
-    { print }
-    END { if (!found) exit 3 }
-  ' | sed "s/$ESC/\\\\|/g" > "$tmp" || { rm -f "$tmp"; as_die "index missing exp_$ID"; }
-as_atomic_write "$AS_ROOT/exp/index.md" "$tmp"
+# exp/index.md: state todo→doing, link→doing ($4 $12).
+as_set_row_cells "$AS_ROOT/exp/index.md" "$ID" "index missing exp_$ID" \
+  "4=doing" "12=[$DEST]($DEST)"
 
 # Move file + update status line (only after the table operations succeed)
 mv "${SRC[0]}" "$AS_ROOT/$DEST"

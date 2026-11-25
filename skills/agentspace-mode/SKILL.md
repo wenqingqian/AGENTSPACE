@@ -1,6 +1,6 @@
 ---
 name: agentspace-mode
-description: Switch the AGENTSPACE workspace mode (hybrid default / standalone), manage the external-dependency whitelist, cue the mode rules. Triggered ONLY by the explicit /agentspace-mode command; never automatic.
+description: Workflow behind the explicit /agentspace-mode command — workspace mode switch and the external-dependency whitelist. Never triggered automatically.
 ---
 
 # AGENTSPACE Mode
@@ -18,7 +18,7 @@ The mode's source of truth is the `## agentspace mode` block in `AGENTSPACE/AGEN
 1. MUST run the hard script `bash AGENTSPACE/scripts/mode.sh` with the parsed arguments (no args = query; `--hybrid` / `--standalone` = switch; `--allow <path>` / `--deny <path>` / `--list` = whitelist).
 2. **No arguments** → present the script output (current mode + one-line cue). If the mode is standalone, additionally cue the Standalone Rules verbatim (below).
 3. **Natural-language whitelist request** (e.g. "这个文件夹内容/这个脚本保持独立, 不需要放入 agentspace") → MUST confirm the exact path(s) with the user first; for small files the exemption requires EXPLICIT user confirmation (the agent never self-decides small-file exemptions). Then run `mode.sh --allow <path>` per confirmed path.
-4. **`--standalone` switch** → the script rewrites the mode block, auto-whitelists large external refs (≥ 1G, copy-unrealistic), and runs doctor.sh. Present the report; do NOT auto-resolve the remaining small-file violations — each needs a user decision (integrate or exempt). After presenting, make the milestone commit (`git -C AGENTSPACE add -A && commit` — the switch itself does not commit; doctor [0] stays red until then).
+4. **`--standalone` switch** → the script rewrites the mode block, auto-whitelists large external refs (≥ 1G, copy-unrealistic), and runs doctor.sh. Present the report; do NOT auto-resolve the remaining small-file violations — each needs a user decision (integrate or exempt). After presenting, make the milestone commit (`git -C AGENTSPACE add -- AGENTS.md .agentspace-whitelist && git -C AGENTSPACE commit -m "mode: <summary>"` — the switch itself does not commit; doctor [0] stays red until then).
 5. **`--hybrid` switch** → the script only switches the block, no cleanup.
 
 ## Standalone Rules (cue text — verbatim)

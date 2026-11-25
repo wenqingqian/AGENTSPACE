@@ -14,6 +14,9 @@
 #   [13] assets gitignore contracts
 #   [14] skill/command frontmatter YAML (real PyYAML parse)
 #   [15] init-light asset contract (subset of latest archive)
+#   [16] AGENTS.md asset snapshots (every archive from v1.7.1; newest = assets)
+#   [17] context budget (AGENTS.md sizes, daily skill lines, descriptions)
+#   [18] shipped entry-file links (nothing broken beyond the allowlist)
 # Usage: bash verify-release.sh
 set -euo pipefail
 # Byte-exact, locale-independent semantics for the whole gate (grep/sed/python
@@ -402,25 +405,107 @@ for pair in "skills/agentspace-update|Light workspace detection and expansion|li
     issues=$((issues+1))
   }
 done
-# rule-level token parity (daily skill only, per DEVELOPMENT.md Step 6)
-for t in MUST SHOULD MAY; do
-  en=$(grep -o "$t" "$ROOT/skills/agentspace/SKILL.md" | wc -l | tr -d ' ')
-  zh=$(grep -o "$t" "$ROOT/skills/agentspace/SKILL.zh-CN.md" | wc -l | tr -d ' ')
-  if [ "$en" != "$zh" ]; then
-    echo "  [issue] agentspace: token parity $t en=$en zh=$zh"
+# rule-level token parity for every skill pair: a rule level present in one
+# language only is a rule half the sessions never see
+for _skill_dir in "$ROOT"/skills/*/; do
+  _sk="$(basename "${_skill_dir%/}")"
+  [ -f "${_skill_dir%/}/SKILL.zh-CN.md" ] || continue
+  for t in MUST SHOULD MAY; do
+    en=$(grep -ow -- "$t" "${_skill_dir%/}/SKILL.md" 2>/dev/null | wc -l | tr -d ' ' || true)
+    zh=$(grep -ow -- "$t" "${_skill_dir%/}/SKILL.zh-CN.md" 2>/dev/null | wc -l | tr -d ' ' || true)
+    if [ "$en" != "$zh" ]; then
+      echo "  [issue] $_sk: token parity $t en=$en zh=$zh"
+      issues=$((issues+1))
+    fi
+  done
+done
+# command parity: every script and every flag one language's bash blocks
+# invoke, the other language's invoke too, in the same order — a command is
+# never translated. Comments are prose and are left out of the comparison.
+cmd_tokens() {  # <skill file>
+  awk '
+    /^[ \t]*```bash[ \t]*$/ { inb = 1; next }
+    inb && /^[ \t]*```[ \t]*$/ { inb = 0; next }
+    inb { sub(/[ \t]+#.*$/, ""); print }
+  ' "$1" 2>/dev/null | grep -oE '[A-Za-z0-9_.-]+\.sh|--[a-z][a-z-]*' || true
+}
+for _skill_dir in "$ROOT"/skills/*/; do
+  _sk="$(basename "${_skill_dir%/}")"
+  [ -f "${_skill_dir%/}/SKILL.zh-CN.md" ] || continue
+  if ! diff <(cmd_tokens "${_skill_dir%/}/SKILL.md") <(cmd_tokens "${_skill_dir%/}/SKILL.zh-CN.md") >/dev/null 2>&1; then
+    echo "  [issue] $_sk: scripts/flags invoked in the bash blocks differ (EN vs zh-CN)"
     issues=$((issues+1))
   fi
+done
+# the root guidance an init appends is the template's own section, in either
+# language: the two copies drift silently otherwise
+APPEND_OUT="$(python3 - "$ROOT" <<'EOF'
+import re, sys
+root = sys.argv[1]
+
+def template_section(path):
+    s = open(path, encoding="utf-8").read()
+    i = s.index("\n## AGENTSPACE\n")
+    j = s.find("\n## ", i + 1)
+    return s[i + 1: j + 1 if j != -1 else len(s)].rstrip("\n")
+
+def append_block(path):
+    s = open(path, encoding="utf-8").read()
+    m = re.search(r"^([ \t]*)<!-- AGENTSPACE(?: \(light\))? -->\n(.*?)^\1<!-- /AGENTSPACE -->", s, re.S | re.M)
+    if not m:
+        return None
+    indent = m.group(1)
+    return "\n".join(l[len(indent):] if l.startswith(indent) else l
+                     for l in m.group(2).rstrip("\n").split("\n"))
+
+for skill, tpl in (("agentspace-init", "skills/agentspace-init/assets/root-AGENTS.md"),
+                   ("agentspace-init-light", "skills/agentspace-init-light/assets/root-AGENTS.md")):
+    want = template_section(f"{root}/{tpl}")
+    for lang in ("SKILL.md", "SKILL.zh-CN.md"):
+        got = append_block(f"{root}/skills/{skill}/{lang}")
+        if got is None:
+            print(f"{skill}/{lang}: no <!-- AGENTSPACE --> … <!-- /AGENTSPACE --> append block")
+        elif got != want:
+            print(f"{skill}/{lang}: the append block differs from the ## AGENTSPACE section of {tpl}")
+EOF
+)"
+if [ -n "$APPEND_OUT" ]; then
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    echo "  [issue] $line"
+    issues=$((issues+1))
+  done <<< "$APPEND_OUT"
+fi
+
+# --- [9] SKILL size ----------------------------------------------------------
+# Informational: the enforceable bound on the daily skill is [17]'s context
+# budget (lines); every other skill is loaded on demand.
+echo "[9] SKILL size"
+for f in "$ROOT/skills/agentspace/SKILL.md" "$ROOT/skills/agentspace/SKILL.zh-CN.md"; do
+  echo "  $(basename "$f"): $(wc -l < "$f" | tr -d ' ') lines"
 done
 
-# --- [9] SKILL size budget --------------------------------------------------
-echo "[9] SKILL size budget (<=120 lines)"
-for f in "$ROOT/skills/agentspace/SKILL.md" "$ROOT/skills/agentspace/SKILL.zh-CN.md"; do
-  n=$(wc -l < "$f" | tr -d ' ')
-  if [ "$n" -gt 120 ]; then
-    echo "  [issue] $(basename "$f"): $n lines > 120 budget"
-    issues=$((issues+1))
-  fi
-done
+# description lengths, consumed by [17]: per command-only skill and in total
+DESC_OUT="$(python3 - "$ROOT" <<'EOF'
+import glob, os, re, sys
+root = sys.argv[1]
+COMMAND_ONLY = ("agentspace-init", "agentspace-init-light", "agentspace-mode", "agentspace-status",
+                "agentspace-doctor", "agentspace-handoff", "agentspace-update")
+total = 0
+for d in sorted(glob.glob(f"{root}/skills/*/")):
+    name = os.path.basename(d.rstrip("/"))
+    p = d + "SKILL.md"
+    if not os.path.exists(p):
+        continue
+    m = re.search(r"^description:[ \t]*(.*)$", open(p, encoding="utf-8").read(), re.M)
+    n = len(m.group(1).strip().strip('"')) if m else 0
+    total += n
+    if name in COMMAND_ONLY and n > 150:
+        print(f"{name} description {n} chars > 150 (invoked by name; say what the command does)")
+if total > 6000:
+    print(f"skill descriptions total {total} chars > 6000 (every session carries the listing)")
+EOF
+)"
 
 # --- [10] README release history coverage ----------------------------------
 echo "[10] README release history"
@@ -647,11 +732,105 @@ EOF
 else
   # an empty result is success — the herestring would otherwise feed one
   # empty line and count as an issue
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      echo "  $line"
+      issues=$((issues+1))
+    done <<< "$LIGHT_OUT"
+fi
+
+# --- [16] AGENTS.md asset snapshots ------------------------------------------
+# Every archive from v1.7.1 on carries the two AGENTS.md assets it ships: they
+# are the baselines of the next release's sync line and of a light workspace's
+# expansion sync. No archive of that range may lack its pair, and the newest
+# pair must be byte-identical to the assets — a stale pair migrates real
+# workspaces from text the plugin no longer ships.
+echo "[16] AGENTS.md asset snapshots"
+if [ -n "$LATEST" ] && ! SNAP_OUT="$(python3 - "$ROOT" "$VERSIONS" "${LATEST#v}" <<'EOF'
+import os, sys
+root, versions, latest = sys.argv[1], sys.argv[2], sys.argv[3]
+def key(s): return tuple(int(x) for x in s.split("."))
+names = sorted((d[1:] for d in os.listdir(versions)
+                if d[:1] == "v" and os.path.isfile(f"{versions}/{d}/architecture.json")), key=key)
+for v in names:
+    if key(v) < (1, 7, 1):
+        continue
+    for f in ("agents-md-full.md", "agents-md-light.md"):
+        if not os.path.isfile(f"{versions}/v{v}/{f}"):
+            print(f"issue: versions/v{v}/{f} missing — every archive from v1.7.1 on ships its two AGENTS.md assets")
+assets = (("agents-md-full.md", "skills/agentspace-init/assets/agentspace/AGENTS.md"),
+          ("agents-md-light.md", "skills/agentspace-init-light/assets/agentspace/AGENTS.md"))
+for f, src in assets:
+    arc = f"{versions}/v{latest}/{f}"
+    if os.path.isfile(arc) and open(arc, "rb").read() != open(f"{root}/{src}", "rb").read():
+        print(f"issue: versions/v{latest}/{f} differs from {src} — copy the asset over it before the release")
+EOF
+)"; then
+  echo "  [issue] snapshot check failed"
+  issues=$((issues+1))
+else
   while IFS= read -r line; do
     [ -n "$line" ] || continue
-    echo "  $line"
+    echo "  [issue] ${line#issue: }"
     issues=$((issues+1))
-  done <<< "$LIGHT_OUT"
+  done <<< "$SNAP_OUT"
+fi
+
+# --- [17] context budget ------------------------------------------------------
+# The documents a session keeps loaded are paid for on every turn: the two
+# workspace AGENTS.md files, the root templates, the daily skill and the skill
+# listing (every session carries all descriptions; a command-only skill is
+# invoked by name, so its line only has to say what the command does).
+echo "[17] context budget"
+budget_bytes() {  # <file> <limit-bytes> <label>
+  local n
+  n="$(wc -c < "$1" | tr -d ' ')"
+  if [ "$n" -gt "$2" ]; then
+    echo "  [issue] $3: $n bytes > $2 ($1)"
+    issues=$((issues+1))
+  fi
+}
+budget_bytes "$ROOT/skills/agentspace-init/assets/agentspace/AGENTS.md" 12288 "workspace AGENTS.md"
+budget_bytes "$ROOT/skills/agentspace-init-light/assets/agentspace/AGENTS.md" 9216 "light workspace AGENTS.md"
+budget_bytes "$ROOT/skills/agentspace-init/assets/root-AGENTS.md" 3072 "root AGENTS.md template"
+budget_bytes "$ROOT/skills/agentspace-init-light/assets/root-AGENTS.md" 3072 "light root AGENTS.md template"
+for f in "$ROOT/skills/agentspace/SKILL.md" "$ROOT/skills/agentspace/SKILL.zh-CN.md"; do
+  n=$(wc -l < "$f" | tr -d ' ')
+  if [ "$n" -gt 75 ]; then
+    echo "  [issue] daily skill $(basename "$f"): $n lines > 75"
+    issues=$((issues+1))
+  fi
+done
+if [ -n "$DESC_OUT" ]; then
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    echo "  [issue] $line"
+    issues=$((issues+1))
+  done <<< "$DESC_OUT"
+fi
+
+# --- [18] shipped entry-file links ------------------------------------------
+# The entry files every workspace starts from are scanned with the update
+# verifier's own scanner (fences and HTML comments left out). A link broken
+# here is broken in every fresh workspace from day one, and the verifier
+# tolerates exactly the allowlisted ones for files it installs — so a new
+# one must be a release decision recorded here, never an accident.
+echo "[18] shipped entry-file links"
+SHIPPED_ALLOW=$'iterations.md\titerations/latest'
+SHIPPED_NOW="$(UL_PROJECT_ROOT="${TMPDIR:-/tmp}" bash -c '
+  . "$1"
+  ul_asset_broken_links
+  ul_link_targets < "$2" | while IFS= read -r t; do
+    [ -n "$t" ] || continue
+    [ -e "$3/$t" ] || printf "AGENTS.md(light)\t%s\n" "$t"
+  done
+' _ "$ROOT/skills/agentspace-update/scripts/update-lib.sh" \
+     "$ROOT/skills/agentspace-init-light/assets/agentspace/AGENTS.md" \
+     "$ROOT/skills/agentspace-init/assets/agentspace" 2>/dev/null || true)"
+if [ "$SHIPPED_NOW" != "$SHIPPED_ALLOW" ]; then
+  echo "  [issue] shipped entry files carry a broken link outside the allowlist (iterations.md -> iterations/latest):"
+  printf '%s\n' "$SHIPPED_NOW" | sed 's/^/    /'
+  issues=$((issues+1))
 fi
 
 # --- summary ----------------------------------------------------------------

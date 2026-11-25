@@ -1,5 +1,5 @@
 {
-  "version": "1.7.1",
+  "version": "1.7.2",
   "files": {
     "AGENTS.md": {
       "type": "content",
@@ -7,19 +7,19 @@
       "sections": {
         "agentspace mode": {},
         "agentspace edition": {},
-        "项目简介": {},
-        "根仓库简介": {},
-        "关键代码仓库": {},
-        "结构": {},
-        "模块: what / when / how": {
+        "Project Overview": {},
+        "Host Repositories": {},
+        "Registered Code Repositories": {},
+        "Layout": {},
+        "Modules": {
           "subsections": [
-            "plan —— 任务计划 (plan.md + plan/)",
-            "未初始化模块(light 工作区)"
+            "plan — tasks (plan.md + plan/)",
+            "Uninitialized modules (light workspace)"
           ]
         },
-        "读取规则": {},
-        "纪律": {},
-        "用户规则": {}
+        "Reading Rules": {},
+        "Discipline": {},
+        "User Rules": {}
       }
     },
     ".agentspace-version.json": {

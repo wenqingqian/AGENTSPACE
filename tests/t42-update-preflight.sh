@@ -75,6 +75,9 @@ assert_output_contains "$PRE_OUT" "gitignore_user_lines: 0"
 assert_output_contains "$PRE_OUT" "PREFLIGHT: GO"
 assert_output_not_contains "$PRE_OUT" "blocked:"
 assert_output_not_contains "$PRE_OUT" "will_change:"
+# the edition is reported in every direction: it decides whether an update
+# also has to expand the workspace
+assert_output_contains "$PRE_OUT" "edition: full"
 
 # --- B. downgrade: STOP, and no mutation-side check adds noise --------------
 run_preflight "$V1"
@@ -90,6 +93,7 @@ run_preflight "$TARGET"
 [ "$PRE_RC" -eq 0 ] || fail "already-current preflight must exit 0, got $PRE_RC: $PRE_OUT"
 assert_output_contains "$PRE_OUT" "direction: current"
 assert_output_contains "$PRE_OUT" "PREFLIGHT: ALREADY-CURRENT (consistent)"
+assert_output_not_contains "$PRE_OUT" "light workspace at v"
 
 # --- C2. equal version, customized AGENTS.md: drift is information ------------
 # A line inside a managed section and a custom section both belong to the
@@ -99,9 +103,9 @@ python3 - "$WS/AGENTS.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
-i = s.index("## 用户规则")
+i = s.index("## User Rules")
 s = s[:i] + "## 团队约定\n\n- 代码评审必须两人。\n\n" + s[i:]
-j = s.index("## 纪律")
+j = s.index("## Discipline")
 j = s.index("\n", j) + 1
 s = s[:j] + "- 本地补充的一条纪律\n" + s[j:]
 open(p, "w", encoding="utf-8").write(s)

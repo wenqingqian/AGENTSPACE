@@ -59,6 +59,11 @@ if [ ! -d "$WS" ] || [ ! -d "$WS/scripts" ]; then
   block "not an AGENTSPACE workspace (expected $WS/scripts/)"
   finish
 fi
+# The edition decides what an update of this workspace has to do beyond the
+# changelog chain: a light one is expanded to the full workspace.
+_edition="full"
+if [ -f "$WS/AGENTS.md" ] && [ "$(ul_agents_edition "$WS/AGENTS.md")" = light ]; then _edition=light; fi
+ul_kv edition "$_edition"
 
 # ---- 2. ledger repository: the ledger must own its history ----
 # Without its own .git every git command silently operates on the host
@@ -246,6 +251,9 @@ run_integrity() {
   warn_environment
   print_agents_drift
   if [ -z "$problems" ]; then
+    if [ "$_edition" = light ]; then
+      ul_kv note "light workspace at v$TARGET — the version is current, but the workspace can still be expanded to the full one (update skill, step 1)"
+    fi
     printf 'PREFLIGHT: ALREADY-CURRENT (consistent)\n'
     exit 0
   fi

@@ -1,32 +1,32 @@
 {
-  "version": "1.7.1",
+  "version": "1.7.2",
   "files": {
     "AGENTS.md": {
       "type": "content",
       "managedBy": "agent",
       "sections": {
         "agentspace mode": {},
-        "项目简介": {},
-        "根仓库简介": {},
-        "关键代码仓库": {},
-        "结构": {},
-        "模块: what / when / how": {
+        "Project Overview": {},
+        "Host Repositories": {},
+        "Registered Code Repositories": {},
+        "Layout": {},
+        "Modules": {
           "subsections": [
-            "plan —— 任务计划 (plan.md + plan/)",
-            "iterations —— 代码变更迭代 (iterations.md + iterations/)",
-            "exp —— 实验记录 (exp.md + exp/)",
-            "data —— 公用数据 (data.md + data/)",
-            "examples —— 实验配置 (examples.md + examples/)",
-            "utils —— 复用工具 (utils.md + utils/)",
-            "tests —— 实验环境与测试 (tests.md + tests/)",
-            "notes —— 持久知识 (notes.md + notes/)",
-            "register —— 按需扩展模块 (register.md)",
-            "handoff —— 一次性会话交接 (handoff/)"
+            "plan — tasks (plan.md + plan/)",
+            "iterations — code-change iterations (iterations.md + iterations/)",
+            "exp — experiment records (exp.md + exp/)",
+            "data — shared data (data.md + data/)",
+            "examples — experiment configs (examples.md + examples/)",
+            "utils — reusable tools (utils.md + utils/)",
+            "tests — environment and tests (tests.md + tests/)",
+            "notes — persistent knowledge (notes.md + notes/)",
+            "register — on-demand modules (register.md)",
+            "handoff — one-shot session handoffs (handoff/)"
           ]
         },
-        "读取规则": {},
-        "纪律": {},
-        "用户规则": {}
+        "Reading Rules": {},
+        "Discipline": {},
+        "User Rules": {}
       }
     },
     ".agentspace-version.json": {

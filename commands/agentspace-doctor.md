@@ -1,5 +1,5 @@
 ---
-description: Deep health check of an existing AGENTSPACE workspace — structure, per-file content, cross-cutting history, repairs. Use ONLY via the explicit /agentspace-doctor command (--minor | --major [--fix]).
+description: Deep health check of an AGENTSPACE workspace (--minor | --major [--fix]) — consistency, per-file content, history audit, tiered repairs.
 argument-hint: "[--minor | --major] [--fix]"
 skills: agentspace-doctor
 ---

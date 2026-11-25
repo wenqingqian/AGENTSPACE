@@ -1,6 +1,6 @@
 ---
 name: agentspace-init
-description: /agentspace-init 命令的内部初始化流程——在当前项目中创建 git 管理的 AGENTSPACE 工作区(plan、iterations、utils、tests、notes)。仅通过 /agentspace-init 命令使用。绝不为项目工作自动触发, 也绝不自行初始化工作区。
+description: 显式 /agentspace-init 命令的工作流 — 初始化 AGENTSPACE 工作区。绝不自动触发, 也绝不自行初始化。
 ---
 
 # AGENTSPACE 初始化流程
@@ -21,13 +21,25 @@ description: /agentspace-init 命令的内部初始化流程——在当前项�
    ```markdown
    <!-- AGENTSPACE -->
    ## AGENTSPACE
-   本项目的实验与迭代状态由 AGENTSPACE/ 管理(独立 git 仓库): plan(任务计划)、iterations(代码变更迭代)、exp(实验记录)、utils(复用工具)、tests(环境与测试)、notes(知识)。
-   - 何时读取 AGENTSPACE/AGENTS.md: 对话涉及本项目的实验、代码改动、项目迭代或状态查询/变更时 → 先读 AGENTSPACE/AGENTS.md 并按其规则工作
-   - 何时不必读取: 与本项目无关的问答、无状态变化的纯查询, 且用户未明确要求使用 AGENTSPACE 时
-   - 硬规则: 初始化只通过显式 /agentspace-init; AGENTSPACE 的索引/条目状态只能由 AGENTSPACE/scripts/ 下的脚本改写; 实验(exp)只在用户显式要求走 /agentspace-exp(命令或同名触发器 skill)或经确认提议后登记, 设计对齐走 agentspace-better-exp、报告走 agentspace-better-exp-report
-   - 硬规则(commit 门): 在已登记关键代码仓库(.agentspace-repos)执行 git commit 前, 必须先运行 AGENTSPACE/scripts/commit-check.sh <仓库> "<message>" 并通过; 未登记仓库先登记后提交
-   - 硬规则(代码卫生): 代码/注释/commit 文本卫生遵循 agentspace-code-clean 规则(默认被动层); 对既有代码/历史的清理与重建仅在用户显式要求时执行
-   - 硬规则(基准计划): plan/base/ 下的基准计划(base plan)文件一经激活不可修改; 发现基准不可实现或有正确性错误必须显式告知用户, 方向变更由用户决定; 基准计划的创建与修改呈交用户审核 — 草稿写好后直接结束会话, 用户在文件上评论反馈
+
+   This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), utils (reusable tools), tests (environment and tests), notes (knowledge).
+
+   ### When to read AGENTSPACE/AGENTS.md
+
+   When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `tests.md` and `iterations.md`).
+
+   ### When not to
+
+   Chat unrelated to this project, casual conversation, pure queries with no state change, and the user has not explicitly asked for AGENTSPACE.
+
+   ### Hard rules
+
+   - AGENTSPACE is initialized only through the explicit `/agentspace-init` command — never automatically
+   - Index and entry state (plan.md, iterations.md, exp.md, the index.md files) is rewritten only by scripts under `AGENTSPACE/scripts/`; an exp is enrolled only when the user asks for /agentspace-exp (the command or the skill of the same name) or confirms a proposal — one exp = one goal; follow-up rounds under the same goal fold into the open exp, a closed one is reopened via reopen-exp.sh first, never a new exp for them; design alignment: agentspace-better-exp; reports: agentspace-better-exp-report
+   - A base plan (plan/base/) is never modified once activated; when a base plan proves unworkable or wrong, tell the user explicitly — only the user changes direction; creating or changing a base plan goes to user review: once the draft is written, end the session and let the user comment on the file
+   - Commit gate: before `git commit` in a registered key code repo (listed in `AGENTSPACE/.agentspace-repos`), run `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and pass; an unregistered repo is registered first (with the user's confirmation)
+   - Code, comment and commit-text hygiene follows the agentspace-code-clean skill (passive layer by default); cleaning up existing code or history only on the user's explicit request
+   - Never read plugin development data: `skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json` etc. are unrelated to the project
    <!-- /AGENTSPACE -->
    ```
 
@@ -45,9 +57,9 @@ description: /agentspace-init 命令的内部初始化流程——在当前项�
 6. **深入分析关键代码仓库**(只针对上一步确认的仓库与文件): 读 README、目录结构、入口文件、核心模块与依赖, 弄清各关键仓库的职责、关键路径与入口; 目标是能准确写清项目背景与关键文件清单, 不需要逐行读代码。
 
 7. **落盘(内容先与用户确认)**:
-   - 根 AGENTS.md **新建**(来自模板): 填入 项目背景(goal)、实验环境(环境一句话, 详见 tests.md)、关键代码仓库(路径 + 职责 + 关键入口文件/目录)
-   - 根 AGENTS.md **已存在**(只写经确认的追加区块, 区块之外不动): goal 与关键仓库写入 `AGENTSPACE/AGENTS.md` 的"项目简介""根仓库简介"
-   - 一律更新: `AGENTSPACE/tests.md` 实验环境表(容器 / conda / GPU / 关键依赖)与 `AGENTSPACE/AGENTS.md` 项目简介 / 根仓库简介
+   - 根 AGENTS.md **新建**(来自模板): 填入 Project Background(goal)、Experiment Environment(环境一句话, 详见 tests.md)、Key Code Repositories(路径 + 职责 + 关键入口文件/目录)
+   - 根 AGENTS.md **已存在**(只写经确认的追加区块, 区块之外不动): goal 与关键仓库写入 `AGENTSPACE/AGENTS.md` 的 "Project Overview" 与 "Host Repositories" 节
+   - 一律更新: `AGENTSPACE/tests.md` 实验环境表(容器 / conda / GPU / 关键依赖)与 `AGENTSPACE/AGENTS.md` 的 Project Overview / Host Repositories 节
    - **登记关键仓库**(每次登记都必须用户显式同意 — 绝不自行登记): `bash AGENTSPACE/scripts/repos.sh --add <path>`。工作区内嵌宿主仓库时默认提议登记宿主(用户可拒绝); 树外仓库用绝对路径登记。登记状态存于 `AGENTSPACE/.agentspace-repos` — 只能 repos.sh 改写, 禁止手工编辑。汇报时注明探测到的形态: 内嵌(宿主需 .gitignore 豁免 AGENTSPACE/, 见第 8 步)或分开存放(无需豁免)
 
 8. **宿主 .gitignore**: 询问用户是否将 `AGENTSPACE/` 加入宿主仓库 .gitignore(推荐, 避免宿主 git 跟踪嵌套仓库); 同意才修改。

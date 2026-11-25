@@ -1,5 +1,5 @@
 ---
-description: Produce a one-shot session handoff (AGENTSPACE/handoff/) so the next session starts without rebuilding context; the file is consumed (deleted) by the next session
+description: Produce a one-shot session handoff for the next session (the file is deleted when that session consumes it)
 argument-hint: "[--name <name>] [--description <text>]"
 skills: agentspace-handoff
 ---

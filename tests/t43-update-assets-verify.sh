@@ -432,14 +432,14 @@ python3 - "$WS/AGENTS.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
-i = s.index("## 项目简介")
+i = s.index("## Project Overview")
 j = s.index("\n", i) + 1
 open(p, "w", encoding="utf-8").write(s[:j] + "本项目简介被改动了\n" + s[j:])
 EOF
 VER_RC=0
 VER="$(bash "$UPD/update-verify.sh" "$SB" "$TARGET" "$TAG" 2>&1)" || VER_RC=$?
 [ "$VER_RC" -eq 1 ] || fail "verify must FAIL when a user-owned AGENTS.md section changed"
-assert_output_contains "$VER" "user-owned AGENTS.md section changed: ## 项目简介"
+assert_output_contains "$VER" "user-owned AGENTS.md section changed: ## Project Overview"
 assert_output_contains "$VER" "VERIFY: FAIL"
 gc checkout "$TAG" -- AGENTS.md
 
@@ -448,7 +448,7 @@ python3 - "$WS/AGENTS.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
-i = s.index("## 纪律")
+i = s.index("## Discipline")
 j = s.index("\n", i) + 1
 open(p, "w", encoding="utf-8").write(s[:j] + "- 本地补充的一条纪律\n" + s[j:])
 EOF
@@ -465,7 +465,7 @@ python3 - "$WS/AGENTS.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
-i = s.index("## 用户规则")
+i = s.index("## User Rules")
 open(p, "w", encoding="utf-8").write(s[:i] + "## 团队约定\n\n- 代码评审必须两人。\n\n" + s[i:])
 EOF
 commit_all "workspace with a custom section"
@@ -491,7 +491,7 @@ import sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
 i = s.index("## 团队约定")
-j = s.index("## 用户规则")
+j = s.index("## User Rules")
 open(p, "w", encoding="utf-8").write(s[:i] + s[j:])
 EOF
 verify
@@ -499,16 +499,18 @@ verify
 assert_output_contains "$VER" "user-owned AGENTS.md section missing: ## 团队约定"
 gc checkout "$TAG" -- AGENTS.md
 
-# a renamed user heading with an identical body pairs by key → PASS
+# a renamed user heading with an identical body pairs by key → PASS (either
+# spelling: the asset is English now, the pre-English heading still pairs)
 python3 - "$WS/AGENTS.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
-open(p, "w", encoding="utf-8").write(s.replace("## 项目简介\n", "## Project Overview\n", 1))
+assert s.count("## Project Overview\n") == 1, "fixture anchor missing"
+open(p, "w", encoding="utf-8").write(s.replace("## Project Overview\n", "## 项目简介\n", 1))
 EOF
 verify
 [ "$VER_RC" -eq 0 ] || fail "a renamed user heading with an identical body must PASS: $VER"
-assert_output_contains "$VER" "agents_md_heading_renamed: ## 项目简介 -> ## Project Overview"
+assert_output_contains "$VER" "agents_md_heading_renamed: ## Project Overview -> ## 项目简介"
 assert_output_contains "$VER" "agents_md_user_sections: match"
 assert_output_contains "$VER" "agents_md_sections_preserved: 1"
 assert_output_contains "$VER" "VERIFY: PASS"
@@ -558,7 +560,8 @@ commit_all "drop the outward-link fixture"
 tag_head
 
 # --- 15c. targets the naive parser misreported: percent-encoding, angle
-#          brackets, balanced parentheses, fenced examples, definitions ------
+#          brackets, balanced parentheses, fenced examples, definitions,
+#          links inside HTML comments (registration examples, retired rows) --
 # (fixtures live under utils/ — doctor owns notes/ rows, and this case needs a
 # fully green verifier)
 printf 'x\n' > "$WS/utils/my file.md"
@@ -573,6 +576,10 @@ cat > "$WS/utils/weird-links.md" <<'EOF'
 [f](missing-fenced.md)
 ```
 
+<!-- 登记示例: [retired](missing-commented.md)
+     continued on the next line: [retired too](missing-commented-2.md) -->
+[g](my%20file.md)
+
 [def]: my%20file.md
 EOF
 commit_all "weird but healthy link targets"
@@ -583,6 +590,8 @@ assert_output_not_contains "$VER" "new_broken_link: "
 BL_OUT="$(broken_links worktree)"
 assert_output_not_contains "$BL_OUT" "my%20file.md"
 assert_output_not_contains "$BL_OUT" "missing-fenced.md"
+assert_output_not_contains "$BL_OUT" "missing-commented.md"
+assert_output_not_contains "$BL_OUT" "missing-commented-2.md"
 
 # a percent-encoded target whose decoded path exists only in the tag tree is
 # broken in worktree mode and healthy in tree mode — under the written spelling
@@ -654,6 +663,114 @@ assert_output_contains "$VER" "recorded version is '$W1'"
 OUT="$(cd "$WS/plan" && bash "$UPD/update-version.sh" "$SB" "$TARGET" 2>&1)"
 assert_output_contains "$OUT" "Workspace:"
 assert_contains "$WS/.agentspace-version.json" "\"version\": \"$TARGET\""
+
+# --- 19b. --synced in both directions; shipped-link subtraction; edition ----
+# A stub plugin root carries the fixture pair: the baseline (a byte copy of
+# this release's AGENTS.md asset) and its next-release asset, which adds one
+# managed line and one managed HTML comment line to Discipline.
+FAKE3="$TMP/fake-r3"
+mkdir -p "$FAKE3/skills/agentspace-init/assets" "$FAKE3/skills/agentspace-update/scripts" \
+         "$FAKE3/skills/agentspace-update/versions/v$TARGET"
+cp -R "$ASSET" "$FAKE3/skills/agentspace-init/assets/agentspace"
+cp "$UPD"/update-*.sh "$FAKE3/skills/agentspace-update/scripts/"
+cp "$VERSIONS/v$TARGET/architecture.json" "$FAKE3/skills/agentspace-update/versions/v$TARGET/architecture.json"
+FAKE3_ASSETS="$FAKE3/skills/agentspace-init/assets/agentspace"
+cp "$ASSET/AGENTS.md" "$TMP/baseline-r3.md"
+python3 - "$FAKE3_ASSETS/AGENTS.md" <<'EOF'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+old = "## Discipline\n\n"
+assert s.count(old) == 1, "fixture anchor missing"
+s = s.replace(old, old + "- [MUST] 资产新增的托管行\n<!-- 资产新增的托管注释 -->\n", 1)
+open(p, "w", encoding="utf-8").write(s)
+EOF
+verify_r3() {  # <scripts-dir> [extra args...]
+  local root="$1"
+  shift
+  VER_RC=0
+  VER="$(bash "$root/update-verify.sh" "$SB" "$TARGET" "$TAG" "$@" 2>&1)" || VER_RC=$?
+}
+
+# (a) the workspace is still at the baseline text: the asset's added managed
+#     line is missing, its added comment line never is — every list is
+#     comment-stripped the same way
+cp "$TMP/baseline-r3.md" "$WS/AGENTS.md"
+commit_all "workspace still at the baseline (sync never ran)"
+tag_head
+verify_r3 "$FAKE3/skills/agentspace-update/scripts" --synced "$TMP/baseline-r3.md"
+[ "$VER_RC" -eq 1 ] || fail "verify must catch a skipped sync on an additions-only release: $VER"
+assert_output_contains "$VER" "asset managed line is not in the workspace (sync skipped or incomplete): - [MUST] 资产新增的托管行"
+assert_output_not_contains "$VER" "资产新增的托管注释"
+assert_output_contains "$VER" "sync_missing_refs: 1"
+assert_output_contains "$VER" "sync_dropped_refs: 0"
+assert_output_contains "$VER" "VERIFY: FAIL"
+
+# (b) after the real sync the same command passes: zero missing, and the
+#     comment line the asset ships is installed but never reported
+SY="$(bash "$FAKE3/skills/agentspace-update/scripts/update-assets.sh" "$SB" sync-agents-md --baseline "$TMP/baseline-r3.md" 2>&1)" \
+  || fail "the fixture sync failed: $SY"
+assert_contains "$WS/AGENTS.md" "<!-- 资产新增的托管注释 -->"
+verify_r3 "$FAKE3/skills/agentspace-update/scripts" --synced "$TMP/baseline-r3.md"
+[ "$VER_RC" -eq 0 ] || fail "verify must PASS after the sync ran: $VER"
+assert_output_contains "$VER" "sync_missing_refs: 0"
+assert_output_contains "$VER" "sync_dropped_refs: 0"
+assert_output_contains "$VER" "VERIFY: PASS"
+
+# (c) a customized mode value is state: the sync check stays silent
+python3 - "$WS/AGENTS.md" <<'EOF'
+import sys
+p = sys.argv[1]
+lines = open(p, encoding="utf-8").read().split("\n")
+i = lines.index("## agentspace mode")
+assert lines[i + 1] == "hybrid", "fixture anchor missing"
+lines[i + 1] = "standalone"
+open(p, "w", encoding="utf-8").write("\n".join(lines))
+EOF
+verify_r3 "$FAKE3/skills/agentspace-update/scripts" --synced "$TMP/baseline-r3.md"
+[ "$VER_RC" -eq 0 ] || fail "a customized mode value must not fail the sync check: $VER"
+assert_output_contains "$VER" "sync_missing_refs: 0"
+
+# (d) a shipped broken link in AGENTS.md — a file that existed at the tag —
+#     is reported, never subtracted
+python3 - "$WS/AGENTS.md" "$FAKE3_ASSETS/AGENTS.md" <<'EOF'
+import sys
+for p in sys.argv[1:3]:
+    s = open(p, encoding="utf-8").read()
+    old = "## Discipline\n\n"
+    assert old in s, "fixture anchor missing"
+    s = s.replace(old, old + "[x](no-such-file.md)\n", 1)
+    open(p, "w", encoding="utf-8").write(s)
+EOF
+verify_r3 "$FAKE3/skills/agentspace-update/scripts" --synced "$TMP/baseline-r3.md"
+[ "$VER_RC" -eq 1 ] || fail "verify must report a broken link the release introduced into AGENTS.md: $VER"
+assert_output_contains "$VER" "new_broken_link: AGENTS.md -> no-such-file.md"
+
+# ... while the day-one link of a file the update installed (absent at the
+# tag — the expansion shape) stays subtracted
+gc checkout "$TAG" -- AGENTS.md
+rm -f "$WS/iterations.md"
+commit_all "a tree without iterations.md (the update will install it)"
+tag_head
+OUT="$(assets expand-light 2>&1)"
+assert_output_contains "$OUT" "created iterations.md"
+verify_r3 "$UPD" --synced "$TMP/baseline-r3.md"
+assert_output_not_contains "$VER" "new_broken_link: iterations.md"
+
+# (e) the edition check is two-directional: a light block on a workspace that
+#     was full at the tag fails on its own message
+python3 - "$WS/AGENTS.md" <<'EOF'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+j = s.index("## Project Overview")
+open(p, "w", encoding="utf-8").write(s[:j] + "## agentspace edition\n\nlight\n\n" + s[j:])
+EOF
+verify_r3 "$UPD"
+[ "$VER_RC" -eq 1 ] || fail "verify must fail on a light edition block after a full-shape update: $VER"
+assert_output_contains "$VER" "AGENTS.md carries a light edition block after an update that did not start from a light workspace — the file was not brought to the full shape"
+assert_output_not_contains "$VER" "still carries its light edition block"
+gc checkout "$TAG" -- AGENTS.md
 
 # --- 20. rollback on a ledger without .gitignore keeps its own lock --------
 # A light workspace ships no .gitignore: the lock and the temp directory the

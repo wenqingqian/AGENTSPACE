@@ -19,18 +19,39 @@ EXT_RAW="$(mktemp -d /tmp/as-t17-ext-XXXXXX)"
 EXT="$(cd -P "$EXT_RAW" 2>/dev/null && pwd -P)"
 trap 'rm -rf "$SB" "$EXT_RAW"' EXIT
 
-# --- 0) 默认 hybrid + legacy insert 路径: 无块工作区 --standalone 应把标记块
-#         插到 ## 项目简介 之前 ---
+# --- 0) 默认 hybrid + insert 路径(当前资产): 无块工作区 --standalone 应把标记块
+#         插到 ## Project Overview 之前 ---
 OUT="$(bash "$MODE")"
 assert_output_contains "$OUT" "mode: hybrid"
 awk '/^## agentspace mode/{f=1; next} f && /^$/{f=0; next} {print}' "$WS/AGENTS.md" > "$WS/AGENTS.md.tmp" && mv "$WS/AGENTS.md.tmp" "$WS/AGENTS.md"
 grep -q "## agentspace mode" "$WS/AGENTS.md" && fail "mode block removal failed"
 bash "$MODE" --standalone >/dev/null 2>&1
-if ! awk '/^## agentspace mode/{found=1} /^## 项目简介/{exit} END{exit !found}' "$WS/AGENTS.md"; then
-  fail "mode block not inserted BEFORE ## 项目简介 (legacy insert path)"
+if ! awk '/^## agentspace mode/{found=1} /^## Project Overview/{exit} END{exit !found}' "$WS/AGENTS.md"; then
+  fail "mode block not inserted BEFORE ## Project Overview (insert path, current asset)"
 fi
 grep -A2 "^## agentspace mode" "$WS/AGENTS.md" | grep -q "^standalone$" || fail "standalone value missing after insert"
 grep -A3 "^## agentspace mode" "$WS/AGENTS.md" | grep -q "^rules$" || fail "standalone rules marker missing"
+
+# --- 0b) legacy insert 路径: 旧版工作区(无标记块, 首个节标题仍是旧拼写
+#         ## 项目简介) — --standalone 同样把标记块插到 ## 项目简介 之前 ---
+SB2="$(build_sandbox t17-legacy)" || fail "legacy sandbox"
+WS2="$SB2/AGENTSPACE"
+# 旧版形态: 整块去掉标记块(标题 + 取值行 + 空行), 并把首个节标题改回旧拼写
+awk '/^## agentspace mode/{f=1; next}
+     f && $0 !~ /^## / {next}
+     {f=0}
+     /^## Project Overview[[:space:]]*$/ {print "## 项目简介"; next}
+     {print}' "$WS2/AGENTS.md" > "$WS2/AGENTS.md.tmp" && mv "$WS2/AGENTS.md.tmp" "$WS2/AGENTS.md"
+grep -q "## agentspace mode" "$WS2/AGENTS.md" && fail "legacy fixture: mode block removal failed"
+grep -qx 'hybrid' "$WS2/AGENTS.md" && fail "legacy fixture: mode value line left behind"
+[ "$(grep -m1 '^## ' "$WS2/AGENTS.md")" = "## 项目简介" ] || fail "legacy fixture: first section heading is not ## 项目简介"
+bash "$WS2/scripts/mode.sh" --standalone >/dev/null 2>&1
+if ! awk '/^## agentspace mode/{found=1} /^## 项目简介/{exit} END{exit !found}' "$WS2/AGENTS.md"; then
+  fail "mode block not inserted BEFORE ## 项目简介 (legacy insert path)"
+fi
+grep -A2 "^## agentspace mode" "$WS2/AGENTS.md" | grep -q "^standalone$" || fail "standalone value missing after legacy insert"
+grep -A3 "^## agentspace mode" "$WS2/AGENTS.md" | grep -q "^rules$" || fail "standalone rules marker missing after legacy insert"
+rm -rf "$SB2"
 
 # --- 1) 幂等 + 无外部引用时 [13] 干净 ---
 OUT="$(bash "$MODE" --standalone)"

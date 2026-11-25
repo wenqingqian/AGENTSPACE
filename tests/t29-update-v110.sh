@@ -5,8 +5,10 @@
 # AGENTS.md block, step 8a coverage note); the architecture snapshot lists the
 # new 用户规则 section and records both COMMIT_CANDIDATE_* constants byte-
 # identical to the assets lib.sh (single source); the update flow's step 8b
-# preserves the bodies of the user-owned and workspace-custom AGENTS.md
-# sections byte-identically; the rehearsal record is a PASS.
+# preserves what the workspace wrote in the user-owned and workspace-custom
+# AGENTS.md sections (since v1.7.2: every workspace-written line comes through
+# unchanged, while the plugin's own guidance and placeholder lines inside those
+# sections follow the asset); the rehearsal record is a PASS.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -22,17 +24,20 @@ assert_contains "$V/CHANGELOG.md" "handled by step 8a"
 # rehearsal record must be a PASS (verify-release [11] depends on this line)
 grep -Fq "Result: PASS" "$V/rehearsal.md" || fail "v1.1.0 rehearsal is not a PASS"
 
-# update flow: step 8b preserves what the workspace owns in AGENTS.md — the
-# bodies of the user-owned and workspace-custom sections stay byte-identical
-# (both skill languages carry the contract)
+# update flow: step 8b preserves what the workspace owns in AGENTS.md — in the
+# user-owned and workspace-custom sections every line the workspace wrote comes
+# through unchanged and in its order; the plugin's own lines in there follow
+# the asset (both skill languages carry the contract)
 US="$REPO/skills/agentspace-update/SKILL.md"
 USZ="$REPO/skills/agentspace-update/SKILL.zh-CN.md"
 [ -f "$US" ] || fail "update SKILL.md missing"
 [ -f "$USZ" ] || fail "update SKILL.zh-CN.md missing"
 assert_contains "$US" "user-owned and workspace-custom"
-assert_contains "$US" "sections of AGENTS.md stay byte-identical"
+assert_contains "$US" "every line the workspace wrote comes through unchanged and in its order"
+assert_contains "$US" "the plugin's own lines there"
 assert_contains "$USZ" "用户自有的节与工作区自定义的"
-assert_contains "$USZ" "节正文逐字节不变"
+assert_contains "$USZ" "工作区自己写的每一行都原样、按原顺序保留"
+assert_contains "$USZ" "插件自己的行(指引、占位注释)随资产更新"
 
 # architecture snapshot: 用户规则 section + the two candidate constants,
 # byte-identical to the assets lib.sh declarations (extracted at runtime so

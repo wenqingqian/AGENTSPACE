@@ -1,6 +1,6 @@
 ---
 name: agentspace-init-light
-description: Internal initialization flow for the explicit /agentspace-init-light command — creates a git-managed AGENTSPACE workspace containing ONLY the plan module (plan.md + plan/ with the base-plan lifecycle; no iterations/exp/utils/tests/notes/data/examples/register/handoff). Use ONLY via the /agentspace-init-light command. Never trigger automatically, and never initialize a workspace on your own.
+description: Workflow behind the explicit /agentspace-init-light command — initializes a light (plan-only) AGENTSPACE workspace. Never triggered automatically.
 ---
 
 # AGENTSPACE Initialization Flow (Light)
@@ -23,13 +23,25 @@ A light workspace manages task plans only: plan.md + plan/ (todo/done/base with 
    ```markdown
    <!-- AGENTSPACE (light) -->
    ## AGENTSPACE
-   本项目的任务计划由 AGENTSPACE/ 管理(独立 git 仓库, light 版): 仅 plan(任务计划) 模块 — 含 base plan(基准计划)。
-   - 何时读取 AGENTSPACE/AGENTS.md: 对话涉及本项目的任务计划、项目迭代安排或状态查询/变更时 → 先读 AGENTSPACE/AGENTS.md 并按其规则工作
-   - 何时不必读取: 与本项目无关的问答、无状态变化的纯查询, 且用户未明确要求使用 AGENTSPACE 时
-   - 硬规则: 初始化只通过显式命令(/agentspace-init 或 /agentspace-init-light); plan.md 与 plan/index.md 只能由 AGENTSPACE/scripts/ 下的脚本改写; 当前为 light 工作区(仅 plan 模块), iterations/exp 等流程不可用, 需要时运行 /agentspace-update 扩展为完整工作区
-   - 硬规则(commit 门): 在已登记关键代码仓库(AGENTSPACE/.agentspace-repos)执行 git commit 前, 必须先运行 AGENTSPACE/scripts/commit-check.sh <仓库> "<message>" 并通过; 未登记仓库先登记后提交
-   - 硬规则(代码卫生): 代码/注释/commit 文本卫生遵循 agentspace-code-clean 规则(默认被动层)
-   - 硬规则(基准计划): plan/base/ 下的基准计划(base plan)文件一经激活不可修改; 基准计划的创建与修改呈交用户审核 — 草稿写好后直接结束会话, 用户在文件上评论反馈
+
+   This project's task planning is managed by `AGENTSPACE/` (its own git repo, light edition): the plan module only, including base plans.
+
+   ### When to read AGENTSPACE/AGENTS.md
+
+   When the conversation touches this project's **task planning, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` and work by its rules.
+
+   ### When not to
+
+   Chat unrelated to this project, casual conversation, pure queries with no state change, and the user has not explicitly asked for AGENTSPACE.
+
+   ### Hard rules
+
+   - AGENTSPACE is initialized only through an explicit command (/agentspace-init or /agentspace-init-light) — never automatically
+   - Index and entry state (plan.md, plan/index.md) is rewritten only by scripts under `AGENTSPACE/scripts/`; this is a light workspace (plan module only) — iterations, exp and the other workflows are unavailable; run /agentspace-update to expand it to the full workspace when they are needed
+   - A base plan (plan/base/) is never modified once activated; when a base plan proves unworkable or wrong, tell the user explicitly — only the user changes direction; creating or changing a base plan goes to user review: once the draft is written, end the session and let the user comment on the file
+   - Commit gate: before `git commit` in a registered key code repo (listed in `AGENTSPACE/.agentspace-repos`), run `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and pass; an unregistered repo is registered first (with the user's confirmation)
+   - Code, comment and commit-text hygiene follows the agentspace-code-clean skill (passive layer by default); cleaning up existing code or history only on the user's explicit request
+   - Never read plugin development data: `skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json` etc. are unrelated to the project
    <!-- /AGENTSPACE -->
    ```
 
@@ -42,14 +54,14 @@ A light workspace manages task plans only: plan.md + plan/ (todo/done/base with 
 5. **Proactively ask two questions** (may use AskUserQuestion to collect both at once; for any unanswered, leave placeholder comments — never fabricate):
    1. **goal**: what the project mainly does — implement/maintain what feature, optimize what, achieve what effect
    2. **key code repositories**: workspaces often contain multiple repos; ask the user to identify project-critical repos and existing relevant code files within them — **including repos located OUTSIDE the project root** (the find above only sees the project tree; ask for external paths explicitly)
-   (No runtime-environment question: a light workspace has no tests.md — if the user volunteers environment info, record it in the 项目简介/项目背景 one-liner.)
+   (No runtime-environment question: a light workspace has no tests.md — if the user volunteers environment info, record it in the Project Overview / Project Background one-liner.)
 
 6. **Deep analysis of key code repositories** (only for repos/files confirmed in the previous step): read README, directory structure, entry files, core modules and dependencies; understand each key repo's responsibility, key paths, and entry points. Goal: accurately describe project background and key file inventory — no need to read code line by line.
 
 7. **Persist to files (confirm content with user first)**:
-   - Root AGENTS.md **new** (from the light template): fill in 项目背景 (goal) and 关键代码仓库 (path + responsibility + key entry files/directories)
-   - Root AGENTS.md **already exists** (only write within the confirmed append block; nothing outside the block): goal and key repos go into `AGENTSPACE/AGENTS.md` "项目简介" and "根仓库简介"
-   - Always update: `AGENTSPACE/AGENTS.md` project/repo overview
+   - Root AGENTS.md **new** (from the light template): fill in Project Background (goal) and Key Code Repositories (path + responsibility + key entry files/directories)
+   - Root AGENTS.md **already exists** (only write within the confirmed append block; nothing outside the block): goal and key repos go into `AGENTSPACE/AGENTS.md` "Project Overview" and "Host Repositories"
+   - Always update: `AGENTSPACE/AGENTS.md` Project Overview / Host Repositories
    - **Register key repos** (each registration needs explicit user consent — never self-register): `bash AGENTSPACE/scripts/repos.sh --add <path>`. When the workspace nests inside a host repo, propose the host by default (user may decline); external repos register by absolute path. State lives in `AGENTSPACE/.agentspace-repos` — repos.sh only, never hand-edited. Note the detected form in the report: nested (host shields AGENTSPACE/ via .gitignore, step 8) vs separate (no shield needed)
 
 8. **Host .gitignore**: ask the user whether to add `AGENTSPACE/` to the host repo's .gitignore (recommended, to prevent host git from tracking the nested repo); only modify with consent.

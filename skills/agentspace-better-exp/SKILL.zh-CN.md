@@ -1,6 +1,6 @@
 ---
 name: agentspace-better-exp
-description: 实验设计对齐讯问(AGENTSPACE 工作区, x-grilling 的实验特化版)。仅在两个条件同时满足时激活 — (1) 项目根存在 AGENTSPACE 工作区, 且 (2) 已经 agentspace-exp 触发器确认登记(显式 /agentspace-exp 要求或接受一次性提议; exp 手册已存在或即将创建)。每次只问一个问题, 沿五轴推进 — 范围固定且合理; 基线与对照公平; 测量准确(指标定义/迭代数与 warmup/计时口径/种子与方差); 数据完整(原始日志与配置全量留存, 支撑后续报告); 可复现与终止判据 — 每问附推荐答案; 能从环境查到的事实不问用户; 达成共识并经用户确认后才行动。未选择登记的实验闲聊不激活, 开发收尾的正确性验证也不激活 —— 登记必须经用户显式确认, 绝不自动进行。
+description: 实验设计盘问(AGENTSPACE 工作区, x-grilling 风格)。仅在两个条件同时满足时激活 — (1) 项目根存在 AGENTSPACE 工作区, 且 (2) 已经 agentspace-exp 触发器确认登记。每次只问一个问题, 沿五轴推进 — 范围; 基线与对照公平; 测量准确; 数据完整; 可复现与终止判据 — 每问附推荐答案; 能从环境查到的事实不问用户; 达成共识后才行动。未选择登记的实验闲聊不激活 — 登记必须经用户显式确认, 绝不自动进行。
 ---
 
 # 更好的实验 (agentspace-better-exp)
@@ -60,7 +60,7 @@ description: 实验设计对齐讯问(AGENTSPACE 工作区, x-grilling 的实验
 
 - "实验问题与范围" ← 轴 1; "假设与预期" ← 轴 5(判据 + 预算); "方案与配置" ← 轴 2–3, examples/exp_spec/exp_NNNN/ 内每个配置文件一行说明登记。
 
-然后登记 — `scripts/new-exp.sh "标题" [--plan NNNN] [--iteration NNNN]`(标题 slug 规则与 plan 相同 — 小写英文单词、数字、单个连字符)。开跑与关闭遵循工作区 AGENTS.md 的 exp 模块节。
+然后登记 — `scripts/new-exp.sh "标题" [--plan NNNN] [--iteration NNNN]`(标题 slug 规则与 plan 相同 — 小写英文单词、数字、单个连字符)。开跑与关闭遵循工作区 AGENTS.md 的 Modules: exp 节。
 
 ## 3. 边界
 
