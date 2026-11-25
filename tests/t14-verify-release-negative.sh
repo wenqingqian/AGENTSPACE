@@ -7,7 +7,8 @@
 # working tree's. Baseline must pass; then each planted defect must fail with
 # its check id: [11] rehearsal record dropped, [3] CHANGELOG ## Summary
 # dropped, [12] realized bookkeeping id planted, [4] reverse constants pass,
-# [14] ": " mapping indicator planted in a SKILL.md description.
+# [14] ": " mapping indicator planted in a SKILL.md description, [13] gitignore
+# region marker dropped / doubled / renamed away from the asset.
 # Guards the gate itself, which t01-t13 never exercise.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -98,6 +99,40 @@ assert_output_contains "$OUT" "[fail]"
 assert_output_contains "$OUT" "[14]"
 assert_output_contains "$OUT" "over 1000 chars"
 cp "$REPO/skills/agentspace/SKILL.md" "$SKF"
+
+# [13] negative: the gitignore region marker — the line update-assets.sh
+# replace splits managed rules from the user's own rules on. Read from
+# update-lib.sh so the asset and the constant are held to one spelling.
+GI="$SB/skills/agentspace-init/assets/agentspace/.gitignore"
+ULIB="$SB/skills/agentspace-update/scripts/update-lib.sh"
+GI_MARKER="$(sed -n 's/^readonly UL_GITIGNORE_MARKER="\(.*\)"$/\1/p' "$ULIB")"
+[ -n "$GI_MARKER" ] || fail "UL_GITIGNORE_MARKER unreadable from update-lib.sh"
+
+# the marker dropped from the asset: every asset rule would count as managed
+grep -vF -x -- "$GI_MARKER" "$GI" > "$GI.tmp" && mv "$GI.tmp" "$GI"
+OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
+assert_output_contains "$OUT" "[fail]"
+assert_output_contains "$OUT" "[13]"
+assert_output_contains "$OUT" "exactly once (found 0)"
+cp "$REPO/skills/agentspace-init/assets/agentspace/.gitignore" "$GI"
+
+# the marker twice: the managed region would be ambiguous
+printf '%s\n' "$GI_MARKER" >> "$GI"
+OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
+assert_output_contains "$OUT" "[fail]"
+assert_output_contains "$OUT" "[13]"
+assert_output_contains "$OUT" "exactly once (found 2)"
+cp "$REPO/skills/agentspace-init/assets/agentspace/.gitignore" "$GI"
+
+# the marker renamed in the library only: the asset's marker no longer matches
+# the one the update scripts look for
+awk '/^readonly UL_GITIGNORE_MARKER=/ { print "readonly UL_GITIGNORE_MARKER=\"# ---- renamed marker for negative smoke ----\""; next } { print }' \
+  "$ULIB" > "$ULIB.tmp" && mv "$ULIB.tmp" "$ULIB"
+OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
+assert_output_contains "$OUT" "[fail]"
+assert_output_contains "$OUT" "[13]"
+assert_output_contains "$OUT" "exactly once (found 0)"
+cp "$REPO/skills/agentspace-update/scripts/update-lib.sh" "$ULIB"
 
 # planted defects all restored → the gate must pass again
 OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"

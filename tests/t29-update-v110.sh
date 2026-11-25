@@ -5,8 +5,8 @@
 # AGENTS.md block, step 8a coverage note); the architecture snapshot lists the
 # new 用户规则 section and records both COMMIT_CANDIDATE_* constants byte-
 # identical to the assets lib.sh (single source); the update flow's step 8b
-# preserves the user-owned 用户规则 section verbatim; the rehearsal record is
-# a PASS.
+# preserves the bodies of the user-owned and workspace-custom AGENTS.md
+# sections byte-identically; the rehearsal record is a PASS.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -22,10 +22,17 @@ assert_contains "$V/CHANGELOG.md" "handled by step 8a"
 # rehearsal record must be a PASS (verify-release [11] depends on this line)
 grep -Fq "Result: PASS" "$V/rehearsal.md" || fail "v1.1.0 rehearsal is not a PASS"
 
-# update flow: step 8b must preserve the user-owned section verbatim
+# update flow: step 8b preserves what the workspace owns in AGENTS.md — the
+# bodies of the user-owned and workspace-custom sections stay byte-identical
+# (both skill languages carry the contract)
 US="$REPO/skills/agentspace-update/SKILL.md"
+USZ="$REPO/skills/agentspace-update/SKILL.zh-CN.md"
 [ -f "$US" ] || fail "update SKILL.md missing"
-assert_contains "$US" "Preserve the 用户规则 section verbatim"
+[ -f "$USZ" ] || fail "update SKILL.zh-CN.md missing"
+assert_contains "$US" "user-owned and workspace-custom"
+assert_contains "$US" "sections of AGENTS.md stay byte-identical"
+assert_contains "$USZ" "用户自有的节与工作区自定义的"
+assert_contains "$USZ" "节正文逐字节不变"
 
 # architecture snapshot: 用户规则 section + the two candidate constants,
 # byte-identical to the assets lib.sh declarations (extracted at runtime so

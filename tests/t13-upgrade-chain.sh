@@ -455,7 +455,7 @@ edit(A, PAR_BULLET, aline("- **[MUST] 并行工作区约定**"),
      "v1.7.0", "AGENTS.md 纪律: 并行工作区约定行整行替换(agentspace-parallel 弃用)")
 
 # ---------- STEP 8c: version markers ----------
-r = subprocess.run(f"cd {WS} && bash {REPO}/skills/agentspace-update/scripts/update-version.sh {CUR}",
+r = subprocess.run(f"cd {WS} && bash {REPO}/skills/agentspace-update/scripts/update-version.sh {os.path.dirname(WS)} {CUR}",
                    shell=True, capture_output=True, text=True)
 if r.returncode != 0:
     log("8c", f"update-version.sh {CUR}", "FAILED", r.stdout.strip())

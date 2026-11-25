@@ -80,21 +80,21 @@ The changelog is the update agent's ONLY source of migration guidance. It MUST b
 4. **Structure tree updates** — for new modules, include the exact line to add to the 结构 code block in AGENTS.md
 5. **Handled by update flow** — if a change is automatically handled by step 8a (scripts/templates/.gitignore replacement from assets), state this explicitly. The agent doesn't need to do manual work for these changes.
 6. **Focused, commit-grade prose (v1.4.0)** — changelog entries obey the agentspace-code-clean commit-text rules: each Summary bullet is ONE line naming the change plus its effect, stated only in diff-provable facts; each **Why** is one sentence of motivation; never restate **What**, never narrate the editing session. The one exception: a Migration's 8b text operations stay verbatim-complete — that is the execution contract, not narration. Detail lives in Migration ops, not in prose.
+7. **Idempotent by construction** — every 8b text operation states its precondition (an anchor that must match exactly once), its end state (the text that must be present afterwards) and how an already-applied state is recognised, so an operation read again after an interruption resolves to a no-op instead of a guess. Mechanical steps are stated as script verbs of `skills/agentspace-update/scripts/update-assets.sh` (`relocate`, `rewrite-path`, `prune`), never as hand-written shell. AGENTS.md is never migrated by hand-written text operations: a release that changes the asset `AGENTS.md` ships the previous release's asset as `versions/vX.Y.Z/agents-md-baseline.md` (plus `agents-md-baseline-light.md` for the light edition) and its changelog carries one `sync-agents-md --baseline …` line — a command line of its own inside a code block, starting with `bash` (the rehearsal detects the sync by exactly that shape; prose that merely names the verb does not count):
+
+```bash
+bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/vX.Y.Z/agents-md-baseline.md"
+```
+
+The sync is idempotent by construction and keeps every workspace-owned section and every line the workspace added.
+8. **Path changes carry a mapping table** — when a release moves, renames or retires a workspace path, the changelog carries an old → new mapping table and lists every retired path on a `Retired paths:` line (backtick-quoted, space-separated): the update flow feeds that line to its reference census before the transaction and to the zero-new-broken-link check after it. Immutable `plan/base/` files are never rewritten — the table is the permanent record for reading them.
 
 Example of a GOOD migration instruction:
 ```markdown
 **Migration**:
-1. Create directory: `mkdir -p AGENTSPACE/data`
-2. Copy template: `skills/agentspace-init/assets/agentspace/data.md` → `AGENTSPACE/data.md`
-3. Update `.gitignore`: add `data/` after the `iterations/*/data/` line
-4. Update `AGENTSPACE/AGENTS.md`:
-   - In 结构 code block, add before `utils.md`: `├── data.md + data/    ← 公用数据`
-   - In 模块 section, add before `### utils`:
-     ```markdown
-     ### data —— 公用数据 (data.md + data/)
-     - **what**: ...
-     - **when/how**: ...
-     ```
+1. (handled by step 8a) `.gitignore` — the `data/` rule ships in the asset's managed region
+2. Create directory `AGENTSPACE/data` and copy the entry file: `skills/agentspace-init/assets/agentspace/data.md` → `AGENTSPACE/data.md`
+3. AGENTS.md: handled by the sync line — `update-assets.sh "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/vX.Y.Z/agents-md-baseline.md"` (the asset carries the new 结构 line `├── data.md + data/    ← 公用数据` and the `### data —— 公用数据 (data.md + data/)` module section; the baseline is the previous release's asset)
 ```
 
 Example of a BAD migration instruction:
@@ -112,6 +112,8 @@ Key fields:
 - `sections` — for table files: section name → column array + maxRows
 - `modules` — active module list
 - `constants` — exact strings from `lib.sh` (SEC_*/STATUS_*)
+
+When the release changes the asset `AGENTS.md`, add the baseline files next to the archive: `versions/vX.Y.Z/agents-md-baseline.md` = the previous release's full asset `AGENTS.md`, `agents-md-baseline-light.md` = its light counterpart (input of `sync-agents-md`).
 
 **Important**: section headings and column names must be the ACTUAL strings as they appear in deployed markdown files (typically Chinese for workspace files).
 
@@ -180,7 +182,7 @@ Any mismatch means a rule exists in one language only — fix before release.
 | tests.md, utils.md, notes.md | agent | User-maintained content |
 | scripts/*.sh | plugin (replace) | Always overwritten on update |
 | templates/*.md | plugin (replace) | Always overwritten on update |
-| .gitignore | plugin (replace) | Always overwritten on update |
+| .gitignore | plugin (region above the marker) + user (region below it) | `update-assets.sh replace` rebuilds the managed region and keeps the user region verbatim |
 | .agentspace-version.json | scripts (update-version.sh) | Version tracking |
 | .agentspace-architecture.json | plugin (copy) | Architecture snapshot |
 
@@ -211,13 +213,13 @@ Any mismatch means a rule exists in one language only — fix before release.
 Fixed gate sequence for every release (hard gates, agent-driven execution — there is no single one-command pipeline; the gates below are the template):
 
 1. `new-version.sh X.Y.Z` — 8 version markers (all three plugin manifests, marketplace top + plugins[0], init asset version + architecture, init-light asset architecture) + the `versions/vX.Y.Z/` archive skeleton.
-2. Write `versions/vX.Y.Z/CHANGELOG.md` — every change block carries Migration instructions (8a scripts / 8b AGENTS.md text ops / 8c markers / plugin-side / dev-only); this is the upgrade chain's instruction sheet.
-3. **Rehearse the update (MUST for every new changelog)**: `bash rehearse-update.sh <old-ref> <new-version>` — sandbox built from the previous version's assets (`git archive <old-ref>`), the new changelog's Migration instructions applied (8a + 8c mechanical; 8b agent-executed per the changelog), convergence verified (markers / scripts byte-identical / doctor green / status renders). Writes the record `versions/vX.Y.Z/rehearsal.md`; a release with a new changelog but no PASSING record fails verify-release [11].
+2. Write `versions/vX.Y.Z/CHANGELOG.md` — every change block carries Migration instructions (8a script / AGENTS.md sync line / 8b text ops on other files / 8c markers / plugin-side / dev-only); this is the upgrade chain's instruction sheet.
+3. **Rehearse the update (MUST for every new changelog)**: `bash rehearse-update.sh <old-ref> <new-version>` — sandbox built from the previous version's assets (`git archive <old-ref>`), the new changelog's Migration instructions applied through the update scripts (preflight, 8a, AGENTS.md sync, verification; 8b text ops on other files agent-executed per the changelog), convergence verified (markers / scripts byte-identical / doctor green / status renders). Writes the record `versions/vX.Y.Z/rehearsal.md`; a release with a new changelog but no PASSING record fails verify-release [11].
 4. `bash verify-release.sh` → [pass] (checks [0]-[15], incl. the rehearsal record, the realized-literal guard, the parallel-workspace gitignore contract, skill/command frontmatter YAML, and the init-light asset contract).
 5. `bash self-test.sh` → all green (all `tests/t[0-9]*.sh`, incl. t13 full-chain replay and the plugin-manifest contract).
 6. code review pipeline (major + sub-1/sub-2 + merger + executor) — 发布走 code review.
 7. Commit + push.
-8. Nested workspace dogfooding upgrade — real /agentspace-update flow (8a/8b/8c), two-phase gate (pre-commit all green except doctor [0] → milestone commit → post-commit all green).
+8. Nested workspace dogfooding upgrade — real /agentspace-update flow as the skill defines it (preflight script → plan + confirmation → rollback tag → 8a script → 8b → 8c → verify script → doctor → manifest-only commit), post-commit doctor green.
 
 Conditional extras depending on the release's content: real-project evaluation / third-party synthetic regression (first release of a big capability), 24h read-only risk audit (user-initiated), verify-gate negative smoke (t14) when the gate itself changed.
 
@@ -232,3 +234,8 @@ Hard-won contracts from the 2026-08-06 risk audit (8 findings + same-pattern swe
 5. **Read-only commands must not write** — anything declared read-only (status.sh workbench) must stay read-only; write paths belong behind explicit gates (`--fix`) or dedicated scripts.
 6. **New tools join the environment gate** — lib.sh's toolchain list must include every external command the scripts use (head, cut, wc, ...).
 7. **Never write a realized canonical bookkeeping id into tracked non-ledger files** — the plugin repo is a registered key repo under its own valveless gate: a realized `plan:0NNN` / `iteration_0NNN` literal in tests, docs, or skills would block every future edit of that line at the commit gate and be reported by doctor [15] forever. Prose uses the `plan:NNNN` placeholder form (or the regex itself); test fixtures construct ids at runtime (`printf 'plan:%04d' 13`); verify-release [12] guards the tree at the release gate.
+8. **Update-side scripts take the project root as an explicit argument** — a script that locates a workspace by walking up from the cwd can select an ancestor workspace and write the wrong one. The scripts under `skills/agentspace-update/scripts/` take `<PROJECT_ROOT>` first and accept nothing else; `update-assets.sh` writes only while HEAD carries a `pre-update-v*` tag.
+9. **Asset file names never contain whitespace** — `ul_managed_files` consumers iterate word-split (`for rel in $(ul_managed_files)`); a scripts/ or templates/ file name with a space would break every one of those loops. Keep new asset file names space-free by construction.
+10. **An `&&` / `||` list never ends a loop body or a pipeline stage** — under `set -euo pipefail`, a guard written as `cond && action` returns the condition's status whenever it is false; as the last statement of a `while` body it fails the pipeline and the script exits with no output at all (a sync guard once aborted every workspace whose last section was not user-owned). Write `if cond; then action; fi`, and end filter stages with an explicit `return 0` or `|| true`. A test for such a guard must include the shape in which the condition is false on the LAST iteration.
+11. **`git status --porcelain` used as a gate always passes `--untracked-files=all`** — a repository-level `status.showUntrackedFiles=no` makes plain `git status` hide untracked files, so a clean-tree gate passes over them and a later `git clean` deletes what the gate never saw. Plain `status` output is for display only.
+12. **A `grep -q` inside a pipeline stage under `pipefail`** closes the pipe early and SIGPIPEs the writer, which then reads as a failure of the stage (`producer | grep -Fqx -- "$x"` reported every managed file as unmanaged): feed such checks from a here-string or a materialized list, and take the message offset of a parsed line from `match()`/`RSTART` rather than a fixed column.

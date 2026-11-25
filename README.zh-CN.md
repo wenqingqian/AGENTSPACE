@@ -154,7 +154,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 ## 版本管理
 
-每个插件版本在 `skills/agentspace-update/versions/` 下维护版本档案(`CHANGELOG.md` + `architecture.json`)。`/agentspace-update` 命令使用这些档案迁移工作区, 由 agent 分析变更, 支持保守模式(破坏性变更需确认)和激进模式。
+每个插件版本在 `skills/agentspace-update/versions/` 下维护版本档案(`CHANGELOG.md` + `architecture.json`)。`/agentspace-update` 命令使用这些档案迁移工作区: 只读的前置检查脚本先把关(台账必须干净、是独立 git 仓库、且不比插件新, 否则不写入任何东西), 确定性脚本替换插件管理的文件、同步 AGENTS.md 并校验结果; 更新是原子的 — 任一步失败即回滚到更新前。默认保守模式在动任何文件之前确认计划; `--force` 只跳过这一步确认。
 
 详见 `skills/agentspace-update/DEVELOPMENT.md`(英文)获取添加新版本的贡献指南。
 
@@ -162,6 +162,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 | 版本 | 日期 | 更新内容 |
 | --- | --- | --- |
+| v1.7.1 | 2026-11-25 | 更新流程安全加固 — 四个插件侧脚本承接确定性步骤(只读把关的 `update-preflight.sh`、负责托管文件替换/搬迁/回滚/AGENTS.md 同步的 `update-assets.sh`、`update-verify.sh`、显式根路径的 `update-version.sh`); 更新是原子的: 拒绝发生在计划确认阶段, 任一步失败即回滚到更新前; 降级、脏台账、没有自己 git 仓库的台账、托管目标是符号链接、版本链有缺口, 都在写入任何东西之前阻断; `.gitignore` 分为插件管理区与规则在更新后保留的工作区自定区; AGENTS.md 迁移改为基线整体同步(自后续版本起启用); 更新 skill 中英完全对齐; 新增 t42/t43/t44 回归 |
 | v1.7.0 | 2026-11-25 | agentspace-parallel 弃用(保留, 只修缺陷) — 多 plan 并行默认走宿主 agent 的原生 worktree 能力; 该 skill 仅在用户明确要求、或原生 worktree 不适用时使用(agent 附理由提议一次, 用户确认); 工作区 AGENTS.md 并行工作区约定补原生 worktree 默认规则(worktree 会话经携带 AGENTSPACE/ 的项目根路径调用台账脚本与 commit 门; 合回 = 一个 plan 每仓库恰好一个 squash commit, 先吸收主线并复测); skill 中英双语 description 与正文带弃用闸门, plan/iteration 模板不再指向该 skill; 脚本零改动, 泳道机制(parallel-workspace.sh、doctor [15] 泳道审计、status 泳道折叠)保留; 新增 t41 回归 |
 | v1.6.1 | 2026-09-24 | exp 目标分组 — 一个 exp = 一个大目标下的一组实验轮次: 只有大目标走登记门, 后续轮次(新参数轮/补测/增量结果)经手册新增的"轮次"节归并进行中 exp(配置按轮命名、数据按轮建目录), 无需再次确认; 已关闭 exp 经新增 reopen-exp.sh 重开(done→doing, 此前结论留痕"日志"节, 完成快照清空); complete-exp 收紧为目标有结论时才关闭; 修复 as_remove_row_section 对含括号节名静默不匹配; 双语 skill/资产 AGENTS.md/README 同步, 新增 t40 回归, t13/t39/发布门扩展 |
 | v1.6.0 | 2026-09-13 | 新增 skill agentspace-init-light + 命令 /agentspace-init-light — 仅 plan 模块的轻量工作区(plan.md + plan/ 含基准计划生命周期; scripts/templates 整套与 init 同源共享); 模块流转脚本经新的 lib.sh as_require_module 守卫拒绝并提示扩展路径; complete-plan 在 notes 模块缺席时适配收尾提示; update 流新增 light→full 扩展契约(走 changelog 链前先从规范资产扩展); 发布门新增 [15] init-light 资产契约检查 |
