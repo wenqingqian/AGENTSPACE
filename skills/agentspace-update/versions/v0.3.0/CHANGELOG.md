@@ -5,7 +5,7 @@ Upgrade from v0.2.12. Date: 2026-08-04
 ## Summary
 
 - New `/doctor-agentspace` command: deep workspace health check — deterministic core + per-file content review (minor) + cross-cutting audit against the host repo (major); read-only by default, tiered `--fix` repairs
-- `doctor.sh` gains deterministic cross-reference checks: iteration→plan ownership [6], notes integrity (来源 + file↔table) [7], note back-links [8]
+- `doctor.sh` gains deterministic cross-reference checks: iteration→plan ownership [6], notes integrity (source `来源` + file↔table) [7], note back-links [8]
 - `doctor.sh --fix`: safe deterministic auto-repairs (orphan table rows, missing notes.md rows) on top of the existing broken-symlink repair
 - New marketplace icon (plugin-side, no workspace action)
 
@@ -34,19 +34,19 @@ Upgrade from v0.2.12. Date: 2026-08-04
 **What**: `AGENTSPACE/scripts/doctor.sh` gains three check sections after [5]:
 - [6] iteration→plan ownership: each iteration readme's `> plan: NNNN` header must match the entry-table row's plan and the parent plan must exist in `plan/index.md`
 - [7] notes integrity: `notes/*.md` files ↔ `notes.md` entry rows (bidirectional), each note's `> 来源:` line must carry a primary `plan:NNNN` / `iteration_NNNN` ref whose target exists
-- [8] note back-links: iteration-sourced notes must contain `iteration_NNNN/readme.md` in 详情 (v0.2.12 discipline); notes created before 2026-08-04 are exempt (v0.2.12 promised existing notes are NOT retrofitted)
+- [8] note back-links: iteration-sourced notes must contain `iteration_NNNN/readme.md` in details (`详情`) (v0.2.12 discipline); notes created before 2026-08-04 are exempt (v0.2.12 promised existing notes are NOT retrofitted)
 
 **Why**: these cross-reference contracts were previously enforced by discipline text only — no deterministic gate. Sinking them into the script layer makes them part of the wrap-up/update green gate and regression-testable (tests t06).
 
 **Migration**:
 1. **Script (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/doctor.sh` is replaced from assets. New sections run automatically on the next doctor invocation; a consistent workspace stays green.
-2. **No data migration**: no workspace file changes; new failure modes only fire on genuinely inconsistent states (e.g. readme/table plan mismatch, notes without 来源, iteration-sourced notes without back-link).
+2. **No data migration**: no workspace file changes; new failure modes only fire on genuinely inconsistent states (e.g. readme/table plan mismatch, notes without `来源` (source), iteration-sourced notes without back-link).
 
 ### [Addition] doctor.sh --fix (safe deterministic auto-repairs)
 **What**: `doctor.sh [--fix]` — default remains read-only; with `--fix` the script additionally auto-repairs safe deterministic items:
 - broken latest symlink (already auto-repaired regardless — existing contract)
-- orphan table rows in `plan.md` (Todo) and `iterations.md` (进行中) whose files no longer exist — removed via the standard row helpers under the same lock as write scripts
-- missing `notes.md` rows for existing note files — backfilled from the note file (title / 来源 / date / link)
+- orphan table rows in `plan.md` (Todo) and `iterations.md` (in progress, `进行中`) whose files no longer exist — removed via the standard row helpers under the same lock as write scripts
+- missing `notes.md` rows for existing note files — backfilled from the note file (title / `来源` (source) / date / link)
 Semantic issues stay report-only; the agentspace-doctor skill (§5) governs tier-2 confirmed repairs.
 
 **Why**: HANDOFF-planned "doctor --fix (safe items auto-repair)" — deterministic safe fixes belong in the script layer (testable, gate-consistent); judgment repairs stay agent-side with user confirmation.

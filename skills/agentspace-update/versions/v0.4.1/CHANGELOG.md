@@ -2,41 +2,41 @@
 
 Upgrade from v0.4.0. Date: 2026-08-05
 
-> **版本说明**: 从 v0.4.0 升级时按本档案一次性应用以下全部变更; 若工作区版本标记落在 v0.4.1-v0.4.4 任一编号, 内容与本版相同, 直接按本档案升级(update agent: 跳过缺失的中间档案)。
+> **Version note**: when upgrading from v0.4.0, apply all of the following changes from this archive in one pass; if the workspace version marker is any of v0.4.1-v0.4.4, the content is the same as this version, so upgrade directly from this archive (update agent: skip the missing intermediate archives).
 
 ## Summary
 
-- **handoff 纳入 doctor 范围**: 新增 [10] handoff 残留一致性(死行 --fix 按 name+location 双匹配 / 孤儿文件+重复行只报告)+ [11] 过时审核(7 天以上, 只报告含 下一步 预览, 绝不删不 consume); --keep 显式标记(快照文件内, [11]/status 跳过保留项); --list 形状解析修复(转义 \| 不再拆裂, 缺失索引显式报错)。
-- **会话入口可见性**: status.sh `## Handoffs (待消费)` 节(含 --keep 保留/文件缺失/过时标记); update 流程两段式 verify 闸门; doctor --major 内容级 handoff 审查。
-- **自动化**: close-iteration 自动宿主 diff; doctor [12] register 一致性(只报告); STALE_DAYS 单源常量。
-- **bash 生态硬化**: 环境闸门(bash ≥3.1 + 核心工具链)+ LC_ALL=C 确定性 + new-plan python3 显式检查 + CJK 读路径测试。
-- **升级链**: 资产 data bullet 与 .gitignore 行为一致(6c439e3 补记); 历史档案锚点修订(v0.2.1/v0.2.7/v0.4.0); t13 全链重放回归测试。
+- **handoff brought into doctor's scope**: new [10] handoff residue consistency (dead rows removed by `--fix` with a double match on name+location / orphan files and duplicate rows report-only) + [11] staleness review (older than 7 days, report-only, including a `下一步` (next steps) preview; never deletes and never consumes); explicit `--keep` marker (inside the snapshot file; [11]/status skip kept items); `--list` shape-parsing fix (escaped `\|` no longer splits fields; a missing index now errors explicitly).
+- **Session-entry visibility**: status.sh `## Handoffs (待消费)` (pending consumption) section (including `--keep` kept / missing-file / stale markers); two-phase verify gate in the update flow; doctor --major content-level handoff review.
+- **Automation**: close-iteration auto-collects the host diff; doctor [12] register consistency (report-only); `STALE_DAYS` single-source constant.
+- **bash ecosystem hardening**: environment gate (bash ≥3.1 + core toolchain) + `LC_ALL=C` determinism + explicit python3 check in new-plan + CJK read-path tests.
+- **Upgrade chain**: the asset data bullet now matches .gitignore behavior (backfilled for 6c439e3); historical archive anchors revised (v0.2.1/v0.2.7/v0.4.0); t13 full-chain replay regression test.
 
 ## Changes
 
 
 ### [Addition] doctor checks [10] handoff consistency + [11] handoff staleness
 **What**: `AGENTSPACE/scripts/doctor.sh` gains two checks between [9] and the summary:
-- **[10] handoff consistency** (仅当 `AGENTSPACE/handoff/` 目录存在时运行; 无 index.md 或无 handoff 文件则静默通过):
-  - 有行无文件: 索引行 location 指向的 `handoff_*.md` 不存在(崩溃中断的 consume 残留)→ warn; `--fix` 删除该行(按首列 name 字符串相等、`## Handoffs` 节内删除, 同 consume 的删除模式; 带 before/after 行数守卫, 修复失败不报绿)
-  - 有文件无行: `handoff/handoff_*.md` 在磁盘上但索引无对应行(崩溃中断的 produce 残留, 文件被 gitignore 对 git 不可见)→ warn + 报告完整路径, **无 --fix**(文件可能含未读上下文, 用户读完手动删除)
-  - 重复行: 同名或同 location 行 >1(手工编辑产物)→ warn, **无 --fix**
-  - 行解析按形状定位字段(首列 name / 匹配 `handoff_*.md` 的列 / 末尾日期列), 不用裸 `|` 切分 — 容忍 description 中的 `\|` 转义(v0.4.0 as_insert_row ENVIRON 教训延续)
-- **[11] handoff staleness** (阈值 7 天, doctor.sh 内字面量):
-  - `find AGENTSPACE/handoff -maxdepth 1 -type f -name 'handoff_*.md' -mtime +7` 检测(BSD/GNU find 兼容, 无日期算术)
-  - 对每个过时文件: warn 报告 name + description + 生产日期(索引行)+ 文件路径 + 该 handoff 要干什么(提取文件 `## 下一步` 节首行)+ 处理提示
-  - [10] 已报的孤儿文件跳过, 避免双报
-  - **无 --fix 分支** — 模块契约: consume 必须人工读完快照后执行, doctor 只报告
+- **[10] handoff consistency** (runs only when the `AGENTSPACE/handoff/` directory exists; passes silently when there is no index.md or no handoff file):
+  - Row without file: the `handoff_*.md` pointed to by the index row's location does not exist (residue of a crash-interrupted consume) → warn; `--fix` removes that row (first-column name string equality, removal inside the `## Handoffs` section, the same deletion pattern as consume; with a before/after line-count guard, a failed repair is not reported green)
+  - File without row: a `handoff/handoff_*.md` exists on disk but the index has no matching row (residue of a crash-interrupted produce; the file is gitignored and invisible to git) → warn + report the full path, **no `--fix`** (the file may contain unread context; the user deletes it manually after reading)
+  - Duplicate rows: more than one row with the same name or the same location (product of manual editing) → warn, **no `--fix`**
+  - Row parsing locates fields by shape (first-column name / the column matching `handoff_*.md` / the trailing date column) rather than splitting on a bare `|` — tolerant of `\|` escapes in descriptions (continuing the v0.4.0 as_insert_row ENVIRON lesson)
+- **[11] handoff staleness** (threshold 7 days, a literal inside doctor.sh):
+  - `find AGENTSPACE/handoff -maxdepth 1 -type f -name 'handoff_*.md' -mtime +7` detection (BSD/GNU find compatible, no date arithmetic)
+  - For each stale file: warn reports name + description + production date (index row) + file path + what the handoff is meant to do (the first line of the file's `## 下一步` (next steps) section) + handling hint
+  - Orphan files already reported by [10] are skipped to avoid double reporting
+  - **No `--fix` branch** — module contract: consume must be run by a human after reading the snapshot fully; doctor only reports
 
-**Why**: handoff 文件 gitignored、对 git 不可见, 残留会静默堆积; consume/produce 中途崩溃可产生死行或孤儿文件; v0.4.0 前 doctor 完全未覆盖该模块(t10 注释明言 out of scope)。用户边界(2026-08-05 确认): 过时 handoff 只做分析反馈, 不得私自删除或 consume。
+**Why**: handoff files are gitignored and invisible to git, so residue silently accumulates; a crash mid-consume/produce can produce dead rows or orphan files; before v0.4.0 doctor did not cover this module at all (the t10 comment explicitly said out of scope). User boundary (confirmed 2026-08-05): stale handoffs get analytical feedback only — they must not be deleted or consumed without permission.
 
 **Migration**:
 1. **Script (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/doctor.sh` is replaced from assets.
 2. **No data migration**: checks are read-only except `--fix` removing dangling handoff index rows (file already gone). Existing workspaces with consistent handoff pairs pass silently.
 
 ### [Addition] status.sh: handoff summary section
-**What**: `AGENTSPACE/scripts/status.sh` gains a `## Handoffs (待消费)` section (after 推进总览): one line per indexed handoff — `name | description | produced-date`, with a `⚠ 过时(>7 天未消费)` marker for files older than 7 days (`find -mtime +7`, same threshold as doctor [11]).
-**Why**: handoffs are the session-resume entry (AGENTS.md 读取规则) but were invisible outside `handoff/`; status.sh is the session-start summary, so the pending-consumption list belongs there.
+**What**: `AGENTSPACE/scripts/status.sh` gains a `## Handoffs (待消费)` (pending consumption) section (after the progress overview, `推进总览`): one line per indexed handoff — `name | description | produced-date`, with a `⚠ 过时(>7 天未消费)` (stale, >7 days unconsumed) marker for files older than 7 days (`find -mtime +7`, same threshold as doctor [11]).
+**Why**: handoffs are the session-resume entry (AGENTS.md reading rules, `读取规则`) but were invisible outside `handoff/`; status.sh is the session-start summary, so the pending-consumption list belongs there.
 **Migration**:
 1. **Script (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/status.sh` is replaced from assets.
 2. **No data migration**: read-only view; row parsing is shape-based (first name cell / last date cell, tolerates escaped `\|` in descriptions), consistent with doctor [10].
@@ -48,13 +48,13 @@ Upgrade from v0.4.0. Date: 2026-08-05
 1. **Plugin-side (no workspace action)**: ships with the plugin.
 
 ### [Addition] doctor --major: content-level handoff staleness review
-**What**: `skills/agentspace-doctor/SKILL.md` Phase B review scope now includes `handoff/index.md` + `handoff/handoff_*.md`; a handoff whose 引用/下一步 no longer match current state (referenced plan completed, 下一步 already done, resume block superseded by `iterations/latest`) is a 黄 finding with a concrete suggestion (consume / delete / re-produce) — never auto-deleted or auto-consumed. Phase C Block 1 (host outcome verification) also covers handoff 下一步 claims.
+**What**: `skills/agentspace-doctor/SKILL.md` Phase B review scope now includes `handoff/index.md` + `handoff/handoff_*.md`; a handoff whose references (`引用`) / next steps (`下一步`) no longer match the current state (referenced plan completed, `下一步` already done, resume block superseded by `iterations/latest`) is a yellow (`黄`) finding with a concrete suggestion (consume / delete / re-produce) — never auto-deleted or auto-consumed. Phase C Block 1 (host outcome verification) also covers handoff `下一步` claims.
 **Why**: script check [11] only detects age; content-level staleness is agent judgment, which belongs to the --major content review tier (scripts enforce contracts, agents judge content).
 **Migration**:
 1. **Plugin-side (no workspace action)**: ships with the plugin.
 
 ### [Fix] handoff.sh: name `name` reserved; staleness check/message exactness
-**What**: `AGENTSPACE/scripts/handoff.sh` refuses `name` as a handoff name — a handoff named `name` collides with the index table-header filter (`| name |`) used by `--list`, doctor [10]/[11] and the status summary, making the row invisible to all read paths. `AGENTSPACE/scripts/doctor.sh` [11] and `AGENTSPACE/scripts/status.sh` now use `find -mtime +6` so the check and the ">7 天" messages agree exactly (`find -mtime +N` = strictly more than N whole days; `+6` ⇒ 7 天以上, previously `+7` flagged only ≥8 days).
+**What**: `AGENTSPACE/scripts/handoff.sh` refuses `name` as a handoff name — a handoff named `name` collides with the index table-header filter (`| name |`) used by `--list`, doctor [10]/[11] and the status summary, making the row invisible to all read paths. `AGENTSPACE/scripts/doctor.sh` [11] and `AGENTSPACE/scripts/status.sh` now use `find -mtime +6` so the check and the ">7 days (`>7 天`)" messages agree exactly (`find -mtime +N` = strictly more than N whole days; `+6` ⇒ 7 days or more (`7 天以上`), previously `+7` flagged only ≥8 days).
 **Migration**:
 1. **Scripts (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/handoff.sh`, `AGENTSPACE/scripts/doctor.sh`, `AGENTSPACE/scripts/status.sh` are replaced from assets.
 2. **No data migration**.
@@ -87,11 +87,11 @@ Upgrade from v0.4.0. Date: 2026-08-05
 2. **No data migration**: handoffs kept before this version lack the marker and are treated as normal (stale-checkable) — re-`--keep` if you want the marker.
 
 ### [Addition] STALE_DAYS single-source constant
-**What**: the staleness threshold (7 days) moves from duplicated literals in `AGENTSPACE/scripts/doctor.sh` and `AGENTSPACE/scripts/status.sh` into `AGENTSPACE/scripts/lib.sh` as `readonly STALE_DAYS="7"`; both scripts compute `find -mtime +$((STALE_DAYS - 1))` (strictly more than 6 whole days = 7 天以上, matching the messages). Registered in `architecture.json` constants.
+**What**: the staleness threshold (7 days) moves from duplicated literals in `AGENTSPACE/scripts/doctor.sh` and `AGENTSPACE/scripts/status.sh` into `AGENTSPACE/scripts/lib.sh` as `readonly STALE_DAYS="7"`; both scripts compute `find -mtime +$((STALE_DAYS - 1))` (strictly more than 6 whole days = 7 days or more (`7 天以上`), matching the messages). Registered in `architecture.json` constants.
 **Why**: two literals with a cross-reference comment (v0.4.1) were a drift risk; the constants ↔ architecture.json sync rule makes the single source mechanical.
 **Migration**:
 1. **Scripts (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/lib.sh`, `AGENTSPACE/scripts/doctor.sh`, `AGENTSPACE/scripts/status.sh` are replaced from assets.
-2. **No data migration**: behavior unchanged (7 天以上).
+2. **No data migration**: behavior unchanged (7 days or more, `7 天以上`).
 
 ### [Fix] doctor [11]: `下一步` preview skips multi-line comment blocks
 **What**: the preview extraction previously stripped only single-line `<!-- ... -->` comments (sed line filter); a multi-line comment under `## 下一步` could surface comment guts. The extraction is now an awk state machine (same as status.sh): skip comment blocks until their closing `-->`, skip blank lines, print the first real content line.
@@ -131,11 +131,11 @@ Upgrade from v0.4.0. Date: 2026-08-05
 **Why**: the environment/locale hardening is only meaningful if the CJK paths are regression-tested.
 **Migration**:
 1. **Dev-only (no workspace action)**: ships with the repo.
-### [Fix] AGENTS.md: data bullet 措辞与 .gitignore 行为一致
-**What**: `AGENTSPACE/AGENTS.md` 模块节的 data when/how bullet 从 `大文件/权重默认 gitignore, 小型共享文件可取消注释` 改为 `data/ 全部 gitignore(与 .gitignore 行为一致, 无 opt-out)`。`.gitignore` 自 commit 6c439e3(2026-07-31)起已全量 ignore `data/`(含 `iterations/*/data/`), 无 opt-out; 结构树行早已写 `全部 gitignore`, 唯独模块节 bullet 保留旧 opt-out 措辞 — 自相矛盾且误导用户。
-**Why**: 升级链兼容性审计(GAP #3 附带项)发现: 该 bullet 与真实行为矛盾; 6c439e3 是一次无版本档案的结构变更, 本版补记。
+### [Fix] AGENTS.md: data bullet wording aligned with .gitignore behavior
+**What**: in `AGENTSPACE/AGENTS.md`, the data when/how bullet in the module section (`模块`) changed from `大文件/权重默认 gitignore, 小型共享文件可取消注释` to `data/ 全部 gitignore(与 .gitignore 行为一致, 无 opt-out)`. `.gitignore` has fully ignored `data/` (including `iterations/*/data/`) since commit 6c439e3 (2026-07-31), with no opt-out; the structure-tree line already said `全部 gitignore`, but the module-section bullet alone kept the old opt-out wording — self-contradictory and misleading to users.
+**Why**: the upgrade-chain compatibility audit (GAP #3 side item) found that this bullet contradicted actual behavior; 6c439e3 was a structural change without a version archive, backfilled in this version.
 **Migration**:
-1. **AGENTS.md (step 8b — agent action, exact replace)**: in `AGENTSPACE/AGENTS.md`, 模块 section (`### data —— 公用数据`), replace the "when/how" bullet:
+1. **AGENTS.md (step 8b — agent action, exact replace)**: in `AGENTSPACE/AGENTS.md`, the module section (`模块`; heading `### data —— 公用数据`), replace the "when/how" bullet:
    ```
    - **when/how**: 多个实验需要同一份数据时放入 data/ 并在 data.md 登记; 大文件/权重默认 gitignore, 小型共享文件可取消注释
    ```
@@ -143,13 +143,13 @@ Upgrade from v0.4.0. Date: 2026-08-05
    ```
    - **when/how**: 多个实验需要同一份数据时放入 data/ 并在 data.md 登记; data/ 全部 gitignore(与 .gitignore 行为一致, 无 opt-out)
    ```
-   Idempotency: if the bullet already contains 全部 gitignore, leave it as-is. If the anchor line is absent (user customized it), keep the user's version and ensure the 全部 gitignore 子句 is present.
+   Idempotency: if the bullet already contains `全部 gitignore`, leave it as-is. If the anchor line is absent (user customized it), keep the user's version and ensure the `全部 gitignore` clause is present.
 2. **No data migration**: behavior unchanged — this is a doc-context fix.
 
-### [Fix] 历史 CHANGELOG 档案修订: 升级链文本点补全(GAP #1-3)
+### [Fix] Historical CHANGELOG archive revisions: upgrade-chain text anchors completed (GAP #1-3)
 **What**: three historical changelogs gained the exact migration text they were missing (found by the upgrade-chain compatibility audit — a strict replay of v0.1.0 → v0.4.1 failed at these anchors):
 - `versions/v0.2.1/CHANGELOG.md`: the data module insert text now matches the asset wording (`大文件/权重默认 gitignore, 小型共享文件可取消注释`) instead of `data/ 全部 gitignore`.
-- `versions/v0.2.7/CHANGELOG.md`: added the notes when/how bullet exact-replace instruction (old → new, 模块 section) — the v0.2.12 back-link replace anchors on the new text, so skipping v0.2.7's AGENTS.md change breaks v0.2.12.
+- `versions/v0.2.7/CHANGELOG.md`: added the notes when/how bullet exact-replace instruction (old → new, module section `模块`) — the v0.2.12 back-link replace anchors on the new text, so skipping v0.2.7's AGENTS.md change breaks v0.2.12.
 - `versions/v0.4.0/CHANGELOG.md`: added the structure-tree `├── templates/` line update (append `/ handoff`) alongside the existing `handoff/` insert line.
 **Why**: the changelogs are read at upgrade time; precise anchors make a strict upgrade deterministic instead of agent guesswork (the audit's sandbox replay FAILED at the v0.2.12 anchor and only passed via asset-diff backfill).
 **Migration**:
@@ -157,11 +157,11 @@ Upgrade from v0.4.0. Date: 2026-08-05
 2. **No data migration**.
 
 ### [Addition] tests: t13-upgrade-chain.sh — full-chain replay regression
-**What**: `tests/t13-upgrade-chain.sh` synthesizes a v0.1.0-era legacy workspace from the git history (`git archive` of the v0.1.0 commit's init assets), replays every version's 8a/8b/8c migration steps exactly as the changelogs specify (8b text ops use the archives' exact anchors — a missing anchor fails the test), and asserts: version markers converge to the current version, `doctor.sh` is green, and the three text points (structure-tree templates line contains `/ handoff`; notes when/how bullet contains the back-link clause and 标签子句; data bullet matches the canonical asset wording).
+**What**: `tests/t13-upgrade-chain.sh` synthesizes a v0.1.0-era legacy workspace from the git history (`git archive` of the v0.1.0 commit's init assets), replays every version's 8a/8b/8c migration steps exactly as the changelogs specify (8b text ops use the archives' exact anchors — a missing anchor fails the test), and asserts: version markers converge to the current version, `doctor.sh` is green, and the three text points (structure-tree templates line contains `/ handoff`; notes when/how bullet contains the back-link clause and the `标签` clause; data bullet matches the canonical asset wording).
 **Why**: t01-t12 + verify-release only validate archive *structure*, not the migration chain — the three GAPs were invisible to them. t13 turns the audit into a permanent guard: any future changelog edit or new version that breaks the chain fails here.
 **Migration**:
 1. **Dev-only (no workspace action)**: ships with the repo.
 2. **Maintenance note**: when a new version adds workspace content changes (AGENTS.md text ops), extend the version-op table in the test.
 
 ### No structural changes
-- plan/iterations/notes/utils/tests/data/examples/register/handoff schemas unchanged; new constant `STALE_DAYS` registered in architecture.json (lib.sh ↔ constants sync); AGENTS.md bullet wording is content, not schema. 无额外结构变化。
+- plan/iterations/notes/utils/tests/data/examples/register/handoff schemas unchanged; new constant `STALE_DAYS` registered in architecture.json (lib.sh ↔ constants sync); AGENTS.md bullet wording is content, not schema. No additional structural changes.

@@ -4,20 +4,20 @@ Upgrade from v1.6.0. Date: 2026-09-24
 
 ## Summary
 
-- exp 登记粒度上移为目标级: 一个 exp = 一个大目标下的一组实验轮次, 新的大目标才登记(仍须用户确认), 同一目标的后续小轮次归并进行中 exp, 不再一轮一个 exp
-- 新增 `scripts/reopen-exp.sh`: 已关闭 exp 的后续小更新经重开(done→doing)后归并, 此前结论留痕于手册"日志"节
-- exp 手册模板新增"轮次"节(每轮: 变更/配置/结果/数据, append-only); 目标级五轴对齐只在登记时做一次, 后续轮次做增量核对
-- agentspace-exp skill 双语、命令包装、日 skill 快览、资产 AGENTS.md exp 节/纪律行/里程碑行、根 AGENTS.md 硬规则行同步目标粒度语义
+- Exp registration granularity moves up to goal level: one exp = one set of experiment rounds under one big goal; only a new big goal is registered (still requires user confirmation); follow-up small rounds under the same goal are merged into the in-progress exp, no longer one exp per round
+- New `scripts/reopen-exp.sh`: follow-up small updates to a closed exp are merged after reopening (done→doing), and the previous conclusion is recorded in the manual's `日志` (Log) section
+- The exp manual template gains a `轮次` (Rounds) section (each round: changes/configuration/results/data, append-only); the goal-level five-axis alignment is done once at registration, and later rounds do incremental checks
+- The bilingual agentspace-exp skill, the command wrapper, the daily skill quick view, the exp section/discipline line/milestone line of the asset AGENTS.md, and the hard-rules line of the root AGENTS.md are synchronized to the goal-granularity semantics
 
 ## Changes
 
-### [Addition] exp 目标粒度: 登记门 + 后续轮次归并语义
-- **What**: exp 从"一轮实验一个 exp"改为"一个 exp = 一个大目标下的一组实验轮次"。登记门不变且粒度上移: 新的大目标才登记(用户显式要求 /agentspace-exp、或 agent 同会话最多提议一次并经确认); 同一目标下的新参数轮/补测/增量结果追加进**进行中(todo/doing)**的 exp — 手册"轮次"节按轮追加、配置入 examples/exp_spec/(建议按轮命名, 如 run1-baseline.yaml)、数据入 exp_data/(建议按轮建子目录), 不新开 exp、无需再次确认(agent 报备即可); 归属不清(算后续轮次还是新目标)问用户; 已关闭 exp 的后续小更新先 `scripts/reopen-exp.sh <id> ["原因"]` 重开再归并。complete-exp 收紧为**目标有结论时才关闭**(每轮结论留在"轮次"节, "结果"节写目标级最终结论)。exp/index.md 表结构与 exp.md 视图无任何变化。
-- **Why**: 原粒度下每有一点新内容就新开 exp, 既稀释记录又让登记确认门形同虚设; 目标级登记一次确认、轮次级报备归并, 才与"登记门管登记、不管推进"的语义一致。
+### [Addition] exp goal granularity: registration gate + follow-up-round merge semantics
+- **What**: exp changes from "one exp per experiment round" to "one exp = one set of experiment rounds under one big goal". The registration gate is unchanged and the granularity moves up: only a new big goal is registered (the user explicitly requests /agentspace-exp, or the agent proposes at most once in the same session and it is confirmed); new parameter rounds/follow-up tests/incremental results under the same goal are appended to the **in-progress (todo/doing)** exp — the manual's `轮次` (Rounds) section appends per round, configurations go into examples/exp_spec/ (it is recommended to name by round, e.g. run1-baseline.yaml), and data goes into exp_data/ (it is recommended to create a subdirectory per round); do not open a new exp and do not ask for confirmation again (the agent just reports it); when ownership is unclear (is this a follow-up round or a new goal), ask the user; a follow-up small update to a closed exp first reopens it with `scripts/reopen-exp.sh <id> ["原因"]` and then merges. complete-exp is tightened to **close only when the goal has a conclusion** (each round's conclusion stays in the `轮次` (Rounds) section, and the `结果` (Results) section holds the goal-level final conclusion). The exp/index.md table structure and the exp.md view are completely unchanged.
+- **Why**: Under the old granularity every bit of new content opened a new exp, which both diluted the record and made the registration confirmation gate meaningless; registering once at goal level and reporting/merging at round level is consistent with "the registration gate governs registration, not progress".
 - **Migration**:
-  1. (handled by step 8a) `scripts/new-exp.sh` / `start-exp.sh` / `complete-exp.sh` 的提示行与头注、lib.sh 的 as_remove_row_section 修复、新脚本 `scripts/reopen-exp.sh`(新文件随 scripts/ 整体复制)、`templates/exp-manual.md`(新增 轮次 节) — 均随步骤 8a 从资产整体替换/部署, agent 无需手动操作。
-  2. **AGENTS.md (step 8b — agent action, exact insertion)**(逐字执行, 共 3 处编辑; 文本与规范资产 `skills/agentspace-init/assets/agentspace/AGENTS.md` 一致, 以资产为校对源):
-     - 编辑 1(模块节 exp 小节整节替换)— 定位: 以 `- **what**: 独立登记的实验(度量/验证/调研)。分工:` 开头、以 `互补; 报告与作图走 agentspace-better-exp-report skill` 结尾的现有 4 个 bullet(`what`/`when`/`how`/`commits 语义`)整体替换为:
+  1. (handled by step 8a) The hint lines and header comments of `scripts/new-exp.sh` / `start-exp.sh` / `complete-exp.sh`, the as_remove_row_section fix in lib.sh, the new script `scripts/reopen-exp.sh` (the new file is copied with scripts/ as a whole), and `templates/exp-manual.md` (new `轮次` (Rounds) section) — all are replaced/deployed wholesale from the assets by step 8a, and the agent need not act manually.
+  2. **AGENTS.md (step 8b — agent action, exact insertion)** (execute verbatim; 3 edits in total; the text matches the canonical asset `skills/agentspace-init/assets/agentspace/AGENTS.md`, which is the source for proofreading):
+     - Edit 1 (whole-section replacement of the exp subsection in the module section) — locate: the existing 4 bullets (`what`/`when`/`how`/`commits 语义`) that start with `- **what**: 独立登记的实验(度量/验证/调研)。分工:` and end with `互补; 报告与作图走 agentspace-better-exp-report skill`, and replace them as a whole with:
      ```markdown
      ### exp —— 实验记录 (exp.md + exp/)
      - **what**: 独立登记的实验**大目标**(度量/验证/调研)。**一个 exp = 一个大目标下的一组实验轮次**, 不是一轮一个 exp: 目标登记一次, 各轮在 exp 内推进。分工: plan 管"为什么/做什么", iteration 管"改代码", exp 管"测代码"; exp 可不关联 plan/iteration(纯度量/调研实验), 关联时经索引的 关联 plan / 关联 iteration 列记录(agentspace-exp 是本模块的触发器 — `/agentspace-exp` 命令 + 同名 skill, 持有登记门与生命周期; 设计对齐/报告由 better-exp 系列两个正式 skill 承担)
@@ -26,28 +26,28 @@ Upgrade from v1.6.0. Date: 2026-09-24
      - **轮次记录**: 手册"轮次"节 append-only, 每轮一个三级标题(本轮问题/相对上一轮的变更(单变量)/配置/结果/数据); 目标级五轴设计对齐只在登记时做一次, 后续轮次做增量核对(改了什么、是否仍单变量); 重开经 reopen-exp.sh(done→doing, 此前结论留痕于手册"日志"节)
      - **commits 语义**: exp 记录测试用关键仓库的 commit **点**(repo@sha, 关闭时落定; 重开后再关闭时重新快照), 与 iteration 的 commit 窗口(起始/结束)互补; 报告与作图走 agentspace-better-exp-report skill
      ```
-     - 编辑 2(纪律节 创建前确认行)— 旧文本 `exp 只在用户显式要求走 /agentspace-exp、或 agent 提议并经用户确认后创建; 开发收尾的正确性验证等常规实验默认不建 exp` 替换为 `exp 只在用户显式要求走 /agentspace-exp、或 agent 提议并经用户确认后创建(**新的大目标才登记**; 同一目标的后续轮次归并进行中 exp、已关闭的先重开, 不为此新开 — 见 exp 模块节); 开发收尾的正确性验证等常规实验默认不建 exp`。
-     - 编辑 3(纪律节 里程碑行)— 旧片段 `exp 创建/完成 · 模块注册` 替换为 `exp 创建/完成/重开 · 模块注册`。
-  3. **根 AGENTS.md (step 8b — agent action, exact insertion)**(逐字执行, 共 1 处编辑; 项目根 AGENTS.md 的 硬规则 节, 用户内容保留): 旧片段 `或经确认提议后登记, 设计对齐走 agentspace-better-exp` 替换为 `或经确认提议后登记 — 一个 exp = 一个大目标, 同一目标的后续轮次归并进行中 exp、已关闭的先经 reopen-exp.sh 重开, 不为此新开 exp; 设计对齐走 agentspace-better-exp`。
-  4. 既有**进行中**(exp/todo|doing)的 exp 手册不强制改写: 下一次向该 exp 追加轮次时, 在"方案与配置"节之后插入 `## 轮次` 标题(记法参考 `templates/exp-manual.md` 注释), 历史轮次按"日志"节回溯补记, 缺失不阻塞。
-  5. 插件侧(skill 双语 / 命令包装 / 日 skill 快览 / README)随插件发布, 工作区无需操作。
+     - Edit 2 (discipline section, confirm-before-creation line) — replace the old text `exp 只在用户显式要求走 /agentspace-exp、或 agent 提议并经用户确认后创建; 开发收尾的正确性验证等常规实验默认不建 exp` with `exp 只在用户显式要求走 /agentspace-exp、或 agent 提议并经用户确认后创建(**新的大目标才登记**; 同一目标的后续轮次归并进行中 exp、已关闭的先重开, 不为此新开 — 见 exp 模块节); 开发收尾的正确性验证等常规实验默认不建 exp`.
+     - Edit 3 (discipline section, milestone line) — replace the old fragment `exp 创建/完成 · 模块注册` with `exp 创建/完成/重开 · 模块注册`.
+  3. **Root AGENTS.md (step 8b — agent action, exact insertion)** (execute verbatim; 1 edit in total; the `硬规则` (hard rules) section of the project-root AGENTS.md; user content is preserved): replace the old fragment `或经确认提议后登记, 设计对齐走 agentspace-better-exp` with `或经确认提议后登记 — 一个 exp = 一个大目标, 同一目标的后续轮次归并进行中 exp、已关闭的先经 reopen-exp.sh 重开, 不为此新开 exp; 设计对齐走 agentspace-better-exp`.
+  4. Existing **in-progress** (exp/todo|doing) exp manuals are not forcibly rewritten: the next time a round is appended to that exp, insert a `## 轮次` heading after the `方案与配置` (Approach and Configuration) section (see the comments in `templates/exp-manual.md` for the notation), and backfill historical rounds under the `日志` (Log) section; a missing backfill does not block.
+  5. Plugin-side items (bilingual skill / command wrapper / daily skill quick view / README) ship with the plugin; no action is needed in the workspace.
 
-### [Addition] reopen-exp.sh 重开已关闭 exp
-- **What**: 新增 `scripts/reopen-exp.sh <id> ["原因"]`(模块守卫 as_require_module exp.md exp、参数校验后持锁): 手册 done→doing、exp.md 最近完成行→Doing 行(开始日期=今天; 已跌出最近 10 条视图的关闭行只新增 Doing 行)、exp/index.md 状态→doing 且清空 完成日期/结果 两格(commits/配置 快照保留, 下次关闭时重新落定)、链接改写为 doing 路径; 改写索引**前**在手册"日志"节追加一行留痕此前结论(状态/完成日期/结果); 状态行改写为 `> 状态: doing`。拒绝面: 仍处于 todo/doing 的 exp(提示直接追加轮次)、未知 id、状态行与目录不符(状态异常, 指向 doctor)。重开是里程碑提交(提示经 as_commit_hint)。
-- **Why**: 目标已关闭后又有小更新时, 新开 exp 会重新走登记门且拆散同一目标的记录; 重开保持"一个目标一个 exp"。
-- **Migration**: (8a 自动) 新脚本随步骤 8a 从资产复制部署(scripts/ 整体替换), agent 无需手动创建。表结构与视图无变化, 已关闭 exp 不受影响。
+### [Addition] reopen-exp.sh reopens a closed exp
+- **What**: New `scripts/reopen-exp.sh <id> ["原因"]` (module guard as_require_module exp.md exp, holding the lock after argument validation): the manual goes done→doing, the most recent completed row in exp.md becomes a Doing row (start date = today; a closed row that has fallen out of the last-10 view only gets a new Doing row), exp/index.md status→doing and the `完成日期` (completion date)/`结果` (result) cells are cleared (the commits/configuration snapshots are kept and settled again at the next close), and the link is rewritten to the doing path; **before** rewriting the index, append a line to the manual's `日志` (Log) section recording the previous conclusion (status/completion date/result); the status line is rewritten to `> 状态: doing`. Rejection surface: an exp still in todo/doing (hint to append a round directly), an unknown id, and a status line that does not match the directory (status anomaly; point to doctor). Reopening is a milestone commit (the hint goes through as_commit_hint).
+- **Why**: When a goal has already been closed and then gets a small update, opening a new exp would go through the registration gate again and split the records of the same goal; reopening keeps "one goal, one exp".
+- **Migration**: (automatic via 8a) The new script is copied/deployed from the assets by step 8a (scripts/ is replaced wholesale); the agent need not create it manually. Table structures and views are unchanged; closed exps are unaffected.
 
-### [Addition] exp 手册模板"轮次"节
-- **What**: `templates/exp-manual.md` 在"方案与配置"与"关联"之间新增 `## 轮次` 节(注释给出每轮三级标题的记法: 本轮问题/变更(单变量)/配置/结果/数据, 按轮命名与子目录建议); "实验问题与范围"/"方案与配置"注释补目标级定位; "data 产物清单"注释补多轮说明; "结果"节锚行(`<!-- 一句话结论; 关闭 exp 前必填 -->`)逐字保留, lib.sh 常量无变化。
-- **Why**: 轮次记录需要确定的落点与记法, 模板注释是工作区内的就近纪律。
-- **Migration**: (8a 自动) 模板随步骤 8a 整体替换。新登记的 exp 即带"轮次"节; 既有手册见上一变更块的迁移第 4 条(追加轮次时按需补节, 不强制)。
+### [Addition] exp manual template `轮次` (Rounds) section
+- **What**: `templates/exp-manual.md` adds a `## 轮次` section between `方案与配置` (Approach and Configuration) and `关联` (Links) (the comment gives the per-round level-3 heading notation: current-round question/changes (single variable)/configuration/results/data, plus per-round naming and subdirectory suggestions); the `实验问题与范围` (Experiment question and scope)/`方案与配置` (Approach and Configuration) comments gain the goal-level positioning; the `data 产物清单` (Data artifact list) comment gains the multi-round explanation; the anchor line of the `结果` (Results) section (`<!-- 一句话结论; 关闭 exp 前必填 -->`) is kept verbatim, and the lib.sh constants are unchanged.
+- **Why**: Round records need a definite landing place and notation, and template comments are the nearest-at-hand discipline inside the workspace.
+- **Migration**: (automatic via 8a) The template is replaced wholesale by step 8a. A newly registered exp carries the `轮次` (Rounds) section; for existing manuals see migration item 4 in the previous change block (add the section as needed when appending rounds; not mandatory).
 
-### [Fix] as_remove_row_section 对含正则元字符的节名静默不匹配
-- **What**: lib.sh 的 `as_remove_row_section` 此前把节名拼进动态正则(`("^" sec "[[:space:]]*$")`), 含正则元字符的节名(如 `最近完成 (10 条)` 的括号)被编译为分组符, 永不匹配 → 该节内的行删除静默 no-op。修复为字面匹配(节名经 ENVIRON 传入并转义 `[][\\.^$*+?(){}|]` 后匹配)。reopen-exp.sh 的 最近完成→Doing 行迁移依赖该 helper, 由此暴露; 其余现存调用方(Todo/Doing/进行中等无元字符节名)行为不变。
-- **Why**: helper 的文档语义是"按节界定删除", 正则化拼接使其在带括号节名上静默失效 — 数据留在原节正是它要防止的形状。
-- **Migration**: (8a 自动) scripts 随步骤 8a 整体替换, agent 无需手动操作。
+### [Fix] as_remove_row_section silently fails to match section names containing regex metacharacters
+- **What**: lib.sh's `as_remove_row_section` previously spliced the section name into a dynamic regex (`("^" sec "[[:space:]]*$")`); a section name containing regex metacharacters (such as the parentheses in `最近完成 (10 条)`) was compiled as a grouping operator and never matched → row deletion inside that section was a silent no-op. The fix is literal matching (the section name is passed via ENVIRON and escaped `[][\\.^$*+?(){}|]` before matching). reopen-exp.sh's `最近完成` (Recently done)→Doing row migration depends on this helper, which exposed the bug; the other existing callers (Todo/Doing/`进行中` (in progress), etc., with metacharacter-free section names) behave unchanged.
+- **Why**: The helper's documented semantics are "delete delimited by section"; regex splicing made it silently fail on bracketed section names — data staying in its original section is exactly the shape it is supposed to prevent.
+- **Migration**: (automatic via 8a) scripts are replaced wholesale by step 8a; the agent need not act manually.
 
-### [Addition] 发版工具与门禁同步
-- **What**: verify-release [8] 新增 agentspace-exp 目标粒度机制对(EN/zh 各一短语); tests 新增 t40(exp 目标分组与重开回归: 模板节/提示行/SKILL 与资产文本契约/reopen 全流程与拒绝面/追加轮次后再关闭); t39 模块拒绝面从七个脚本扩为八个(补 reopen-exp.sh); t13 升级链补 v1.6.1 ops(exp 节整节替换等按本文本执行)。均为仓库根开发工具/测试, 不进入部署工作区。
-- **Why**: 新语义与机制须有门禁锚点, 防止后续改动静默漂移。
-- **Migration**: 开发工具与测试, 工作区无需操作。
+### [Addition] Release tooling and gate synchronization
+- **What**: verify-release [8] gains the agentspace-exp goal-granularity mechanism pair (one English and one Chinese phrase); tests gain t40 (exp goal grouping and reopening regression: template section/hint lines/SKILL and asset text contracts/the full reopen flow and rejection surface/closing again after appending rounds); t39's module rejection surface expands from seven scripts to eight (adding reopen-exp.sh); the t13 upgrade chain gains v1.6.1 ops (such as the whole-section replacement of the exp section, executed as this text says). All are repository-root development tools/tests and do not enter deployed workspaces.
+- **Why**: The new semantics and mechanisms need gate anchors to prevent later changes from drifting silently.
+- **Migration**: Development tools and tests; no action is needed in the workspace.

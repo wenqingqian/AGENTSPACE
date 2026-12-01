@@ -22,7 +22,7 @@ Upgrade from v0.3.2. Date: 2026-08-05
 1. **Plugin-side (no workspace action)**: the script ships with the plugin.
 
 ### [Fix] doctor --fix: heading-drift tolerance + no silent green on failed repair
-**What**: `AGENTSPACE/scripts/doctor.sh` — orphan-row detection ([2] Todo, [3] 进行中) and `as_remove_row_section` (lib.sh) now match section headings with trailing-whitespace tolerance (`^## <sec>[[:space:]]*$`). Additionally, if a `--fix` removal does not change the file, doctor now reports a warning instead of printing "Workspace consistent ✓".
+**What**: `AGENTSPACE/scripts/doctor.sh` — orphan-row detection ([2] Todo, [3] in progress (`进行中`)) and `as_remove_row_section` (lib.sh) now match section headings with trailing-whitespace tolerance (`^## <sec>[[:space:]]*$`). Additionally, if a `--fix` removal does not change the file, doctor now reports a warning instead of printing "Workspace consistent ✓".
 **Why**: found by the 24h review (F4) — a drifted heading (e.g. `## Todo `) made the fix branch silently no-op while doctor still exited 0, blinding the health gate in fix mode.
 **Migration**:
 1. **Script (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/doctor.sh` and `AGENTSPACE/scripts/lib.sh` are replaced from assets.

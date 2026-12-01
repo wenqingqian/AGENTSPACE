@@ -4,52 +4,52 @@ Upgrade from v1.5.0. Date: 2026-09-11
 
 ## Summary
 
-- **结果门改内容判据**: close-iteration / complete-plan / complete-exp 的"结果已填"门不再按模板注释是否存在判断, 改为判节内**非注释内容** — 填写时保留指导注释是正常写法, 旧门会把这视为未填(实测同一陷阱六连咬); 纯注释空节仍拒绝, 错误信息指明节名与"注释不算内容"。
-- **里程碑 commit 边界由脚本钉定**: 七个流转脚本(new-plan / new-iteration / close-iteration / complete-plan / new-exp / start-exp / complete-exp)在内容工作完成后(提示行置于脚本输出末位 — 教训提炼等同 commit 同一里程碑)打印 `Next [MUST]: ledger-commit now` 与**它刚触碰的精确路径清单**(lib.sh 新增 `as_commit_hint`; 命令钉 `git -C <工作区绝对路径>` 并带建议 `-m` 消息, 任意 cwd 可粘贴, 并行泳道下正是逐路径 add 的输入) — 折叠 commit / reset --soft 重拆 / 创建侧漏提交三类事故的根因是"提交边界只活在 agent 记忆里"。
-- **commit 门补两缺口**: 暂存为空时由"空转 PASS"改为前置错误(exit 3, 位于 message 扫描之后 — 带违禁 message 的空暂存仍报 BLOCKED exit 1; 纯删除暂存计为有效暂存, 不误伤 `git rm` 型提交); 新增 `--commit` 模式, 过门后以 `--cleanup=verbatim` **提交刚校验的 message** 并回显落库 sha+标题, 结构性消除"过门文案 ≠ 提交文案"的走样(hook 仍照常运行; 列出的候选行不是阻断, --commit 会带着候选提交, 裁决属调用方)。
-- **handoff consume 先读后毁**: 消费时先把快照全文 dump 到 stdout 再删文件与索引行(快照不入 git, 先删后打印 = 内容不可恢复)。
-- **小项**: new-iteration 追加 相关迭代 后播报"已追加 + 请重读"(消 Edit 过期读冲突); `as_append_to_section` 在节尾内容与下一标题间保持一个空行; close-iteration 状态异常错误点名它读的是 readme 的 `> 状态:` 行; note 模板在 详情 节以独立注释声明 doctor [8] 回链要求(原要求只活在 doctor 报错里); 资产 .gitignore 新增 `iterations/latest`(脚本运行时状态, 契约禁止引用, 入 git 会常驻脏行)。
-- **行为适配两处(非破坏但需知晓)**: ① 旧用法"先过门后暂存"现在得到前置错误而非 PASS — 先 `git add` 再过门; ② agentspace-parallel skill 的泳道自检三连第③步(空暂存探针)已同步改为"先 add 占位文件再探"。
-- 无结构/schema 变化; 脚本/模板/.gitignore 全部由 step 8a 自动替换。
+- **Result gate now uses a content criterion**: the "result is filled" gate of close-iteration / complete-plan / complete-exp no longer decides by whether the template comment exists; it now checks for **non-comment content** inside the section — keeping the guidance comment while filling in content is a normal practice, and the old gate treated that as unfilled (the same trap bit six times in testing); a section that is empty apart from comments is still rejected, and the error message names the section and says "comments don't count as content".
+- **Milestone commit boundary pinned by scripts**: the seven transition scripts (new-plan / new-iteration / close-iteration / complete-plan / new-exp / start-exp / complete-exp), after the content work is done (the hint line is placed last in the script output — lesson extraction and the like belong to the same milestone as the commit), print `Next [MUST]: ledger-commit now` and **the exact list of paths it just touched** (lib.sh gains `as_commit_hint`; the command pins `git -C <工作区绝对路径>` and carries a suggested `-m` message, pasteable from any cwd — in parallel lanes this is exactly the input for per-path add) — the root cause of the three accident classes (folded commit / reset --soft re-splitting / a missed commit on the creation side) is that "the commit boundary lives only in the agent's memory".
+- **Commit gate closes two gaps**: when nothing is staged, the result changes from "no-op PASS" to a precondition error (exit 3, positioned after the message scan — an empty staging area with a forbidden message still reports BLOCKED exit 1; a pure-deletion staging counts as valid staging, so `git rm`-style commits are not caught by mistake); new `--commit` mode: after passing the gate, it **commits the message just verified** with `--cleanup=verbatim` and echoes the stored sha + subject, structurally eliminating the "gate text ≠ commit text" drift (hooks still run as usual; the listed candidate lines are not a block, --commit commits with the candidates, and the decision belongs to the caller).
+- **handoff consume reads before destroying**: when consuming, dump the full snapshot to stdout first, then delete the file and the index row (snapshots are not in git; deleting before printing = irrecoverable content loss).
+- **Small items**: after new-iteration appends `相关迭代` (Related iterations), it announces "appended + please re-read" (eliminating stale-read Edit conflicts); `as_append_to_section` keeps exactly one blank line between the section-end content and the next heading; close-iteration's status-anomaly error now names the `> 状态:` line it reads from the readme; the note template's `详情` (Details) section declares the doctor [8] backlink requirement in a standalone comment (the requirement previously lived only in doctor's error text); the asset .gitignore gains `iterations/latest` (script runtime state; the contract forbids referencing it, and committing it to git would leave a permanent dirty line).
+- **Two behavior adaptations (non-breaking but worth knowing)**: ① the old usage "pass the gate first, then stage" now gets a precondition error instead of PASS — run `git add` first, then pass the gate; ② step ③ of the agentspace-parallel skill's three-part lane self-check (the empty-staging probe) has been synchronized to "add a placeholder file first, then probe".
+- No structure/schema changes; scripts/templates/.gitignore are all replaced automatically by step 8a.
 
 ## Changes
 
-### [Fix] 结果门: 注释存在性判据 → 节内容判据
-- **What**: lib.sh 新增 `as_section_filled <file> <heading>`(剥离 HTML 注释 — 跨行注释区域与行内 `<!-- ... -->` span 均不算内容, 其余文字算 — 后判节内是否有非空白内容行; 标题容忍行尾空白/CR); close-iteration.sh / complete-plan.sh / complete-exp.sh 三处 `grep -Fq "$RESULT_PH_*"` 子串门整体替换为该判据, 错误信息改为 `Results section is empty: <路径> — write the conclusion under '## 结果' (template guidance comments don't count as content)`。`RESULT_PH_*` 常量保留(仍是 doctor [5] 的模板漂移锚), 仅注释更新为"门不再依赖"。
-- **Why**: 填了内容但保留指导注释即被拒、删注释才能过门是反向激励; 门要的是"有结论", 不是"没有注释"。
-- **Migration**: 脚本由 **step 8a** 自动替换, 工作区无需任何操作。
+### [Fix] Result gate: comment-existence criterion → section-content criterion
+- **What**: lib.sh gains `as_section_filled <file> <heading>` (strip HTML comments — both multi-line comment regions and inline `<!-- ... -->` spans do not count as content, while any other text does — then decide whether the section has a non-blank content line; headings tolerate trailing whitespace/CR); the three `grep -Fq "$RESULT_PH_*"` substring gates in close-iteration.sh / complete-plan.sh / complete-exp.sh are replaced wholesale by this criterion, and the error message becomes `Results section is empty: <路径> — write the conclusion under '## 结果' (template guidance comments don't count as content)`. The `RESULT_PH_*` constants are kept (they remain the template-drift anchor for doctor [5]), with only the comment updated to "the gate no longer depends on this".
+- **Why**: Rejecting a section that has content but keeps the guidance comment, and requiring the comment to be deleted to pass the gate, is a perverse incentive; the gate wants "a conclusion", not "no comments".
+- **Migration**: Scripts are replaced automatically by **step 8a**; no action is needed in the workspace.
 
-### [Fix] 里程碑 commit 边界: 转换脚本打印精确提交命令
-- **What**: lib.sh 新增 `as_commit_hint <path>...`; 七个流转脚本在转换完成后输出 `Next [MUST]: ledger-commit now` + 逐路径 `git -C AGENTSPACE add <该脚本刚写的路径> && git -C AGENTSPACE commit`。路径为脚本实际写入口径(plan/iterations/exp 三套入口 + 索引 + 条目文件; complete-plan 含 notes 路径 — 教训提炼与完成提交同行)。并行泳道下精确路径正是逐路径 add 的输入, 不诱导 `add -A`。
-- **Why**: 台账 24 plan 实测 4 个会话发生折叠 commit 并需 reset --soft 重拆; 无脚本锚定的边界必然靠记忆, 记忆在多 plan 会话中最先失效。
-- **Migration**: 脚本由 **step 8a** 自动替换, 工作区无需任何操作。
+### [Fix] Milestone commit boundary: transition scripts print the exact commit command
+- **What**: lib.sh gains `as_commit_hint <path>...`; the seven transition scripts, after the transition completes, output `Next [MUST]: ledger-commit now` + per-path `git -C AGENTSPACE add <该脚本刚写的路径> && git -C AGENTSPACE commit`. The paths are what the script actually wrote (the three entry sets plan/iterations/exp + indexes + entry files; complete-plan includes the notes path — lesson extraction goes in the same commit as the completion). In parallel lanes the exact paths are precisely the input for per-path add, and do not induce `add -A`.
+- **Why**: In a ledger with 24 plans, 4 sessions in testing produced folded commits that needed reset --soft re-splitting; a boundary without script anchoring inevitably relies on memory, and memory is the first thing to fail in multi-plan sessions.
+- **Migration**: Scripts are replaced automatically by **step 8a**; no action is needed in the workspace.
 
-### [Fix] commit 门: 空暂存前置错 + --commit 原样提交
-- **What**: commit-check.sh 在 message 扫描与暂存内容扫描之后、裁决之前加前置检查: 暂存为 0 且无阻断 → `error: nothing staged ... git add first` (exit 3); 暂存为 0 但 message 已违禁 → 仍走 BLOCKED (exit 1, 禁令优先发声); 纯删除(`git rm`)计为有效暂存。新增用法 `commit-check.sh <repo> --commit "<message>"`: 全部扫描通过后以 `git commit --cleanup=verbatim` 提交该 message 并回显 `committed: <sha> <subject>`, blocked 时不产生任何 commit; 头部 READ-ONLY 声明改为"默认只读, --commit 显式写"。
-- **Why**: 先过门后暂存得到的是无意义 PASS; 过门文案与提交文案的复制走样无任何机制可查(实测发生过一次, 靠自觉补救)。
-- **Migration**: 脚本由 **step 8a** 自动替换, 工作区无需任何操作。
+### [Fix] Commit gate: empty-staging precondition error + --commit verbatim commit
+- **What**: commit-check.sh adds a precondition check after the message scan and staged-content scan but before the verdict: nothing staged and no block → `error: nothing staged ... git add first` (exit 3); nothing staged but the message is already forbidden → still BLOCKED (exit 1, the ban speaks first); a pure deletion (`git rm`) counts as valid staging. New usage `commit-check.sh <repo> --commit "<message>"`: after all scans pass, commit that message with `git commit --cleanup=verbatim` and echo `committed: <sha> <subject>`; when blocked, no commit is produced; the header READ-ONLY declaration becomes "read-only by default, --commit writes explicitly".
+- **Why**: Passing the gate before staging yields a meaningless PASS; drift between the gate text and the commit text has no mechanism to catch it (it happened once in testing and was fixed by hand).
+- **Migration**: Scripts are replaced automatically by **step 8a**; no action is needed in the workspace.
 
-### [Fix] handoff consume: 先 dump 后销毁
-- **What**: consume 动作在删除文件与索引行之前先把快照全文(带 `---- handoff content ----` 包裹行)输出到 stdout; `--keep` 路径同样先 dump。
-- **Why**: 快照不入 git, 先删后不打印 = 交接内容不可恢复地丢失(实测一泳道只能靠调度简报重建)。
-- **Migration**: 脚本由 **step 8a** 自动替换, 工作区无需任何操作。
+### [Fix] handoff consume: dump first, destroy after
+- **What**: Before deleting the file and index row, the consume action outputs the full snapshot (with the `---- handoff content ----` wrapper line) to stdout; the `--keep` path also dumps first.
+- **Why**: Snapshots are not in git, so deleting before printing = irrecoverable loss of the handoff content (in testing one lane could only be reconstructed from the scheduling brief).
+- **Migration**: Scripts are replaced automatically by **step 8a**; no action is needed in the workspace.
 
-### [Fix] 追加播报 / 节尾空行 / 状态异常报错 / note 回链提示
-- **What**: (1) new-iteration.sh 追加 相关迭代 后输出 `appended 相关迭代 → <plan 文档路径> (re-read that file before further edits ...)`; (2) lib.sh `as_append_to_section` 在节尾内容与下一个 `## ` 标题之间保持恰好一个空行(重复追加不产生连续空行, 节在 EOF 时不留尾随空行); (3) close-iteration.sh 状态异常错误改为点名 `> 状态:` 行并给出修复动作("set its status line back to '> 状态: 进行中'"); (4) 资产 templates/note.md 的 详情 节新增一条独立注释: 由 iteration 提炼的笔记必须回链该 iteration 的 readme(doctor [8] 审计)。
-- **Why**: 追加后 Edit 过期读冲突 16 连; 追加行紧贴下一标题违 CommonMark 习惯; "状态异常"不说所读行导致重复踩; 回链要求只活在 doctor 报错里则永远后置。
-- **Migration**: 脚本与 note 模板由 **step 8a** 自动替换, 工作区无需任何操作; 既有 notes/ 内容不迁移。
+### [Fix] Append announcement / section-end blank line / status-anomaly error / note backlink hint
+- **What**: (1) After new-iteration.sh appends `相关迭代` (Related iterations), it outputs `appended 相关迭代 → <plan 文档路径> (re-read that file before further edits ...)`; (2) lib.sh's `as_append_to_section` keeps exactly one blank line between the section-end content and the next `## ` heading (repeated appends do not produce consecutive blank lines, and no trailing blank line is left when the section ends at EOF); (3) close-iteration.sh's status-anomaly error now names the `> 状态:` line and gives the fix action ("set its status line back to `> 状态: 进行中`"); (4) the `详情` (Details) section of the asset templates/note.md gains a standalone comment: a note distilled from an iteration must link back to that iteration's readme (doctor [8] audit).
+- **Why**: 16 consecutive stale-read Edit conflicts after appends; an appended line sitting flush against the next heading violates CommonMark convention; "status anomaly" without saying which line was read causes repeat stumbles; a backlink requirement that lives only in doctor's error text is always deferred.
+- **Migration**: Scripts and the note template are replaced automatically by **step 8a**; no action is needed in the workspace; existing notes/ content is not migrated.
 
-### [Fix] 资产 .gitignore: iterations/latest 不入 git
-- **What**: 资产 .gitignore 在 `iterations/*/data/` 后新增 `iterations/latest` 行(new-iteration.sh 每次创建都翻转该软连接; 它是运行时状态, 工作区契约禁止引用 latest, 入 git 会在逐路径提交纪律下常驻脏行)。
-- **Why**: 提示行给的是精确路径, latest 的翻转不应成为永不落账的噪音。
-- **Migration**: .gitignore 由 **step 8a** 自动替换, 工作区无需任何操作。
+### [Fix] Asset .gitignore: iterations/latest kept out of git
+- **What**: The asset .gitignore adds an `iterations/latest` line after `iterations/*/data/` (new-iteration.sh flips this symlink on every creation; it is runtime state, the workspace contract forbids referencing latest, and committing it to git would leave a permanent dirty line under the per-path commit discipline).
+- **Why**: The hint line gives exact paths; flipping latest should not become noise that is never committed.
+- **Migration**: .gitignore is replaced automatically by **step 8a**; no action is needed in the workspace.
 
-### [Fix] agentspace-parallel skill: 自检探针对齐空暂存前置错
-- **What**: skills/agentspace-parallel/SKILL.md 与 SKILL.zh-CN.md 的"自检三连"第③步改为: 先 `git add` 一个占位文件再跑 `commit-check.sh <worktree路径> "自检"`(门对空暂存报 exit 3 前置错, 那是流程顺序问题而非登记失败)。
-- **Why**: 空暂存新语义下, 文档化的探针步骤按原文执行必然失败并误导排障方向。
-- **Migration**: 插件侧 skill, 随插件更新交付; **工作区无需任何操作**。
+### [Fix] agentspace-parallel skill: self-check probe aligned with the empty-staging precondition error
+- **What**: Step ③ of the "three-part self-check" in skills/agentspace-parallel/SKILL.md and SKILL.zh-CN.md becomes: first `git add` a placeholder file, then run `commit-check.sh <worktree路径> "自检"` (the gate reports exit 3 as a precondition error for empty staging; that is a process-order problem, not a registration failure).
+- **Why**: Under the new empty-staging semantics, the documented probe step executed as written must fail and mislead troubleshooting.
+- **Migration**: Plugin-side skill, delivered with the plugin update; **no action is needed in the workspace**.
 
-### [Test] t37 回归 + 夹具对齐
-- **What**: 新增 `tests/t37-gate-criteria-v151.sh`(内容判据三门 / 行内注释内容行 / 跨行注释空节 / 提示语与 -m 消息 / exp 脚本提示路径 / 追加播报与节尾空行 / 空暂存 exit 3 / 纯删除暂存放行 / --commit 双向与回显 / consume dump 与 --keep / 状态异常点名); t12 / t15 夹具从"删除占位注释"改为"替换为真实内容"(严格门下删除注释留空节=拒绝, 两处旧夹具钻的正是本次堵上的空节漏洞)。
-- **Why**: 行为变化必须带回归; 旧夹具的空节过关恰是漏洞的活证据。
-- **Migration**: 插件侧测试, 随插件更新交付; **工作区无需任何操作**。
+### [Test] t37 regression + fixture alignment
+- **What**: New `tests/t37-gate-criteria-v151.sh` (content criterion for the three gates / inline-comment content line / multi-line-comment empty section / hint text and -m message / exp script hint paths / append announcement and section-end blank line / empty staging exit 3 / pure-deletion staging allowed / --commit both directions and echo / consume dump and --keep / status-anomaly naming); the t12 / t15 fixtures change from "delete the placeholder comment" to "replace it with real content" (under the strict gate, deleting the comment and leaving an empty section = rejection; the two old fixtures exploited exactly the empty-section hole closed by this change).
+- **Why**: A behavior change must come with a regression; the old fixtures passing with an empty section is live evidence of the hole.
+- **Migration**: Plugin-side tests, delivered with the plugin update; **no action is needed in the workspace**.

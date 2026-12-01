@@ -4,38 +4,38 @@ Upgrade from v0.5.2. Date: 2026-08-11
 
 ## Summary
 
-- **status 近期动态分区重构(软硬结合再分层)**: `## 近期动态` 下分四个 `###` 分区 — 主线(软槽, 子代理 2-3 句合成)/ 代码提交(宿主仓库 commit 流 + 每 commit 机械事实 stat/关联反查 + 概括软槽)/ 工作区事件(原事件流, cap 10)/ 台账(agentspace 记账 commit, cap 5)。宿主仓库 commit(iteration 对应的真正代码改动)首次入列, 且按 close-iteration 记录的宿主 commit SHA 反查关联到 iteration/plan。
-- **会话入口"最近关闭"锚点**: 最近一次关闭的 iteration 一行给全 — 标题 / 关闭日期 / 宿主结束 commit SHA; 无进行中任务时它是重开会话的上下文锚点。
-- **/agentspace-status 版本闸门**: 工作区脚本版本落后于插件时, 输出固定警示行 + 原样呈现旧格式(不再静默拼接) — 旧工作区在新型插件下产出旧格式的盲点只有 skill 侧能捕。
-- **三方验证 3 修复入库**(eacbeda): 白名单条目输入规范化(cd -P)、软告警空行、doctor [13] 小文件豁免 note 不计数。
-- No structural changes(无 AGENTS.md / 模块结构变化)。
+- **status recent-activity section restructure (soft/hard layering revisited)**: `## 近期动态` is split into four `###` sections — mainline (soft slot, 2-3 sentences synthesized by a subagent) / code commits (host repository commit stream + per-commit mechanical facts stat/correlated back-reference + summary soft slot) / workspace events (the former event stream, cap 10) / ledger (agentspace bookkeeping commits, cap 5). Host-repository commits (the real code changes corresponding to an iteration) enter the list for the first time, and are correlated back to iteration/plan via the host commit SHA recorded by close-iteration.
+- **session entry "recently closed" anchor**: the most recently closed iteration gets one line with everything — title / close date / host end commit SHA; when there is no in-progress task it is the context anchor for resuming a session.
+- **/agentspace-status version gate**: when the workspace script version lags the plugin, output a fixed warning line + present the old format as-is (no more silent concatenation) — the blind spot of old workspaces producing old-format output under a new plugin can only be caught on the skill side.
+- **3 fixes from third-party verification merged** (eacbeda): whitelist entry input normalization (cd -P), soft-warning blank line, doctor [13] small-file exemption note not counted.
+- No structural changes (no AGENTS.md / module structure changes).
 
 ## Changes
 
-### [Feature] status.sh 近期动态四分区: 主线 / 代码提交 / 工作区事件 / 台账
-- **What**: `## 近期动态` 由单一交错时间线改为四个 `###` 分区:
-  - `### 主线` — 软槽, 占位 `- 近期主线: —`, 命令侧子代理合成 2-3 句(近期活动整体意味着什么);
-  - `### 代码提交 (宿主仓库 · 最近 5 条)` — 宿主仓库 `git log -5`(排除 AGENTSPACE 路径), 每 commit 块三行: `- <sha> · <日期> · <主题>` / `  改动: <N> files, +A/-D · 关联: <iteration_N · plan:XXXX 标题>|—`(SHA 反查 iterations/iteration_*/readme.md 的 `> 宿主起始/结束 commit:` 记录) / `  概括[<sha>]: —`(软槽, 子代理按 SHA 分析 2-3 句, 失败保持 —);
-  - `### 工作区事件 (最近 10 条)` — 原事件流(plan/iteration/notes/handoff 索引日期列), 分区内日期倒序, cap 10;
-  - `### 台账 (agentspace 记账 · 最近 5 条)` — 原提交摘要流(类型前缀映射中文), cap 5。
-  - 宿主判定与 close-iteration 的 as_host_head 同款(AS_ROOT 父目录在 git 工作树内, toplevel 取根), 非 git 宿主 → `(无宿主仓库)` 空态。
-- **Why**: 近期动态是工作台的"当前焦点"段落 — 台账 commit 只有记账意义, 真正的代码改动(iteration 对应的宿主仓库 commit)此前完全不可见; 且单行时间线无法承载"这段 commit 在干什么"的概括。软硬结合: 槽/stat/关联是硬(可测试), 概括/主线是软(agent 分析)。
-- **Migration**: handled by step 8a(scripts/status.sh 整体替换)。
+### [Feature] status.sh recent activity in four sections: mainline / code commits / workspace events / ledger
+- **What**: `## 近期动态` changes from a single interleaved timeline to four `###` sections:
+  - `### 主线` — soft slot, placeholder `- 近期主线: —`, the command side has a subagent synthesize 2-3 sentences (what the recent activity as a whole means);
+  - `### 代码提交 (宿主仓库 · 最近 5 条)` — host repository `git log -5` (excluding AGENTSPACE paths), three lines per commit block: `- <sha> · <日期> · <主题>` / `  改动: <N> files, +A/-D · 关联: <iteration_N · plan:XXXX 标题>|—` (SHA back-referenced against the `> 宿主起始/结束 commit:` records in iterations/iteration_*/readme.md) / `  概括[<sha>]: —` (soft slot, subagent analyzes 2-3 sentences per SHA, failure keeps —);
+  - `### 工作区事件 (最近 10 条)` — the former event stream (plan/iteration/notes/handoff index date columns), reverse date order within the section, cap 10;
+  - `### 台账 (agentspace 记账 · 最近 5 条)` — the former commit summary stream (type prefixes mapped to Chinese labels), cap 5.
+  - Host detection is the same as close-iteration's as_host_head (the AS_ROOT parent directory is inside a git work tree, toplevel taken as the root); non-git host → `(无宿主仓库)` empty state.
+- **Why**: Recent activity is the workbench's "current focus" section — ledger commits only have bookkeeping meaning, and the real code changes (host-repository commits corresponding to an iteration) were previously completely invisible; and a single-line timeline cannot carry a summary of "what these commits are doing". Soft/hard layering: slots/stat/correlation are hard (testable), summaries/mainline are soft (agent analysis).
+- **Migration**: handled by step 8a (scripts/status.sh fully replaced).
 
-### [Feature] /agentspace-status 版本闸门(skill 侧)
-- **What**: SKILL.md/zh-CN step 0: 先读 `AGENTSPACE/.agentspace-version.json` 的 version 与插件版本对比; 不一致或文件缺失时, 以固定行 `⚠ 工作区脚本 v<ws> 落后于插件 v<plugin> — 以下为旧版格式输出, 建议先运行 /agentspace-update` 为前缀原样呈现 status.sh 输出, 跳过子代理合成与占位符替换。
-- **Why**: 工作区脚本是工作区侧资产, 只有 /agentspace-update 更新; 旧工作区在新型插件下产出旧格式输出, 且旧脚本自身无法告警漂移(v0.5.0+ 的漂移软告警只在已更新脚本里) — 曾导致用户误把旧格式当成新版输出。
-- **Migration**: handled by step 8a(skills/agentspace-status/SKILL.md + SKILL.zh-CN.md 整体替换)。
+### [Feature] /agentspace-status version gate (skill side)
+- **What**: SKILL.md/zh-CN step 0: first read `AGENTSPACE/.agentspace-version.json`'s version and compare it with the plugin version; when they differ or the file is missing, present the status.sh output as-is with the fixed line `⚠ 工作区脚本 v<ws> 落后于插件 v<plugin> — 以下为旧版格式输出, 建议先运行 /agentspace-update` as a prefix, skipping subagent synthesis and placeholder replacement.
+- **Why**: The workspace script is a workspace-side asset and is only updated by /agentspace-update; an old workspace under a new plugin produces old-format output, and the old script itself cannot warn about drift (the v0.5.0+ drift soft warning exists only in updated scripts) — this once caused users to mistake the old format for new-version output.
+- **Migration**: handled by step 8a (skills/agentspace-status/SKILL.md + SKILL.zh-CN.md fully replaced).
 
-### [Addition] 会话入口"最近关闭"锚点
-- **What**: `## 会话入口` 首行固定输出最近一次关闭的 iteration: `- 最近关闭: iteration_0007 — <标题> (<完成日期> 关闭 · 宿主 <SHA>|—)`(完成日期最大者, 宿主 SHA 取 readme 的 `> 宿主结束 commit:`); 无已关闭迭代 → `  ✓ 无已关闭迭代`。
-- **Why**: 无进行中任务时, 重开会话最需要的是"上次干到哪、代码在哪" — 标题/日期/宿主 SHA 一次给全, 替代旧版 `latest -> iteration_0007` 式裸链接。
-- **Migration**: handled by step 8a。
+### [Addition] session entry "recently closed" anchor
+- **What**: The first line of `## 会话入口` always outputs the most recently closed iteration: `- 最近关闭: iteration_NNNN — <标题> (<完成日期> 关闭 · 宿主 <SHA>|—)` (the one with the greatest completion date; the host SHA comes from the readme's `> 宿主结束 commit:`); if there are no closed iterations → `  ✓ 无已关闭迭代`.
+- **Why**: When there is no in-progress task, what resuming a session needs most is "where we got to last time and where the code is" — title/date/host SHA in one line, replacing the old `latest -> iteration_NNNN` bare link.
+- **Migration**: handled by step 8a.
 
-### [Fix] 三方验证 3 修复入库(eacbeda 内容)
-- **What**: (1) add/remove_whitelist_entry 输入规范化 — `cd -P` 后再剥离项目根前缀, /tmp 拼写条目不再与 /private/tmp 规范化匹配错位; (2) status.sh 软告警节空行 — 仅当实际产出告警才追加; (3) doctor [13] 白名单小文件豁免项从 issue 改为 `[note]`(合法用户显式豁免不再让 doctor 永远红色)。
-- **Why**: 真实三方验证(agentspace-thirdparty mode 转换)发现的使用路径缺陷 — 均有对应回归测试(t15 空行断言 / t17 /tmp 拼写 --allow)。
-- **Migration**: handled by step 8a。
+### [Fix] 3 fixes from third-party verification merged (eacbeda content)
+- **What**: (1) add/remove_whitelist_entry input normalization — `cd -P` before stripping the project-root prefix, so a /tmp-spelled entry no longer mismatches /private/tmp during normalized matching; (2) status.sh soft-warning section blank line — appended only when warnings are actually produced; (3) doctor [13] whitelisted small-file exemptions changed from issue to `[note]` (legitimate explicit user exemptions no longer keep doctor permanently red).
+- **Why**: Usage-path defects found by real third-party verification (agentspace-thirdparty mode conversion) — each has a corresponding regression test (t15 blank-line assertion / t17 /tmp spelling --allow).
+- **Migration**: handled by step 8a.
 
 ### No structural changes
-- 无 AGENTS.md 标记块、模块目录、index 表结构变化; 无 8b 步骤。
+- No AGENTS.md marker block, module directory, or index table structure changes; no 8b step.

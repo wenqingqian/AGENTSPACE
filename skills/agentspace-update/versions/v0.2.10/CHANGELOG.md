@@ -16,7 +16,7 @@ Audit-fix release (5 findings from an external 24h risk audit, all verified): do
 
 ### [Fix] F3/F4 — close-iteration host end-commit insert moved before mutations, ordered below start line
 
-**What**: the `> 宿主结束 commit:` insert now runs right after `as_lock` (BEFORE the readme freeze / iterations.md / index mutations), so a failure can no longer produce a "failed-but-close-completed" contradiction. When a start-commit line exists it is inserted BELOW it (new `as_insert_after_prefix` helper for dynamic-content prefixes); otherwise after the 环境 heading. Guards (section exists, line absent) make failure impossible under lock.
+**What**: the `> 宿主结束 commit:` insert now runs right after `as_lock` (BEFORE the readme freeze / iterations.md / index mutations), so a failure can no longer produce a "failed-but-close-completed" contradiction. When a start-commit line exists it is inserted BELOW it (new `as_insert_after_prefix` helper for dynamic-content prefixes); otherwise after the `环境` (environment) heading. Guards (section exists, line absent) make failure impossible under lock.
 
 **Migration**: handled by step 8a. Existing readmes unaffected.
 

@@ -4,23 +4,23 @@ Upgrade from v1.2.3. Date: 2026-09-08
 
 ## Summary
 
-- **[Fix] 三份 SKILL.md 前置 YAML 解析失败(用户实证)**: description 为无引号 YAML 纯量, 其中出现 `): ` 冒号+空格序列 — 冒号+空格是 YAML 的 mapping 指示符, PyYAML 报 "mapping values are not allowed in this context", skill 在严格解析的宿主上无法加载。修复: `agentspace-code-clean` 双语 description 各一处 `): ` 改 `) —`(词语零变化, 仅标点), `agentspace` 中文 description 一处 `激活: (1)` 改 `激活 — (1)`(与英文版既有 em-dash 风格对齐)。
-- **dev 门扩展(仅开发侧, 不随插件发布)**: `verify-release.sh` 新增 `[14] skill/command frontmatter YAML` — 全部 skill/命令前置块必须通过 PyYAML 解析, 防止此类缺陷再次发布(t14 补对应反向用例)。
-- 本版本无结构变更: 无模块/结构树/template/schema 变更, 无 AGENTS.md 文本操作(无 step 8b), 无脚本变更(step 8a 无差异)。
+- **[Fix] three SKILL.md front-matter YAML parse failures (user-confirmed)**: the description is an unquoted YAML scalar containing the `): ` colon+space sequence — colon+space is YAML's mapping indicator, PyYAML reports "mapping values are not allowed in this context", and the skill cannot be loaded on hosts that parse strictly. Fix: in `agentspace-code-clean` one `): ` occurrence in each of the two descriptions becomes `) —` (zero word changes, punctuation only); in the Chinese `agentspace` description one `激活: (1)` becomes `激活 — (1)` (aligning with the em-dash style already used in the English version).
+- **Dev gate extension (dev side only, not shipped with the plugin)**: `verify-release.sh` gains `[14] skill/command frontmatter YAML` — every skill/command front-matter block must parse with PyYAML, preventing this class of defect from being released again (t14 gains the corresponding negative case).
+- This version has no structural changes: no module/structure-tree/template/schema changes, no AGENTS.md text operations (no step 8b), no script changes (step 8a has no diff).
 
 ## Changes
 
-### [Fix] SKILL.md 前置 YAML: 三处 description 裸冒号改写(仅标点, 词语零变化)
+### [Fix] SKILL.md front-matter YAML: three bare-colon rewrites in descriptions (punctuation only, zero word changes)
 
-- **What**: 三份插件侧 skill 文件的 `description` 行各改一处标点, 逐字:
-  1. `skills/agentspace-code-clean/SKILL.md`: ``any separator — `plan-12`, `plan_12`, `plan 13`): they never block;`` 改为 ``any separator — `plan-12`, `plan_12`, `plan 13`) — they never block;``
-  2. `skills/agentspace-code-clean/SKILL.zh-CN.md`: ``任意分隔符 — `plan-12`、`plan_12`、`plan 13`): 候选永不阻断;`` 改为 ``任意分隔符 — `plan-12`、`plan_12`、`plan 13`) — 候选永不阻断;``
-  3. `skills/agentspace/SKILL.zh-CN.md`: `仅在两个条件同时满足时激活: (1)` 改为 `仅在两个条件同时满足时激活 — (1)`(英文版原文即为 `Activate ONLY when BOTH hold — (1)` em-dash 风格, 本次使中文版与之对齐)。
-- **Why**: frontmatter 的 description 是无引号 YAML 纯量, 纯量内任何 `冒号+空格` 序列都会被解析器当作 mapping 指示符, 触发 `mapping values are not allowed in this context`(用户实证于 agentspace-code-clean 英文版, line 2 column 812), skill 无法加载。改写为 em-dash 既消除解析歧义又保持可读; 不采用加引号方案(全量 18 份 description 引号化改动面大, 且门禁 [14] 已能在发布前拦住未来任何裸冒号)。
-- **Migration**: **仅插件侧 skill 文本 — 本块工作区无需任何迁移动作。** skill 文件不经过 /agentspace-update 分发(随插件本体更新), 不要为此创建、编辑或查找任何工作区文件; 无 step 8a/8b/8c 手工动作。
+- **What**: three plugin-side skill files each change one punctuation mark on the `description` line, verbatim:
+  1. `skills/agentspace-code-clean/SKILL.md`: ``any separator — `plan-12`, `plan_12`, `plan 13`): they never block;`` changed to ``any separator — `plan-12`, `plan_12`, `plan 13`) — they never block;``
+  2. `skills/agentspace-code-clean/SKILL.zh-CN.md`: ``任意分隔符 — `plan-12`、`plan_12`、`plan 13`): 候选永不阻断;`` changed to ``任意分隔符 — `plan-12`、`plan_12`、`plan 13`) — 候选永不阻断;``
+  3. `skills/agentspace/SKILL.zh-CN.md`: `仅在两个条件同时满足时激活: (1)` changed to `仅在两个条件同时满足时激活 — (1)` (the English original reads `Activate ONLY when BOTH hold — (1)`, em-dash style; this change aligns the Chinese version with it).
+- **Why**: the frontmatter description is an unquoted YAML scalar, and any `冒号+空格` sequence inside a scalar is parsed as a mapping indicator, triggering `mapping values are not allowed in this context` (user-confirmed on the English agentspace-code-clean, line 2 column 812), so the skill cannot load. Rewriting to an em-dash removes the parse ambiguity while staying readable; the quoting option was rejected (quoting all 18 descriptions would be a large change surface, and gate [14] can already stop any future bare colon before release).
+- **Migration**: **plugin-side skill text only — this block requires no workspace migration action.** Skill files are not distributed via /agentspace-update (they update with the plugin itself); do not create, edit, or look for any workspace file for this. No step 8a/8b/8c manual action.
 
-### [Fix] 结构树、templates、模块清单、表 schema、AGENTS.md、scripts、constants: 无变更
+### [Fix] structure tree, templates, module list, table schema, AGENTS.md, scripts, constants: no changes
 
-- **What**: 本版本除上述三处 skill description 标点与两份开发侧工具(`verify-release.sh` 新增 [14] 检查、`tests/t14-verify-release-negative.sh` 新增 [14] 反向用例)外无任何变化; 开发侧工具不随插件分发, 不入版本档案契约面。`versions/v1.2.4/architecture.json` 与 v1.2.3 的差异仅限 version 字段。
-- **Why**: 明说以免更新 agent 为本版本虚构结构性工作, 或对 AGENTS.md 发明 8b 文本操作。
-- **Migration**: 无 — 无事可做。本版本**没有 step 8b**: 不要改 `AGENTSPACE/AGENTS.md` 的任何一行。若工作区扫描提示需要结构树/模块/schema/AGENTS.md 变更, 均不在 v1.2.4 范围内; 保持工作区原样并报告。
+- **What**: apart from the three skill-description punctuation changes above and two dev-side tools (`verify-release.sh` gains the [14] check, `tests/t14-verify-release-negative.sh` gains the [14] negative case) this version has no changes; dev-side tools are not shipped with the plugin and do not enter the version-archive contract surface. `versions/v1.2.4/architecture.json` differs from v1.2.3 only in the version field.
+- **Why**: stated explicitly so the update agent does not invent structural work for this version, or invent 8b text operations for AGENTS.md.
+- **Migration**: none — nothing to do. This version **has no step 8b**: do not change a single line of `AGENTSPACE/AGENTS.md`. If the workspace scan suggests a structure-tree/module/schema/AGENTS.md change is needed, it is outside v1.2.4; leave the workspace as is and report.

@@ -4,26 +4,26 @@ Upgrade from v0.6.0. Date: 2026-08-15
 
 ## Summary
 
-commit 文本质量检查: 门与事后审计新增"标题为空/纯空白"确定性规则(lib.sh 单源); agentspace-commit 语义层扩两问(规范符合度 + 与代码改动相关性), doctor 审计同 rubric。脚本侧 8a 替换, skill 插件侧, 工作区无结构变更。
+commit text quality check: the gate and the post-hoc audit gain a deterministic "title empty/whitespace-only" rule (lib.sh single source); the agentspace-commit semantic layer adds two questions (spec compliance + relevance to the code change), and the doctor audit uses the same rubric. The script side is replaced by 8a, the skills are plugin-side, and there are no structural changes in the workspace.
 
 ## Changes
 
-### [Feature] commit-check.sh: 标题空/纯空白阻断(8a)
-- **What**: 草稿 message 第一行为空或纯空白 → exit 1 阻断。新增 lib.sh 辅助函数 `as_msg_title_blank`(取首行, 空或纯空白即命中), commit-check.sh(阻断)与 doctor [15](warn)同源。
-- **Why**: 真实事故样本是实验 run 名冒充 commit(`(6-run driver launch on .42)`) — 质量判断本质是语义的, 归 agent 语义层; 脚本层只加这一条**零误报**确定性规则(空标题在任何情况下都不合法)。
-- **Migration**: handled by step 8a(scripts 整体替换, lib.sh 含新函数)。
+### [Feature] commit-check.sh: empty/whitespace-only title blocked (8a)
+- **What**: If the first line of the draft message is empty or whitespace-only → exit 1 block. New lib.sh helper `as_msg_title_blank` (takes the first line; a hit when empty or whitespace-only), shared by commit-check.sh (block) and doctor [15] (warn).
+- **Why**: The real incident sample was an experiment run name impersonating a commit (`(6-run driver launch on .42)`) — quality judgment is inherently semantic and belongs to the agent semantic layer; the script layer only adds this one **zero-false-positive** deterministic rule (an empty title is illegal under any circumstance).
+- **Migration**: handled by step 8a (whole scripts replacement, lib.sh includes the new function).
 
-### [Feature] doctor [15]: 标题空/纯空白事后 warn(8a)
-- **What**: 审计窗口内每条 commit 检查标题: 空/纯空白 → warn(只报告, 同 [15] 既有语义)。
-- **Why**: 门是前置, [15] 是事后兜底 — 手动/绕过门产生的空标题 commit 必须可见。
-- **Migration**: handled by step 8a。
+### [Feature] doctor [15]: post-hoc warn for empty/whitespace-only titles (8a)
+- **What**: Checks the title of every commit in the audit window: empty/whitespace-only → warn (report only, same semantics as existing [15]).
+- **Why**: The gate is up-front, [15] is the post-hoc fallback — empty-title commits produced manually or by bypassing the gate must be visible.
+- **Migration**: handled by step 8a.
 
-### [Addition] agentspace-commit skill: Commit-text Quality 语义检查(插件侧)
-- **What**: Message Rules 之后新增 "Commit-text Quality" 节 — 两问 rubric: ① **规范符合度**(性质标准) — 标题(第一行)必须是一句话的代码改动描述: 合格如 `add retry to driver launch`; 拒绝无信息标题(`driver`/`stuff`)、实验/run 标识(`(6-run driver launch on .42)` — run 编号/机器地址/配置标签, 属 iteration readme 与 data/)、正文解释 why 不重复 what、≤72 字符为软线; ② **与 diff 相关性** — 先读 `git show --stat`/`git diff --cached --stat` 再判, 标题主题必须落在实际改动里(标题说 driver 而 diff 只动数据清洗 = 实验名穿 commit 外套)。处置: 命中 → 门内要求重写标题/正文(代码不动)后重新过门; 用户坚持原文本 → 尊重但明示 doctor 审计窗口内持续可见。类型前缀(feat:/fix:…)推荐不强制。
-- **Why**: 用户真实观察 — agentspace 管理仓库出现实验名 commit; v0.6.0 语义层只覆盖记账引用, 没有文本质量维度。
-- **Migration**: plugin-side, 工作区无需操作。
+### [Addition] agentspace-commit skill: Commit-text Quality semantic check (plugin side)
+- **What**: Adds a "Commit-text Quality" section after Message Rules — a two-question rubric: ① **spec compliance** (quality standard) — the title (first line) must be a one-sentence description of the code change: acceptable such as `add retry to driver launch`; reject uninformative titles (`driver`/`stuff`), experiment/run identifiers (`(6-run driver launch on .42)` — run number/machine address/config tag, which belong in the iteration readme and data/), bodies that explain why without repeating what, ≤72 characters as a soft line; ② **relevance to the diff** — read `git show --stat`/`git diff --cached --stat` first, then judge; the title's subject must fall within the actual changes (title says driver while the diff only touches data cleaning = an experiment name wearing a commit coat). Handling: on a hit → require rewriting the title/body (code untouched) inside the gate and pass the gate again; if the user insists on the original text → respect it but state clearly that it remains visible in the doctor audit window. Type prefixes (feat:/fix:…) recommended, not mandatory.
+- **Why**: Real user observation — experiment-name commits appeared in agentspace-managed repositories; the v0.6.0 semantic layer only covered ledger references and had no text-quality dimension.
+- **Migration**: plugin-side, no workspace action needed.
 
-### [Addition] agentspace-doctor skill: Phase C Block 2 审计 rubric 扩展(插件侧)
-- **What**: 登记仓库最近 20 条 commit message 的语义审计从"记账变体"扩为三维: (a) 记账引用变体(`plan_0013`/"迭代 3"/任何语言记账叙述) (b) 文本质量(标题是否真实改动的一句话描述, 无实验/run 标识/机器地址/无信息标题) (c) 与 diff 相关性(核对 `git show --stat`)。每条违规报告: sha + 维度 + 具体建议(如拟改写的标题)。只报告。
-- **Why**: 门内 agent 判定 + 事后审计同 rubric, 与 commit-check.sh/[15] 的"同源不漂移"结构一致。
-- **Migration**: plugin-side, 工作区无需操作。
+### [Addition] agentspace-doctor skill: Phase C Block 2 audit rubric extended (plugin side)
+- **What**: The semantic audit of the latest 20 commit messages in registered repositories expands from "ledger variants" to three dimensions: (a) ledger reference variants (`plan_0013`/"迭代 3"/ledger narration in any language) (b) text quality (whether the title is a one-sentence description of the real change, with no experiment/run identifiers/machine addresses/uninformative titles) (c) relevance to the diff (check `git show --stat`). Each violation reports: sha + dimension + concrete suggestion (e.g. a proposed rewritten title). Report only.
+- **Why**: The in-gate agent judgment + the post-hoc audit use the same rubric, consistent with the "same source, no drift" structure of commit-check.sh/[15].
+- **Migration**: plugin-side, no workspace action needed.

@@ -4,17 +4,17 @@ Upgrade from v0.6.2. Date: 2026-08-19
 
 ## Summary
 
-- 新增 Kimi Code 摄取所要求的 `kimi.plugin.json`，纳入三清单版本同步、清单校验与回归测试。
-- 共享 skills、命令语义、工作区 assets 和用户脚本与 v0.6.2 完全一致；调用符号由平台处理，不进入 skill description 或正文。Kimi 官方文档未公开 marketplace 上架流程，安装走本地 `/plugins install`（zip/GitHub URL 亦可），故无对应的 marketplace 清单文件。
+- Adds the `kimi.plugin.json` required for Kimi Code ingestion, included in three-manifest version sync, manifest validation, and regression tests.
+- Shared skills, command semantics, workspace assets, and user scripts are identical to v0.6.2; the invocation symbol is handled by the platform and does not enter the skill description or body. Kimi's official documentation does not publish a marketplace listing process; installation goes through the local `/plugins install` (a zip/GitHub URL also works), so there is no corresponding marketplace manifest file.
 
 ## Changes
 
-### [Addition] Kimi 标准插件清单
-- **What**: 仓库根新增 `kimi.plugin.json`，声明 `agentspace` v0.6.3、共享 `./skills/`、作者、首页、许可证、关键字和界面元数据（displayName / shortDescription / longDescription / developerName / websiteURL）。既有 `.zcode-plugin/plugin.json`、`.codex-plugin/plugin.json`、`marketplace.json` 与 `commands/` 原样保留。
-- **Why**: Kimi Code 插件摄取要求 manifest（`<plugin_root>/kimi.plugin.json`，`name` 为唯一必填字段且匹配 `[a-z0-9][a-z0-9_-]{0,63}`）；这是平台注册层兼容，不应改变共享 skill 的触发语义或工作区行为。
-- **Migration**: plugin-side。现有 `AGENTSPACE/` 工作区无需创建或复制任何插件清单；更新 agent 不修改用户本机 marketplace，也不执行本地安装。
+### [Addition] Kimi standard plugin manifest
+- **What**: The repository root gains `kimi.plugin.json`, declaring `agentspace` v0.6.3, the shared `./skills/`, author, homepage, license, keywords, and interface metadata (displayName / shortDescription / longDescription / developerName / websiteURL). The existing `.zcode-plugin/plugin.json`, `.codex-plugin/plugin.json`, `marketplace.json`, and `commands/` are kept as-is.
+- **Why**: Kimi Code plugin ingestion requires a manifest (`<plugin_root>/kimi.plugin.json`, where `name` is the only required field and must match `[a-z0-9][a-z0-9_-]{0,63}`); this is platform registration-layer compatibility and should not change the trigger semantics of the shared skills or workspace behavior.
+- **Migration**: plugin-side. Existing `AGENTSPACE/` workspaces need not create or copy any plugin manifest; the update agent does not modify the user's local marketplace and does not perform a local install.
 
-### [Addition] 三清单版本同步与发布校验
-- **What**: `new-version.sh` 同步三份 manifest 的版本（zcode / codex / kimi）；`verify-release.sh` 校验 Kimi manifest 契约（name 正则、skills 路径、interface 必填元数据）和跨标记版本一致性；`tests/t20-plugin-manifest.sh` 验证三清单契约、既有 commands 保留，以及共享 skill 未引入平台名称分支。
-- **Why**: 新增注册格式后必须防止后续版本漏同步，同时用回归测试固定“manifest 兼容、共享能力不分叉”的边界。
-- **Migration**: workspace-side 无脚本、模板、`.gitignore` 或 `AGENTS.md` 内容变化，不执行 step 8a 内容迁移或 step 8b 文本操作。仅执行标准 step 8c：运行 `skills/agentspace-update/scripts/update-version.sh 0.6.3` 更新 `AGENTSPACE/.agentspace-version.json`，再复制 `skills/agentspace-update/versions/v0.6.3/architecture.json` 到 `AGENTSPACE/.agentspace-architecture.json`；架构内容与 v0.6.2 相同，仅版本号更新。
+### [Addition] Three-manifest version sync and release validation
+- **What**: `new-version.sh` syncs the versions of all three manifests (zcode / codex / kimi); `verify-release.sh` validates the Kimi manifest contract (name regex, skills path, interface required metadata) and cross-marker version consistency; `tests/t20-plugin-manifest.sh` verifies the three-manifest contract, that existing commands are preserved, and that the shared skills introduce no platform-name branches.
+- **Why**: After a new registration format is added, later versions must not miss the sync, and regression tests pin the boundary of "manifest compatible, shared capabilities not forked".
+- **Migration**: workspace-side has no changes to scripts, templates, `.gitignore`, or `AGENTS.md` content; do not perform step 8a content migration or step 8b text operations. Perform only the standard step 8c: run `skills/agentspace-update/scripts/update-version.sh 0.6.3` to update `AGENTSPACE/.agentspace-version.json`, then copy `skills/agentspace-update/versions/v0.6.3/architecture.json` to `AGENTSPACE/.agentspace-architecture.json`; the architecture content is the same as v0.6.2, only the version number changes.

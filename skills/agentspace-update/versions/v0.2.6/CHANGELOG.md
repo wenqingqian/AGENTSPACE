@@ -13,7 +13,7 @@ Upgrade from v0.2.5. Date: 2026-08-02
 
 ### [Addition] Resume-block freshness check (doctor.sh)
 
-**What**: for in-progress iterations (readme status line `> 状态: 进行中`), doctor warns when the "当前状态 · 下一步" section still contains the template guidance comment (`<!-- 会话续接块:` — matched via constant `RESUME_PH_ITER`).
+**What**: for in-progress iterations (readme status line `> 状态: 进行中`), doctor warns when the `当前状态 · 下一步` (current status · next steps) section still contains the template guidance comment (`<!-- 会话续接块:` — matched via constant `RESUME_PH_ITER`).
 
 **Why**: the wrap-up protocol step ① (update the resume block before ending a session) previously had no script-detectable signal — a stale resume block looks identical to a fresh one.
 

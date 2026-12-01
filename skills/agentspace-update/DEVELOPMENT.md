@@ -195,7 +195,7 @@ Any mismatch means a rule exists in one language only — fix before release.
 | Plugin SKILL.md (all skills) | English (primary) + Chinese (.zh-CN.md) |
 | DEVELOPMENT.md | English |
 | README.md | English (primary) + Chinese (.zh-CN.md) |
-| CHANGELOG.md | English (since v1.7.4; historical Chinese archives are not retro-fitted) |
+| CHANGELOG.md | English for every archive (the historical Chinese changelogs were translated in the v1.7.4 follow-up; quoted legacy anchors and commands stay verbatim) |
 | architecture.json | English keys; section headings exactly as deployed (English since v1.7.4) |
 
 ## Release Cadence (batching discipline)

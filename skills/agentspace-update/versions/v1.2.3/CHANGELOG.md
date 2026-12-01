@@ -4,15 +4,15 @@ Upgrade from v1.2.2. Date: 2026-09-08
 
 ## Summary
 
-- **`scripts/parallel-workspace.sh` 三处修复(audit + expert 咨询驱动)**: ① MERGELOCK 戳解析补 GNU date 回退 — 修复 stale-merge 接管在 Linux 上静默失效(此前 `date -u -j -f` 是 BSD 专有, GNU 上报错被吞、戳恒为空、接管永不触发, 与 v1.2.0 的自动接管承诺相悖); ② 自由文本字段尾随反斜杠写入侧硬拒(exit 3) — 此前 desc 以 `\` 结尾会与行内 `|` 分隔符融合成 `\|` 转义, 下一次读改写把 desc/info 两列静默合并; ③ 幂等 `--merge` 重写 MERGELOCK 戳(语义变更: 15 分钟 stale 窗从"首进时刻"改为"最后一次 merge 活动起算" — 活跃持有者重入即续期, 阈值只检测死亡、不再误杀超长 merge)。
-- 设计确认(无代码变更): `--init` 保持哑表定位, 不交叉核对 plan/index.md 的 id 存在性 — 运行态表不依赖记账面 schema; 幽灵行由 `--show` 可见、`--remove` 可清, 未来若需要由 doctor 以报告项承担。
-- 本版本无结构变更: 无模块/结构树/template/schema 变更, 无 AGENTS.md 文本操作(无 step 8b), 无 constants 变更(`MERGE_STALE_SECONDS=900` 数值不变, 仅语义起算点变化)。
+- **Three fixes in `scripts/parallel-workspace.sh` (driven by audit + expert consultation)**: (1) MERGELOCK stamp parsing gains a GNU date fallback — fixes the silent failure of stale-merge takeover on Linux (previously `date -u -j -f` was BSD-only; on GNU the error was swallowed, the stamp was always empty, and takeover never triggered, contradicting v1.2.0's automatic-takeover promise); (2) free-text fields ending with a backslash are hard-rejected on the write side (exit 3) — previously a desc ending with `\` fused with the row's `|` separator into a `\|` escape, and the next read-modify-write silently merged the desc/info columns; (3) an idempotent `--merge` rewrites the MERGELOCK stamp (semantic change: the 15-minute stale window now starts from "the last merge activity" instead of "the first entry" — an active holder renews on re-entry, and the threshold only detects death and no longer kills long merges by mistake).
+- Design confirmation (no code change): `--init` remains a dumb table, without cross-checking the id's existence in plan/index.md — the runtime table does not depend on the bookkeeping surface's schema; ghost rows are visible via `--show` and can be cleared with `--remove`, and if ever needed, doctor can take this on as a report item.
+- This version has no structural changes: no module/structure-tree/template/schema changes, no AGENTS.md text operations (no step 8b), no constants changes (`MERGE_STALE_SECONDS=900` keeps its value; only where the window starts counting changes).
 
 ## Changes
 
-### [Fix] MERGELOCK 戳解析: GNU date 回退(修复 Linux 上 stale 接管静默失效)
+### [Fix] MERGELOCK stamp parsing: GNU date fallback (fixes silent stale takeover failure on Linux)
 
-- **What**: `AGENTSPACE/scripts/parallel-workspace.sh` 的 `ws_merge_stamp_epoch` 函数体替换为 BSD/GNU 双回退链, 逐字:
+- **What**: the body of the `ws_merge_stamp_epoch` function in `AGENTSPACE/scripts/parallel-workspace.sh` is replaced with a BSD/GNU double fallback chain, verbatim:
 
   ```
   ws_merge_stamp_epoch() {  # <id> -> epoch or empty
@@ -26,13 +26,13 @@ Upgrade from v1.2.2. Date: 2026-09-08
   }
   ```
 
-  BSD `date -j -f` 在前(主平台成功即短路), GNU `date -d` 在后; 两侧都失败时行为与修复前一致(戳空 → 不接管 → 60s 等待 + 报错 + 手动杠杆), 失败方向不变(fail-dead 有手动出口, 不误判活人 stale)。同文件头注释第 5 行的 "this script adds nothing platform-specific" 同步改写为如实描述双回退; stale 注释块尾部残留句 "UTC ISO-8601 compares correctly as plain strings" 删除(实现从未做字符串比较)。
-- **Why**: `date -u -j -f` 是 BSD 专有选项, GNU coreutils date 无 `-j`, 报错被 `2>/dev/null || true` 吞掉 → Linux 上戳恒解析为空 → stale 接管永不触发, 卡死的 merge 槽每次都退化为 60s 等待 + 手动恢复, 与 v1.2.0 "MERGELOCK 时间戳超 15 分钟判 stale 自动回退 doing 接管"的无条件承诺相悖。lib.sh 自身处处 stat 双回退, 本脚本却引入了无回退的平台分支。
-- **Migration**: **handled by step 8a — 全部 `scripts/*.sh` 由规范 asset 整体替换**(本版本实际变化的仅 `parallel-workspace.sh` 一个脚本)。无需任何手工工作区动作; 无 step 8b。
+  BSD `date -j -f` comes first (a success on the primary platform short-circuits), GNU `date -d` second; when both fail, the behavior matches the pre-fix behavior (empty stamp → no takeover → 60s wait + error + manual lever), and the failure direction is unchanged (fail-dead with a manual exit, never misjudging a live holder as stale). The "this script adds nothing platform-specific" wording in line 5 of the same file's header comment is rewritten in sync to describe the double fallback truthfully; the leftover sentence "UTC ISO-8601 compares correctly as plain strings" at the end of the stale comment block is deleted (the implementation never compared strings).
+- **Why**: `date -u -j -f` is a BSD-only option; GNU coreutils date has no `-j`, and the error was swallowed by `2>/dev/null || true` → on Linux the stamp always parsed as empty → stale takeover never triggered, so every stuck merge slot degraded into a 60s wait plus manual recovery, contradicting v1.2.0's unconditional promise that "a MERGELOCK timestamp older than 15 minutes is judged stale and automatically reverted to doing and taken over". lib.sh itself uses stat double fallbacks everywhere, yet this script had introduced a platform branch with no fallback.
+- **Migration**: **handled by step 8a — all `scripts/*.sh` are replaced wholesale by the canonical asset** (the only script actually changed in this version is `parallel-workspace.sh`). No manual workspace action; no step 8b.
 
-### [Fix] 自由文本尾随反斜杠写入侧硬拒(exit 3)
+### [Fix] hard-reject trailing backslashes in free text on the write side (exit 3)
 
-- **What**: `AGENTSPACE/scripts/parallel-workspace.sh` 新增参数解析期守卫 `ws_cell_check`, 对四个自由文本面拒绝以 `\` 结尾的值, 逐字:
+- **What**: `AGENTSPACE/scripts/parallel-workspace.sh` gains a guard at argument-parsing time, `ws_cell_check`, rejecting values ending with `\` on all four free-text surfaces, verbatim:
 
   ```
   ws_cell_check() {  # <value> <field-label>
@@ -42,13 +42,13 @@ Upgrade from v1.2.2. Date: 2026-09-08
   }
   ```
 
-  接线四处(均在锁前的参数解析段, 与既有 usage 错误同层): `--init` 的 `<plan_desc>` 与 `[any_info]`; `--update` 的 `--plan_desc` 与 `--any_info`(仅在对应 `U_*_SET=1` 时检查); `--send` 的 `--msg`。全部走 `ws_usage_err` → exit 3, 数据文件零写入。头注释 exit code 契约行同步补 "free-text field ending with a backslash"。
-- **Why**: 行内字段无空格垫片(`PLAN|<id>|<state>|<desc>|<info>`), desc 以 `\` 结尾时与后随分隔符构成 `\|` 序列, 读路径 `ws_field` 的盾把它当转义管道吞掉 — desc 与 info 合并、info 内容丢失, 且下一次 `--update` / stale 接管回写把腐蚀固化(实测: `--init 9 'trailing\' 'keepme'` → `--update 9 --state test` 后 desc=`trailing\|keepme`、info 丢失)。拒绝而非静默修正, 与 new-plan slug 硬拒同风格; info/msg 是末字段今日免疫, 一并拒绝是防未来行格式加字段的保险。已腐蚀的历史行无需迁移: 数据文件是 gitignore 的运行态, 最坏 `--remove` + `--init` 重建。
-- **Migration**: **handled by step 8a — 同上, `parallel-workspace.sh` 由规范 asset 整体替换**。无需任何手工工作区动作; 无 step 8b。
+  Wired in four places (all in the pre-lock argument-parsing section, at the same layer as the existing usage errors): `--init`'s `<plan_desc>` and `[any_info]`; `--update`'s `--plan_desc` and `--any_info` (checked only when the corresponding `U_*_SET=1`); `--send`'s `--msg`. All go through `ws_usage_err` → exit 3, with zero writes to the data file. The exit-code contract line in the header comment gains "free-text field ending with a backslash".
+- **Why**: row fields have no space padding (`PLAN|<id>|<state>|<desc>|<info>`); when desc ends with `\`, it forms a `\|` sequence with the following separator, and the shield in the read path `ws_field` swallows it as an escaped pipe — desc and info merge, the info content is lost, and the next `--update` / stale-takeover write-back cements the corruption (measured: `--init 9 'trailing\' 'keepme'` → after `--update 9 --state test`, desc=`trailing\|keepme` and info is lost). Rejecting rather than silently correcting matches the new-plan slug hard-rejection style; info/msg are the last field and immune today, and rejecting them too is insurance against future row formats gaining fields. Already corrupted historical rows need no migration: the data file is gitignored runtime state, and the worst case is `--remove` + `--init` to rebuild.
+- **Migration**: **handled by step 8a — as above, `parallel-workspace.sh` is replaced wholesale by the canonical asset**. No manual workspace action; no step 8b.
 
-### [Fix] 幂等 --merge 重写 MERGELOCK 戳(语义变更: stale 窗按最后活动起算)
+### [Fix] idempotent --merge rewrites the MERGELOCK stamp (semantic change: the stale window counts from the last activity)
 
-- **What**: `AGENTSPACE/scripts/parallel-workspace.sh` 的 `op_merge` 幂等分支(计划行已是 merge 时)在返回前重写戳, 并更新提示文案, 逐字:
+- **What**: in `AGENTSPACE/scripts/parallel-workspace.sh`, the idempotent branch of `op_merge` (when the plan row is already in merge) rewrites the stamp before returning, and the prompt text is updated, verbatim:
 
   ```
   if [ "$(ws_plan_state "$1")" = "merge" ]; then
@@ -59,12 +59,12 @@ Upgrade from v1.2.2. Date: 2026-09-08
   fi
   ```
 
-  `ws_set_merge_stamp` 走既有的单锁 + mktemp + 原子 mv 管线, 不引入新竞态。
-- **Why**: 900s 阈值的设计意图是死者检测("持 merge 态的 agent 死亡后槽位永久卡死")。旧实现下 15 分钟窗是首进时刻起的墙钟, 活跃持有者(冲突调停超 15 分钟)会被下一个 `--merge` 抢槽并回退状态 — 用死者检测器兼职执法活人。幂等重入是持有者持锁内的主动动作, 是天然的 proof-of-life: 重入即续期, 死者不续期、照常被接管。**语义变更**: stale 窗从"首进时刻起算"变为"最后一次 merge 活动起算"; 阈值 `MERGE_STALE_SECONDS=900` 数值不变。
-- **Migration**: **handled by step 8a — 同上, `parallel-workspace.sh` 由规范 asset 整体替换**。无需任何手工工作区动作; 无 step 8b。
+  `ws_set_merge_stamp` goes through the existing single-lock + mktemp + atomic mv pipeline and introduces no new race.
+- **Why**: the intent of the 900s threshold is dead-holder detection ("the merge slot stays stuck forever after the agent holding the merge state dies"). Under the old implementation, the 15-minute window was wall-clock time from the first entry, so an active holder (mediation of a conflict lasting more than 15 minutes) would have the slot grabbed by the next `--merge` and the state reverted — using a dead-holder detector to police live holders. An idempotent re-entry is an active action by the holder inside its lock, a natural proof-of-life: re-entry renews, a dead holder does not renew and is taken over as usual. **Semantic change**: the stale window changes from "counting from the first entry" to "counting from the last merge activity"; the threshold `MERGE_STALE_SECONDS=900` keeps its value.
+- **Migration**: **handled by step 8a — as above, `parallel-workspace.sh` is replaced wholesale by the canonical asset**. No manual workspace action; no step 8b.
 
-### [Fix] 结构树、templates、模块清单、表 schema、AGENTS.md、constants: 无变更
+### [Fix] structure tree, templates, module list, table schema, AGENTS.md, constants: no changes
 
-- **What**: 本版本除 `parallel-workspace.sh` 的三处修复与 `tests/t31-parallel-workspace.sh` 三类新断言(GNU 仿真 date 的 stale 接管 / 尾随反斜杠四面拒绝 / 幂等续戳覆盖旧戳)外无任何变化。不新增模块、不删除模块、不改任何表格列; `AGENTSPACE/AGENTS.md` 的 `结构` 代码块不增一行不减一行; 五个 `templates/*.md` 与 `.gitignore` 和 v1.2.2 内容相同; `versions/v1.2.3/architecture.json` 与 v1.2.2 的差异仅限 version 字段; 无新 constants(`MERGE_STALE_SECONDS` 数值不变, 且按先例不入 architecture.json)。
-- **Why**: 明说以免更新 agent 为本版本虚构结构性工作, 或对 AGENTS.md 发明 8b 文本操作。
-- **Migration**: 无 — 无事可做。本版本**没有 step 8b**: 不要改 `AGENTSPACE/AGENTS.md` 的任何一行。若工作区扫描提示需要结构树/模块/schema/AGENTS.md 变更, 均不在 v1.2.3 范围内; 保持工作区原样并报告。
+- **What**: apart from the three fixes in `parallel-workspace.sh` and three new kinds of assertions in `tests/t31-parallel-workspace.sh` (stale takeover with a GNU-emulated date / rejection of trailing backslashes on the four surfaces / idempotent stamp renewal overwriting the old stamp) this version has no changes. It adds no module, removes no module, changes no table column; the `结构` code block in `AGENTSPACE/AGENTS.md` gains no line and loses no line; the five `templates/*.md` and `.gitignore` are identical to v1.2.2; `versions/v1.2.3/architecture.json` differs from v1.2.2 only in the version field; there are no new constants (`MERGE_STALE_SECONDS` keeps its value and, by precedent, is not entered into architecture.json).
+- **Why**: stated explicitly so the update agent does not invent structural work for this version, or invent 8b text operations for AGENTS.md.
+- **Migration**: none — nothing to do. This version **has no step 8b**: do not change a single line of `AGENTSPACE/AGENTS.md`. If the workspace scan suggests a structure-tree/module/schema/AGENTS.md change is needed, it is outside v1.2.3; leave the workspace as is and report.

@@ -4,14 +4,14 @@ Upgrade from v1.2.0. Date: 2026-09-07
 
 ## Summary
 
-- **new-plan.sh slug 硬校验**: plan 标题必须产出合规 slug — 小写英文词、数字、单连字符(正则 `^[a-z0-9]+(-[a-z0-9]+)*$`); 中文/大写/下划线/标点/空标题在写入任何文件或表行**之前**被硬拒(exit 非 0), 报错提示改用小写英文标题。只对未来新建 plan 生效 — 存量 plan 文件、文件名与索引行一律不动。
-- 本版本无其他变更: 无模块/结构树/template/schema 变更, 无 AGENTS.md 文本操作(无 step 8b)。
+- **new-plan.sh slug hard validation**: a plan title must produce a compliant slug — lowercase English words, digits, single hyphens (regex `^[a-z0-9]+(-[a-z0-9]+)*$`); Chinese/uppercase/underscore/punctuation/empty titles are hard-rejected (exit non-zero) **before** any file or table row is written, and the error suggests retrying with a lowercase English title. Applies only to newly created plans — existing plan files, filenames and index rows stay untouched.
+- This version has no other changes: no module/structure-tree/template/schema changes, no AGENTS.md text operations (no step 8b).
 
 ## Changes
 
-### [Behavior] new-plan.sh: slug 硬校验(创建入口拒绝, 存量不动)
+### [Behavior] new-plan.sh: slug hard validation (rejected at the creation entry; existing data untouched)
 
-- **What**: `scripts/new-plan.sh` 在分配 id 之后、创建任何文件或写任何表行之前, 对标题派生的 slug 施加正则 `^[a-z0-9]+(-[a-z0-9]+)*$`(小写英文词 + 数字 + 单连字符; 无前导/尾随/连续连字符)。不合规 — 含 CJK 字节、大写字母、下划线、残留标点, 或标题全由可剥离字符组成导致 slug 为空 — 一律 `as_die` 硬拒, exit 非 0, 报错形如:
+- **What**: `scripts/new-plan.sh`, after allocating the id and before creating any file or writing any table row, applies the regex `^[a-z0-9]+(-[a-z0-9]+)*$` to the slug derived from the title (lowercase English words + digits + single hyphens; no leading/trailing/consecutive hyphens). Anything non-compliant — containing CJK bytes, uppercase letters, underscores, residual punctuation, or a slug that is empty because the title consists entirely of strippable characters — is hard-rejected via `as_die`, exit non-zero, with an error like:
 
   ```
   plan slug not allowed: "<slug>" (generated from title "<标题>") — plan filenames
@@ -19,12 +19,12 @@ Upgrade from v1.2.0. Date: 2026-09-07
   lowercase english title (words joined by hyphens)
   ```
 
-  拒绝发生在 id 展示之后, 但**不消耗 plan id**(索引/条目均未写入, 下次创建沿用同一 id)。
-- **Why**: plan 文档文件名携带 slug(`plan/todo/NNNN-<slug>.md`)。v0.2.2 修过 CJK 截断, 但大写/下划线/标点标题依旧产出不可读、难引用、跨平台脆弱的文件名; 与其事后清洗, 不如把命名契约钉死在唯一创建入口, 并在报错里直接给出合规形态, agent 无需猜测即可重试。
-- **Migration**: **handled by step 8a — 全部 `scripts/*.sh` 由规范 asset 整体替换**(本版本实际变化的仅 `new-plan.sh` 一个脚本)。无需任何手工工作区动作; 行为只影响更新**之后**的新建 plan — 存量 plan 的文件名、文档与索引行不做任何转换, 也不会被回扫校验。更新后首次 `new-plan.sh` 若用中文/大写/含标点标题会被硬拒: 换小写英文词(连字符连接)重试即可, 例如 `new-plan.sh "baseline reproduction"`。
+  The rejection happens after the id is displayed, but **does not consume a plan id** (no index/entry is written; the next creation reuses the same id).
+- **Why**: plan document filenames carry the slug (`plan/todo/NNNN-<slug>.md`). v0.2.2 fixed CJK truncation, but uppercase/underscore/punctuation titles still produced unreadable, hard-to-reference, cross-platform-fragile filenames; rather than cleaning up afterwards, pin the naming contract at the single creation entry and state the compliant form directly in the error, so the agent can retry without guessing.
+- **Migration**: **handled by step 8a — all `scripts/*.sh` are replaced wholesale by the canonical asset** (the only script actually changed in this version is `new-plan.sh`). No manual workspace action; the behavior only affects plans created **after** the update — the filenames, documents and index rows of existing plans are not converted in any way, nor are they retroactively validated. If the first `new-plan.sh` after the update uses a Chinese/uppercase/punctuation title it will be hard-rejected: retry with lowercase English words joined by hyphens, e.g. `new-plan.sh "baseline reproduction"`.
 
-### [Fix] 结构树、templates、模块清单、表 schema、AGENTS.md: 无变更
+### [Fix] structure tree, templates, module list, table schema, AGENTS.md: no changes
 
-- **What**: 本版本除 `new-plan.sh` 的 slug 校验外无任何变化。不新增模块、不删除模块、不改任何表格列; `AGENTSPACE/AGENTS.md` 的 `结构` 代码块不增一行不减一行; 五个 `templates/*.md` 与 `.gitignore` 和 v1.2.0 内容相同; `versions/v1.2.1/architecture.json` 与 v1.2.0 的差异仅限 version 字段。
-- **Why**: 明说以免更新 agent 为本版本虚构结构性工作, 或对 AGENTS.md 发明 8b 文本操作。
-- **Migration**: 无 — 无事可做。本版本**没有 step 8b**: 不要改 `AGENTSPACE/AGENTS.md` 的任何一行。若工作区扫描提示需要结构树/模块/schema/AGENTS.md 变更, 均不在 v1.2.1 范围内; 保持工作区原样并报告。
+- **What**: apart from the `new-plan.sh` slug validation this version has no changes. It adds no module, removes no module, changes no table column; the `结构` code block in `AGENTSPACE/AGENTS.md` gains no line and loses no line; the five `templates/*.md` and `.gitignore` are identical to v1.2.0; `versions/v1.2.1/architecture.json` differs from v1.2.0 only in the version field.
+- **Why**: stated explicitly so the update agent does not invent structural work for this version, or invent 8b text operations for AGENTS.md.
+- **Migration**: none — nothing to do. This version **has no step 8b**: do not change a single line of `AGENTSPACE/AGENTS.md`. If the workspace scan suggests a structure-tree/module/schema/AGENTS.md change is needed, it is outside v1.2.1; leave the workspace as is and report.

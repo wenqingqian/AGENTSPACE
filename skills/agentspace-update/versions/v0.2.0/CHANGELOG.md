@@ -33,7 +33,7 @@ Upgrade from v0.1.0. Date: 2026-07-31
 - **Migration**: existing workspaces unaffected; new inits get richer initial documentation
 
 ### [Schema] AGENTS.md: prohibition rule in discipline section
-- **What**: new bullet in 纪律: plugin development data (versions/, DEVELOPMENT.md, marketplace.json) must not be read during project work
+- **What**: new bullet in the discipline section (`纪律`): plugin development data (versions/, DEVELOPMENT.md, marketplace.json) must not be read during project work
 - **Why**: clear separation between plugin infrastructure and project data
 - **Migration**: update inserts new bullet; existing user content preserved
 

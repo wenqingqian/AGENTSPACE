@@ -8,13 +8,13 @@ Upgrade from v0.3.0. Date: 2026-08-05
 - doctor.sh gains [9] version-metadata consistency: `.agentspace-version.json` ↔ `.agentspace-architecture.json` version mismatch is now a red (was silently green)
 - new-plan/new-iteration ID allocation scans table rows too (an orphan row can no longer collide with a fresh index)
 - update flow hardening: update-version.sh auto-locates the project root (no more cwd trap), and the update skill warns on uncommitted workspace changes up front
-- init now self-checks with doctor after the first commit; status.sh gains a 推进总览 (per-plan iteration counts, recent closes, next step)
+- init now self-checks with doctor after the first commit; status.sh gains a progress overview (`推进总览`: per-plan iteration counts, recent closes, next step)
 
 ## Changes
 
 ### [Fix] doctor.sh [8]: link-level back-link check (plain-text mentions no longer pass)
 **What**: `AGENTSPACE/scripts/doctor.sh` [8] previously accepted any occurrence of the string `iteration_NNNN/readme.md` anywhere in the note file. It now extracts real markdown link targets (`](...)`) and requires one to point at the source readme — exact `iteration_NNNN/readme.md` or a relative form ending in `/iteration_NNNN/readme.md` (e.g. `../iterations/iteration_NNNN/readme.md`). Plain-text mentions, anchored links, and links to a *different* iteration's readme are all reported as missing back-links.
-**Why**: found by the synthetic third-party eval — a note whose 详情 merely mentioned the readme path passed [8] while its actual link pointed elsewhere.
+**Why**: found by the synthetic third-party eval — a note whose `详情` (details) section merely mentioned the readme path passed [8] while its actual link pointed elsewhere.
 **Migration**:
 1. **Script (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/doctor.sh` is replaced from assets.
 2. **No data migration**: notes whose back-link is an actual link to the source readme stay green; notes that only *mention* the path will newly report red — fix by turning the mention into a real link (agent-side, user-confirmed).
@@ -50,8 +50,8 @@ Upgrade from v0.3.0. Date: 2026-08-05
 **Migration**:
 1. **Plugin-side (no workspace action)**.
 
-### [Addition] status.sh 推进总览
-**What**: `AGENTSPACE/scripts/status.sh` gains a `## 推进总览` block (per-plan iteration counts from the full index, closed vs total), a `## 最近关闭` block (latest 3 closes from the entry view), and a `## 下一步` block (latest iteration's 当前状态 · 下一步 first line).
+### [Addition] status.sh progress overview (`推进总览`)
+**What**: `AGENTSPACE/scripts/status.sh` gains a `## 推进总览` (progress overview) block (per-plan iteration counts from the full index, closed vs total), a `## 最近关闭` (recent closes) block (latest 3 closes from the entry view), and a `## 下一步` (next step) block (the latest iteration's `当前状态 · 下一步` (current status · next steps) first line).
 **Why**: project-progress tracking previously required manually reading indexes.
 **Migration**:
 1. **Script (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/status.sh` is replaced from assets.

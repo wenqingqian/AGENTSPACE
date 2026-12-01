@@ -215,17 +215,16 @@ for d in dirs:
         issues.append(f"[3] {d}: CHANGELOG has no '### [Tag]' change blocks")
     if "**Migration" not in cl:
         issues.append(f"[3] {d}: CHANGELOG has no '**Migration' guidance")
-    # Changelog language (DEVELOPMENT.md): Chinese through v1.7.3 (the
-    # historical archives are not retro-fitted; the consistently Chinese era
-    # starts at v0.4.1), English from v1.7.4 on. Robust heuristic per era:
-    # the ## Summary section must carry CJK before v1.7.4 and none after it.
+    # Changelog language (DEVELOPMENT.md): English for every archive. The
+    # historical Chinese changelogs were translated in the v1.7.4 follow-up;
+    # quoted legacy anchors, code blocks and commands stay verbatim (they are
+    # data the migration executes), but the prose and headings are English.
     sec = re.search(r"## Summary\n(.*?)(?:\n## |\Z)", cl, re.S)
-    if vkey(d[1:]) >= (1, 7, 4):
-        if not sec or re.search(r"[\u4e00-\u9fff]", sec.group(1)):
-            issues.append(f"[3] {d}: Summary section carries CJK characters (CHANGELOG.md must be English per DEVELOPMENT.md since v1.7.4)")
-    elif vkey(d[1:]) >= (0, 4, 1):
-        if not sec or not re.search(r"[\u4e00-\u9fff]", sec.group(1)):
-            issues.append(f"[3] {d}: Summary section has no CJK characters (CHANGELOG.md must be Chinese per DEVELOPMENT.md)")
+    # quoted legacy literals in inline code are migration data, not prose
+    bt = chr(96)
+    summary = re.sub(bt + "[^" + bt + "]*" + bt, "", sec.group(1)) if sec else ""
+    if not sec or re.search(r"[\u4e00-\u9fff]", summary):
+        issues.append(f"[3] {d}: Summary section carries CJK characters outside inline code (CHANGELOG.md must be English per DEVELOPMENT.md)")
 
 # [4] constants contract: SEC_/STATUS_ in lib.sh, RESULT_/RESUME_ in templates.
 # Reverse pass: every constant declared readonly in lib.sh must exist in the

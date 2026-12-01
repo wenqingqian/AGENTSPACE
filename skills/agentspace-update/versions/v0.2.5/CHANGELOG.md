@@ -11,7 +11,7 @@ Upgrade from v0.2.4. Date: 2026-08-02
 ## Changes
 
 ### [Addition] Wrap-up protocol (agent discipline, MUST)
-- **What**: daily skill requires before ending any project work session: ① update in-progress readme 当前状态·下一步 ② run doctor.sh (hard errors resolved, warnings reported) ③ milestone commit
+- **What**: daily skill requires before ending any project work session: ① update in-progress readme `当前状态 · 下一步` ② run doctor.sh (hard errors resolved, warnings reported) ③ milestone commit
 - **Why**: silent drift (stale readme, skipped commit) was undetectable; doctor was only run "when suspected corrupt"
 - **Migration**: behavior-only (SKILL.md/AGENTS.md text). No workspace files change.
 
@@ -21,16 +21,16 @@ Upgrade from v0.2.4. Date: 2026-08-02
 - **Migration**: script replaced by step 8a. Behavior change only.
 
 ### [Addition] Result-section quality gates (close-iteration.sh / complete-plan.sh)
-- **What**: close-iteration refuses if readme 结果 section still contains the template placeholder comment; complete-plan refuses if plan doc 结果 section contains its placeholder (first line of the two-line comment). Constants `RESULT_PH_ITER` / `RESULT_PH_PLAN` in lib.sh must match template comments exactly.
+- **What**: close-iteration refuses if the readme's `结果` (result) section still contains the template placeholder comment; complete-plan refuses if the plan doc's `结果` section contains its placeholder (first line of the two-line comment). Constants `RESULT_PH_ITER` / `RESULT_PH_PLAN` in lib.sh must match template comments exactly.
 - **Why**: closing/completing with an untouched (empty) result section produced useless records
-- **Migration**: scripts replaced by step 8a. Existing filled documents are unaffected (placeholder absent). Documents never filled will now be refused at close/complete — agent must fill 结果 first (this is the intent).
+- **Migration**: scripts replaced by step 8a. Existing filled documents are unaffected (placeholder absent). Documents never filled will now be refused at close/complete — agent must fill the `结果` section first (this is the intent).
 
 ### [Fix] doctor.sh tip no longer contradicts scripts-only discipline
 - **What**: end tip now says: do not hand-edit tables on your own; discuss repair with the user; a one-time manual fix explicitly confirmed by the user is the only allowed exception
 - **Why**: old tip ("can be fixed by editing the corresponding rows") directly contradicted the scripts-only rule
 
 ### [Addition] MUST/SHOULD/MAY rule levels
-- **What**: rule-level legend added to SKILL.md §2 and AGENTS.md 纪律; `[MUST]` tagged on the 5 hard rules (English plan titles, user confirmation, scripts-only, no hand-edit on script errors, wrap-up protocol)
+- **What**: rule-level legend added to SKILL.md §2 and AGENTS.md's discipline section (`纪律`); `[MUST]` tagged on the 5 hard rules (English plan titles, user confirmation, scripts-only, no hand-edit on script errors, wrap-up protocol)
 - **Why**: agents could not distinguish hard rules (damage on violation) from best practices
 - **Migration**: text-only.
 
@@ -49,7 +49,7 @@ Upgrade from v0.2.4. Date: 2026-08-02
 - **Migration**: script replaced by step 8a. Behavior change only. Agent-managed tables (notes/utils/examples/data) are intentionally NOT checked (free-form content).
 
 ### [Addition] Files-touched convention (iteration readme template)
-- **What**: template "代码变更 (diff)" comment now shows `- 文件: path/to/file.py` example lines; SKILL.md iteration workflow instructs listing touched file paths
+- **What**: the template's `代码变更 (diff)` comment now shows `- 文件: path/to/file.py` example lines; SKILL.md iteration workflow instructs listing touched file paths
 - **Why**: makes "which plan touched file Y" greppable
 - **Migration**: template replaced by step 8a. Existing readmes not retrofitted (convention applies to new iterations). No script enforces it.
 

@@ -14,7 +14,7 @@ Upgrade from v0.3.3. Date: 2026-08-05
 - `handoff/index.md` — table `name | description | location | time`, written ONLY by `AGENTSPACE/scripts/handoff.sh` (committed contract, same discipline as plan.md)
 - `handoff/handoff_<name>.md` — the disposable snapshot (gitignored via `handoff/handoff_*.md`)
 - `AGENTSPACE/scripts/handoff.sh` — `--produce --name X [--description Y]` (validates name/location free, refuses on conflict — no `-2`/`-3` auto-renaming; creates the file from the template + indexes it), `--list`, `--consume [--keep] --name X` (deletes file + index row; `--keep` keeps both)
-- `AGENTSPACE/templates/handoff.md` — content template (项目上下文 / 当前状态 / 本次会话 / 下一步 / 开放问题 / 引用)
+- `AGENTSPACE/templates/handoff.md` — content template (project context `项目上下文` / current status `当前状态` / this session `本次会话` / next steps `下一步` / open questions `开放问题` / references `引用`)
 - Commands `/agentspace-handoff-produce` and `/agentspace-handoff-consume` + skill `agentspace-handoff` (EN + ZH): produce flow = update persistent docs → status snapshot → semantic name → `handoff.sh --produce` → fill sections → milestone commit; consume flow = `--list` or `--name` → read fully → `--consume`
 
 **Why**: sessions previously rebuilt context from scratch (AGENTS.md + tests.md + iterations.md + indexes); closing a session lost anything not written into the resume block. A one-shot handoff makes the next session start from a purpose-built context snapshot, with the disposable file deleted on consumption.
@@ -23,16 +23,16 @@ Upgrade from v0.3.3. Date: 2026-08-05
 1. **Scripts/templates/.gitignore (handled by step 8a — no manual work)**: `AGENTSPACE/scripts/handoff.sh`, `AGENTSPACE/templates/handoff.md`, and the updated `.gitignore` are replaced from assets.
 2. **New module (step 8b — agent action)**: create `AGENTSPACE/handoff/index.md` by copying `skills/agentspace-init/assets/agentspace/handoff/index.md` from the plugin assets. `handoff.sh` also self-initializes the index if absent (belt and braces).
 3. **AGENTS.md (step 8b — agent action, exact insertions)**:
-   - In the 结构 tree block, insert this line BEFORE the `├── templates/` line:
+   - In the structure tree block (`结构`), insert this line BEFORE the `├── templates/` line:
      `├── handoff/           ← 一次性会话交接文件 + index.md(由 scripts/handoff.sh 维护, 文件不入 git)`
    - Also update the existing `├── templates/` line — append `/ handoff` to its description (the templates dir gained `handoff.md`):
      `├── templates/         ← 文档模板(plan / iteration-readme / module-entry / note / handoff)`
-   - In the 模块 section, insert this block AFTER the `### register` bullet block:
+   - In the module section (`模块`), insert this block AFTER the `### register` bullet block:
      `### handoff —— 一次性会话交接 (handoff/)`
      `- **what**: 会话结束时生成的一次性上下文快照, 新会话读取后即销毁(consume); 支持多个 handoff 并存, index.md 登记 name/description/location/time`
      `- **when**: 关闭会话前收尾时(任何情况都可用, 不要求有进行中 plan); 新会话开始时消费`
      `- **how**: `/agentspace-handoff-produce [--name <名>] [--description <说明>]` → 填充内容 → 新会话 `/agentspace-handoff-consume --name <名> [--keep]`; 所有写操作经 `scripts/handoff.sh`(名字冲突会拒绝, 不会自动加后缀)`
-   - In 读取规则 item 2, replace the second half after "任务相关时读 plan.md;" with:
+   - In the reading rules (`读取规则`) item 2, replace the second half after `任务相关时读 plan.md;` with:
      `会话续接时: 有 handoff 先读 `handoff/index.md` 选最新并 consume, 否则读 `iterations/latest/readme.md` 的"当前状态 · 下一步"`
    Idempotency: if the structure tree already contains `handoff/`, leave it as-is.
 4. **Command renames (plugin-side, no workspace action — but read on)**: `/init-agentspace` → `/agentspace-init`, `/update-agentspace` → `/agentspace-update`, `/doctor-agentspace` → `/agentspace-doctor`. Old command names no longer exist. Workspace docs written by the agent (AGENTS.md content, notes) may still mention old names — update them opportunistically when touched (agent-side, not a gate).

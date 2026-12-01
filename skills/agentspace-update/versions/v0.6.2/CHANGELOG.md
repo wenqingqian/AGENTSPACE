@@ -4,17 +4,17 @@ Upgrade from v0.6.1. Date: 2026-08-16
 
 ## Summary
 
-- 新增 Codex 摄取所要求的 `.codex-plugin/plugin.json`，并纳入版本同步、清单校验与回归测试。
-- 共享 skills、命令语义、工作区 assets 和用户脚本与 v0.6.1 完全一致；调用符号由平台处理，不进入 skill description 或正文。
+- Adds the `.codex-plugin/plugin.json` required for Codex ingestion, and includes it in version sync, manifest validation, and regression tests.
+- Shared skills, command semantics, workspace assets, and user scripts are identical to v0.6.1; the invocation symbol is handled by the platform and does not enter the skill description or body.
 
 ## Changes
 
-### [Addition] Codex 标准插件清单
-- **What**: 仓库根新增 `.codex-plugin/plugin.json`，声明 `agentspace` v0.6.2、共享 `./skills/`、作者、界面元数据、默认提示词和现有 `icons/icon.png` 资源。既有 `.zcode-plugin/plugin.json`、`marketplace.json` 与 `commands/` 原样保留。
-- **Why**: Codex 插件摄取要求标准 manifest；这是平台注册层兼容，不应改变共享 skill 的触发语义或工作区行为。
-- **Migration**: plugin-side。现有 `AGENTSPACE/` 工作区无需创建或复制任何插件清单；更新 agent 不修改用户本机 marketplace，也不执行本地安装。
+### [Addition] Codex standard plugin manifest
+- **What**: The repository root gains `.codex-plugin/plugin.json`, declaring `agentspace` v0.6.2, the shared `./skills/`, author, interface metadata, default prompt, and the existing `icons/icon.png` resource. The existing `.zcode-plugin/plugin.json`, `marketplace.json`, and `commands/` are kept as-is.
+- **Why**: Codex plugin ingestion requires a standard manifest; this is platform registration-layer compatibility and should not change the trigger semantics of the shared skills or workspace behavior.
+- **Migration**: plugin-side. Existing `AGENTSPACE/` workspaces need not create or copy any plugin manifest; the update agent does not modify the user's local marketplace and does not perform a local install.
 
-### [Addition] 双清单版本同步与发布校验
-- **What**: `new-version.sh` 同步两份 manifest 的版本；`verify-release.sh` 校验 Codex manifest 的必填字段、相对资源路径和跨标记版本一致性；`tests/t20-plugin-manifest.sh` 验证清单契约、既有 commands 保留，以及共享 skill 未引入平台名称分支。
-- **Why**: 新增注册格式后必须防止后续版本漏同步，同时用回归测试固定“manifest 兼容、共享能力不分叉”的边界。
-- **Migration**: workspace-side 无脚本、模板、`.gitignore` 或 `AGENTS.md` 内容变化，不执行 step 8a 内容迁移或 step 8b 文本操作。仅执行标准 step 8c：运行 `skills/agentspace-update/scripts/update-version.sh 0.6.2` 更新 `AGENTSPACE/.agentspace-version.json`，再复制 `skills/agentspace-update/versions/v0.6.2/architecture.json` 到 `AGENTSPACE/.agentspace-architecture.json`；架构内容与 v0.6.1 相同，仅版本号更新。
+### [Addition] Dual-manifest version sync and release validation
+- **What**: `new-version.sh` syncs the versions of both manifests; `verify-release.sh` validates the Codex manifest's required fields, relative resource paths, and cross-marker version consistency; `tests/t20-plugin-manifest.sh` verifies the manifest contract, that existing commands are preserved, and that the shared skills introduce no platform-name branches.
+- **Why**: After a new registration format is added, later versions must not miss the sync, and regression tests pin the boundary of "manifest compatible, shared capabilities not forked".
+- **Migration**: workspace-side has no changes to scripts, templates, `.gitignore`, or `AGENTS.md` content; do not perform step 8a content migration or step 8b text operations. Perform only the standard step 8c: run `skills/agentspace-update/scripts/update-version.sh 0.6.2` to update `AGENTSPACE/.agentspace-version.json`, then copy `skills/agentspace-update/versions/v0.6.2/architecture.json` to `AGENTSPACE/.agentspace-architecture.json`; the architecture content is the same as v0.6.1, only the version number changes.

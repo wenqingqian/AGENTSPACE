@@ -5,7 +5,7 @@ Upgrade from v0.2.2. Date: 2026-07-31
 ## Summary
 
 - Iteration redefined: **code/state change step within a plan** (progressive), not "experiment round"
-- iteration-readme.md template: 改动摘要 → 代码变更 (diff); environment section records start/end host commit sha
+- iteration-readme.md template: `改动摘要` (change summary) → `代码变更 (diff)` (code changes); environment section records start/end host commit sha
 - Iteration creation rules: plan-only, user confirmation required, meaningful code changes only, no 1:1 commit mapping
 - Plan creation rules (from v0.2.2): English titles ONLY, user confirmation, no trivial tasks
 
@@ -13,7 +13,7 @@ Upgrade from v0.2.2. Date: 2026-07-31
 
 ### [Schema] Iteration redefinition (concept + template)
 
-**What**: iteration semantics changed from "experiment round" (实验轮次) to "code/state change step within a plan" (代码变更迭代). The iteration-readme template section `## 改动摘要` was renamed to `## 代码变更 (diff)`.
+**What**: iteration semantics changed from "experiment round" (`实验轮次`) to "code/state change step within a plan" (`代码变更迭代`). The iteration-readme template section `## 改动摘要` was renamed to `## 代码变更 (diff)`.
 
 **Why**: iterations track repository state changes while implementing a plan — they may include experiment validation (hence data/), but are fundamentally about code changes.
 
@@ -23,7 +23,7 @@ Upgrade from v0.2.2. Date: 2026-07-31
 
 2. Update `AGENTSPACE/AGENTS.md` — replace the iterations module description:
 
-   a. In the **结构** code block, replace:
+   a. In the structure code block (`结构`), replace:
    ```
    ├── iterations/        ← index.md(全量索引) + latest 软连接 + iteration_NNNN/{readme.md, data/}
    ```
@@ -32,7 +32,7 @@ Upgrade from v0.2.2. Date: 2026-07-31
    ├── iterations/        ← index.md(全量索引) + latest 软连接 + iteration_NNNN/{readme.md, data/(实验产物+代码diff)}
    ```
 
-   b. In the **模块: what / when / how** section, replace the entire `### iterations —— 实验轮次` subsection with:
+   b. In the module section (`模块: what / when / how`), replace the entire `### iterations —— 实验轮次` subsection with:
    ```markdown
    ### iterations —— 代码变更迭代 (iterations.md + iterations/)
    - **what**: 实现 plan 过程中的一次**代码/仓库状态变更**(递进关系, 一轮接一轮); 常伴随实验验证, 所以有 readme + data/; **每个 iteration 必属且仅属一个 plan**, 一个 plan 可含多个 iteration
@@ -47,7 +47,7 @@ Upgrade from v0.2.2. Date: 2026-07-31
 
 3. **Existing iteration readmes are NOT modified** — old readmes keep their sections. Only new iterations use the new template. No data transformation needed.
 
-4. **Convention change only**: no scripts changed (close-iteration.sh touches only the status line and 日志 section, unaffected by the 改动摘要→代码变更 rename). doctor.sh / status.sh do not parse template sections.
+4. **Convention change only**: no scripts changed (close-iteration.sh touches only the status line and the log (`日志`) section, unaffected by the `改动摘要`→`代码变更` rename). doctor.sh / status.sh do not parse template sections.
 
 ### [Breaking] Iteration creation rules (agent behavior)
 

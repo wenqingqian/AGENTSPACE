@@ -4,37 +4,37 @@ Upgrade from v1.0.1. Date: 2026-09-07
 
 ## Summary
 
-- **AGENTS.md: 用户所有的 用户规则 节 + 纪律 新增两条 MUST(用户规则守护 / 注释卫生)**: 内置固定规则与用户蒸馏的工作规则拆为两个同级节 — 内置 纪律 节保持插件所有、可与 asset 逐字节机械比对升级; 新增 用户规则 节归用户所有, 更新永不改写。存量工作区需一次性拆分迁移(step 8b, 精确文本操作见下), 把用户蒸馏的纪律行带入新节。
-- **commit 门: 只报告(report-only)的扩网候选层** — lib.sh 新增 `COMMIT_CANDIDATE_PLAN_RE` / `COMMIT_CANDIDATE_ITER_RE`; commit-check.sh 在禁令扫描之外额外打印不阻断的 CANDIDATES(plan/iteration 词与数字相邻、任意分隔符)。候选绝不改变退出码, 由 agent 语义层逐条裁决。
-- **doctor skill 块 6/7(notes 内容质量审核、跨 plan 冲突审核)与 code-clean 批量注释审查是插件侧 skill 能力** — 无工作区迁移, 也没有任何工作区文件与之对应。
-- 本版本无模块清单、结构树、template、表 schema 变更。
+- **AGENTS.md: user-owned user-rules section + two new MUSTs in the discipline section (user-rule guard / comment hygiene)**: built-in fixed rules and user-distilled working rules are split into two sibling sections — the built-in discipline section stays plugin-owned and can be mechanically compared byte-for-byte against the asset for upgrades; the new user-rules section (`## 用户规则`) is user-owned and updates never rewrite it. Existing workspaces need a one-time split migration (step 8b, exact text operations below), carrying the user-distilled discipline lines into the new section.
+- **commit gate: report-only wide-net candidate layer** — lib.sh gains `COMMIT_CANDIDATE_PLAN_RE` / `COMMIT_CANDIDATE_ITER_RE`; commit-check.sh, beyond the ban scan, additionally prints non-blocking CANDIDATES (a plan/iteration word adjacent to digits, any separator). Candidates never change the exit code; the agent's semantic layer adjudicates them one by one.
+- **The doctor skill blocks 6/7 (notes content-quality audit, cross-plan conflict audit) and the code-clean batch comment review are plugin-side skill capabilities** — no workspace migration, and no workspace file corresponds to them.
+- This version changes no module list, structure tree, template, or table schema.
 
 ## Changes
 
-### [Addition] AGENTS.md: 用户规则节 + 纪律新增两条 MUST(拆分迁移)
+### [Addition] AGENTS.md: user-rules section + two new MUSTs in the discipline section (split migration)
 
-- **What**: `AGENTSPACE/AGENTS.md` 恰好改三处(逐字文本全部在下): ① 纪律 节新增两条 MUST 行; ② 里程碑触发行新增 `用户规则写入` 触发词; ③ 文件末尾追加用户所有的 `## 用户规则` 节。机械插入之外, 本版本的核心迁移任务是**拆分迁移**: 工作区 纪律 节中不属于 v1.0.1 内置集合的行是用户蒸馏规则, 原样移入新节。
-- **Why**: 内置纪律集合必须与 asset 逐字节一致, 未来更新才能对它做机械 diff/升级; 用户蒸馏规则必须在每次更新中原样存活 — 混在同一节里这两个目标不可能同时达成。注释卫生 把注释卫生规则(由 commit 门语义层的过程叙述检查与 code-clean 审查执法)钉为 MUST; 用户规则守护 定义用户规则的唯一产生方式(用户驱动, agent 仅可在有现象证据时启发式提议)。
-- **Migration** (**AGENTS.md (step 8b — agent 动作, 逐字插入)**; 保守模式下, 把全部五步作为 step 7 更新方案中的 AGENTS.md 条目呈现, 含 Step 3 发现的任何歧义行):
+- **What**: `AGENTSPACE/AGENTS.md` changes in exactly three places (all verbatim texts are below): (1) the discipline section gains two MUST lines; (2) the milestone trigger line gains the trigger word `用户规则写入`; (3) a user-owned `## 用户规则` section is appended at the end of the file. Beyond the mechanical insertions, the core migration task of this version is the **split migration**: lines in the workspace's discipline section that are not part of the v1.0.1 built-in set are user-distilled rules; move them verbatim into the new section.
+- **Why**: the built-in discipline set must be byte-identical to the asset so that future updates can mechanically diff/upgrade it; user-distilled rules must survive every update verbatim — with both in the same section these two goals cannot be achieved at the same time. Comment hygiene pins the comment-hygiene rule (enforced by the commit gate's semantic-layer process-narration check and the code-clean review) as a MUST; the user-rule guard defines the only way user rules come into being (user-driven; the agent may only make a heuristic proposal when there is evidence of a phenomenon).
+- **Migration** (**AGENTS.md (step 8b — agent action, verbatim insertion)**; in conservative mode, present all five steps as the AGENTS.md entry of the step 7 update plan, including any ambiguous lines found in Step 3):
 
-  **Step 0 — 幂等守卫**: 若 `AGENTSPACE/AGENTS.md` 已含 `## 用户规则` 标题(v1.0.1 工作区不应存在), 跳过 Step 4 的建节, 把 Step 3 的迁移行并入既有节。
+  **Step 0 — idempotence guard**: if `AGENTSPACE/AGENTS.md` already contains the `## 用户规则` heading (it should not exist in a v1.0.1 workspace), skip the section creation in Step 4 and merge the Step 3 migration lines into the existing section.
 
-  **Step 1 — 插入两条 MUST 行。** 精确位置: `## 纪律` 节内, 紧跟以 `- **[MUST] 脚本报错恢复**:` 开头的行之后、以 `- 内容文档(` 开头的无前缀行之前。逐字插入以下两行:
+  **Step 1 — insert the two MUST lines.** Exact position: inside the `## 纪律` section, immediately after the line beginning with `- **[MUST] 脚本报错恢复**:` and before the unprefixed line beginning with `- 内容文档(`. Insert the following two lines verbatim:
 
   ```markdown
   - **[MUST] 用户规则守护**: 用户规则节的写入/修改/删除只能经用户显式确认; agent 永不自动创建或改写用户规则; agent 提议仅限当前会话内工作或用户指示显现强规则性质时启发式提出(附现象证据), 用户拒绝后同一提议不再重复
   - **[MUST] 注释卫生**: 注释只描述代码意图与约束, 禁止过程叙述(写作日期、所用工具/skill、记账与会话上下文); 违规由 commit 门语义层与 code-clean 审查报出, 修复由用户驱动
   ```
 
-  **Step 2 — 里程碑触发行。** 找到以 `- **里程碑 git 提交**` 开头的唯一一行。在 `update 应用` 之前紧挨插入 `用户规则写入 · `, 即把子串 `examples/data 登记 · update 应用` 改为 `examples/data 登记 · 用户规则写入 · update 应用`。该行其余部分一个字不动。
+  **Step 2 — milestone trigger line.** Find the unique line beginning with `- **里程碑 git 提交**`. Immediately before `update 应用` insert `用户规则写入 · `, i.e. change the substring `examples/data 登记 · update 应用` to `examples/data 登记 · 用户规则写入 · update 应用`. Do not touch a single character of the rest of the line.
 
-  **Step 3 — 拆分迁移(本版本的核心)。** 构造 v1.0.1 内置基线: 取规范 asset `skills/agentspace-init/assets/agentspace/AGENTS.md` 的 `## 纪律` 节, 删去 Step 1 的两条 MUST 行 — 剩余部分即 v1.0.1 内置集合。把工作区 `## 纪律` 节与该基线逐行比对:
-  - 工作区中不在基线里的每一行(非逐字节相同)= 用户蒸馏规则。原样迁入新 `## 用户规则` 节(Step 4), `[MUST]`/`[SHOULD]`/`[MAY]` 标记保持原状; 迁入的行替换占位注释。
-  - 例外: 里程碑触发行是内置行, 不是用户内容 — 它在 v1.0.1→v1.1.0 的唯一差异就是 `用户规则写入 · ` 插入, Step 2 已处理。若工作区该行与基线里程碑行的差异仅为该 token, 视为内置, 不迁移。
-  - 歧义行(疑似内置行的改写/换述)绝不自动迁移: 逐条列入 step 7 更新方案的 AGENTS.md 条目, 由用户逐项决定 — 迁入 用户规则 / 留在 纪律 / 丢弃。
-  - Step 1–3 完成后, 工作区 纪律 节必须与 asset 的 纪律 节逐字节相同(任何残余差异要么是等待用户 Step 3 决定的用户内容, 要么是错误 — 重新核对)。
+  **Step 3 — split migration (the core of this version).** Construct the v1.0.1 built-in baseline: take the `## 纪律` section of the canonical asset `skills/agentspace-init/assets/agentspace/AGENTS.md` and delete the two MUST lines from Step 1 — what remains is the v1.0.1 built-in set. Compare the workspace `## 纪律` section line by line against this baseline:
+  - Every line in the workspace that is not in the baseline (not byte-identical) is a user-distilled rule. Move it verbatim into the new `## 用户规则` section (Step 4), keeping its `[MUST]`/`[SHOULD]`/`[MAY]` marker as is; the migrated lines replace the placeholder comment.
+  - Exception: the milestone trigger line is a built-in line, not user content — its only difference from v1.0.1 to v1.1.0 is the insertion of `用户规则写入 · `, which Step 2 already handles. If the difference between this workspace line and the baseline milestone line is only that token, treat it as built-in and do not migrate it.
+  - Ambiguous lines (suspected rewrites/rephrasings of built-in lines) must never be migrated automatically: list them one by one in the AGENTS.md entry of the step 7 update plan and let the user decide each — migrate to user rules / keep in discipline / discard.
+  - After Steps 1–3 the workspace discipline section must be byte-identical to the asset's discipline section (any remaining difference is either user content awaiting the user's Step 3 decision or an error — recheck).
 
-  **Step 4 — 追加新节** 到 `AGENTSPACE/AGENTS.md` 最末尾(纪律 节之后, 节前空一行), 逐字:
+  **Step 4 — append the new section** at the very end of `AGENTSPACE/AGENTS.md` (after the discipline section, with one blank line before the section), verbatim:
 
   ```markdown
   ## 用户规则
@@ -45,31 +45,31 @@ Upgrade from v1.0.1. Date: 2026-09-07
   <!-- 用户规则条目从此处追加 -->
   ```
 
-  Step 3 发现用户蒸馏行时, 由它们替换 `<!-- 用户规则条目从此处追加 -->` 占位行(一条一规则, 标记不变); 没有用户蒸馏行则占位行保留。
+  When Step 3 finds user-distilled lines, they replace the `<!-- 用户规则条目从此处追加 -->` placeholder line (one rule per line, markers unchanged); if there are no user-distilled lines, the placeholder line stays.
 
-  **BAD migration(绝不允许的做法)**: "加上新的 用户规则 节, 并把 纪律 同步到最新 asset" — 无锚点、无逐字文本、无拆分分析。具体败法两种: 用内置集合覆盖工作区 纪律 节(悄悄销毁用户蒸馏规则 — 数据丢失), 或者建了一个空 用户规则 节而用户蒸馏规则仍滞留在 纪律 里(下次更新的内置 diff 会把它们误读为漂移)。
+  **BAD migration (what must never be done)**: "add the new user-rules section and sync the discipline section to the latest asset" — no anchor, no verbatim text, no split analysis. Two concrete failure modes: overwrite the workspace discipline section with the built-in set (silently destroying user-distilled rules — data loss), or create an empty user-rules section while the user-distilled rules still linger in the discipline section (the next update's built-in diff will misread them as drift).
 
-### [Addition] commit 门扩网候选层(lib.sh + commit-check.sh)
+### [Addition] commit gate wide-net candidate layer (lib.sh + commit-check.sh)
 
-- **What**: `scripts/lib.sh` 新增两个 readonly 常量, 逐字记录于 `versions/v1.1.0/architecture.json`:
+- **What**: `scripts/lib.sh` gains two readonly constants, recorded verbatim in `versions/v1.1.0/architecture.json`:
 
   ```
   COMMIT_CANDIDATE_PLAN_RE="(^|[^[:alnum:]_])plan[[:space:]_:-]*[0-9]"
   COMMIT_CANDIDATE_ITER_RE="(^|[^[:alnum:]_])iteration[[:space:]_:-]*[0-9]"
   ```
 
-  `scripts/commit-check.sh` 现在还会在与禁令扫描相同的两个面(整条 message 草稿 + 暂存 diff 的新增行)上打印只报告的 CANDIDATES 清单, 撒网比标准禁令对更宽: plan/iteration 词 + 任意分隔符(`- _ :` 空格, 或无)+ 数字, 如 `plan-12`、`plan_12`、"plan 13"、`iteration:34`。已被标准禁令对命中的行绝不会再列为候选。
-- **Why**: 标准禁令对刻意收窄(前导零锚定、单一分隔符形态)以做到零误报, 因此变体拼写完全逃逸。候选层把这些形态捞出来交给 agent 显式裁决 — 候选绝不阻断、绝不改变退出码(硬命中仍 exit 1); agent 必须对每条候选给出带理由的裁决(带理由放行, 或改写)。
-- **Migration**: handled by step 8a — 全部 `scripts/*.sh` 由规范 asset 整体替换(本版本实际变化的是 lib.sh 与 commit-check.sh, 其余十个脚本逐字节相同), `templates/*.md` 与 `.gitignore` 由同一步替换且本版本无变化。**本块无需任何手工工作区操作。**
+  `scripts/commit-check.sh` now also prints a report-only CANDIDATES list on the same two surfaces as the ban scan (the whole message draft + the added lines of the staged diff), with a wider net than the standard ban pairs: plan/iteration word + any separator (`- _ :`, space, or none) + digits, e.g. `plan-12`, `plan_12`, "plan 13", `iteration:34`. Lines already hit by the standard ban pairs are never listed as candidates.
+- **Why**: the standard ban pairs are deliberately narrow (leading-zero anchored, single separator form) so as to achieve zero false positives, which is why variant spellings escape entirely. The candidate layer fishes those out for explicit adjudication by the agent — candidates never block and never change the exit code (a hard hit is still exit 1); the agent must give a reasoned adjudication for each candidate (allow with a reason, or rewrite).
+- **Migration**: handled by step 8a — all `scripts/*.sh` are replaced wholesale by the canonical asset (what actually changes in this version is lib.sh and commit-check.sh; the other ten scripts are byte-identical), `templates/*.md` and `.gitignore` are replaced by the same step and are unchanged in this version. **This block requires no manual workspace operation.**
 
-### [Behavior] doctor 块 6/7 + code-clean 批量注释审查(插件侧能力)
+### [Behavior] doctor blocks 6/7 + code-clean batch comment review (plugin-side capabilities)
 
-- **What**: doctor skill 的 `--major` 模式新增块 6(notes 内容质量审核: outdated/wrong 两判定 + 证据链, 永远只报告)与块 7(跨 plan 冲突审核: 只审 plan×plan 与 plan×知识两类矛盾 — 重复/交叠明确不算发现), 以及 `--major` 必须作为本会话唯一主任务运行的规则。code-clean skill 新增过程叙述注释维度作为 WARN 候选(日期叙述、工具/skill 来源 — agent 裁决, 绝不硬阻断)与批量注释审查模式(全文件、多 subagent、只报告、仅用户显式触发, 范围 = 本会话 commit 触及的文件)。
-- **Why**: 需要对大体量内容做判断的审计属于 agent 语义层而非脚本; 把它们定位为插件侧 skill 能力, 工作区脚本保持确定性。
-- **Migration**: **仅插件侧 skill 文本 — 本块工作区无需任何迁移动作。** 块 6/7 与批量审查没有任何对应的工作区文件: 不要为此创建、编辑或查找任何工作区文件。(工作区 `scripts/doctor.sh` 本版本未变; 但它与其他脚本一样照常由 step 8a 刷新。)
+- **What**: the doctor skill's `--major` mode gains block 6 (notes content-quality audit: outdated/wrong verdicts + evidence chain, always report-only) and block 7 (cross-plan conflict audit: only plan×plan and plan×knowledge contradictions — duplicates/overlaps explicitly do not count as findings), plus the rule that `--major` must run as the session's only main task. The code-clean skill gains a process-narration comment dimension as a WARN candidate (date narration, tool/skill provenance — agent-adjudicated, never a hard block) and a batch comment review mode (whole-file, multi-subagent, report-only, only on explicit user request, scope = files touched by this session's commits).
+- **Why**: audits that require judgment over large volumes of content belong to the agent's semantic layer rather than scripts; positioning them as plugin-side skill capabilities keeps workspace scripts deterministic.
+- **Migration**: **plugin-side skill text only — this block requires no workspace migration action.** Blocks 6/7 and the batch review have no corresponding workspace file: do not create, edit, or look for any workspace file for them. (The workspace `scripts/doctor.sh` is unchanged in this version; but like the other scripts it is refreshed by step 8a as usual.)
 
-### [Fix] 结构树、templates、模块清单、表 schema: 无变更
+### [Fix] structure tree, templates, module list, table schema: no changes
 
-- **What**: 本版本不新增模块、不删除模块、不改任何表格列。`AGENTSPACE/AGENTS.md` 的 `结构` 代码块不增一行不减一行; 五个 `templates/*.md` 与 `.gitignore` 和 v1.0.1 内容相同; `versions/v1.1.0/architecture.json` 与 v1.0.1 的差异仅限 version 字段、AGENTS.md 节清单(新增 `用户规则`)与两个新常量。
-- **Why**: 明说以免更新 agent 为本版本虚构结构性工作。
-- **Migration**: 无 — 无事可做。若工作区扫描提示需要结构树/模块/schema 变更, 均不在 v1.1.0 范围内; 保持工作区原样并报告。
+- **What**: this version adds no module, removes no module, changes no table column. The `结构` code block in `AGENTSPACE/AGENTS.md` gains no line and loses no line; the five `templates/*.md` and `.gitignore` are identical to v1.0.1; `versions/v1.1.0/architecture.json` differs from v1.0.1 only in the version field, the AGENTS.md section list (new `用户规则`) and the two new constants.
+- **Why**: stated explicitly so the update agent does not invent structural work for this version.
+- **Migration**: none — nothing to do. If the workspace scan suggests a structure-tree/module/schema change is needed, it is outside v1.1.0; leave the workspace as is and report.
