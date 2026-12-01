@@ -23,7 +23,7 @@ rc=$?
 set -e
 [ "$rc" -eq 0 ] || fail "init-light exited $rc: $OUT"
 assert_output_contains "$OUT" "== AGENTSPACE initialized (light — plan module only) =="
-assert_output_contains "$OUT" "初始化一致性 ✓"
+assert_output_contains "$OUT" "init consistency ✓"
 [ -f "$SB/project/AGENTS.md" ] || fail "root AGENTS.md not created"
 assert_contains "$SB/project/AGENTS.md" "light edition"
 
@@ -62,7 +62,7 @@ d = json.load(open(sys.argv[1]))
 assert d["modules"] == ["plan"], d["modules"]
 assert "iterations.md" not in d["files"] and "exp.md" not in d["files"]
 assert "scripts/lib.sh" in d["files"] and "plan/index.md" in d["files"]
-assert d["files"]["plan.md"]["sections"]["Todo"]["columns"] == ["ID", "计划", "基准", "创建日期", "链接"]
+assert d["files"]["plan.md"]["sections"]["Todo"]["columns"] == ["ID", "Plan", "Base", "Created", "Link"]
 EOF
 
 # --- 4) plan lifecycle works end to end ---------------------------------------
@@ -76,12 +76,12 @@ python3 - "$PLANF" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
-s = s.replace("<!-- 这个计划要达成什么(一句话、可验证的终点) -->", "land a light plan")
-s = s.replace("<!-- 完成时填写: 一句话结论 + 关键证据(iteration 引用 / 文件链接)。\n     有可迁移教训时, 同步记录 notes/ -->", "landed")
+s = s.replace("<!-- What this plan must achieve (one sentence, a verifiable end point) -->", "land a light plan")
+s = s.replace("<!-- Fill in when done: one-line conclusion + key evidence (iteration reference / file link).\n     When a lesson transfers, record it under notes/ too -->", "landed")
 open(p, "w", encoding="utf-8").write(s)
 EOF
 OUT="$(bash "$WS/scripts/complete-plan.sh" "$ID" done "light done" 2>&1)" || fail "complete-plan failed: $OUT"
-assert_output_contains "$OUT" "→ 完成"
+assert_output_contains "$OUT" "→ done"
 assert_output_contains "$OUT" "light workspace (no iterations/notes module)"
 assert_output_contains "$OUT" 'git -C "'
 assert_output_not_contains "$OUT" "notes.md notes/"
@@ -97,8 +97,8 @@ r = subprocess.run([f"{ws}/scripts/new-base-plan.sh", "keep the light direction"
 assert r.returncode == 0, r.stderr
 f = glob.glob(f"{ws}/plan/base/0001-*.md")[0]
 s = open(f, encoding="utf-8").read()
-assert "<!-- 方向: 这个基准锚定什么方向" in s
-s = s.replace("<!-- 方向: 这个基准锚定什么方向", "anchor: plans stay plan-only")
+assert "<!-- Direction: what direction this baseline anchors" in s
+s = s.replace("<!-- Direction: what direction this baseline anchors", "anchor: plans stay plan-only")
 open(f, "w", encoding="utf-8").write(s)
 r = subprocess.run([f"{ws}/scripts/activate-base-plan.sh", "0001"], capture_output=True, text=True)
 assert r.returncode == 0, r.stderr
@@ -143,7 +143,7 @@ git -C "$WS" add -A -- . && git -C "$WS" -c user.name=t -c user.email=t@t commit
 assert_ok bash "$WS/scripts/doctor.sh"
 OUT="$(bash "$WS/scripts/status.sh" 2>&1)"
 assert_output_contains "$OUT" "next: plan 0002"
-assert_output_contains "$OUT" "base 1 生效"
+assert_output_contains "$OUT" "base 1 active"
 
 # --- 9) re-init guard ----------------------------------------------------------
 set +e
@@ -178,7 +178,7 @@ ITERF="$WS/iterations/iteration_$(printf '%04d' 1)/readme.md"
 python3 - "$ITERF" <<'EOF'
 import sys
 s = open(sys.argv[1], encoding="utf-8").read()
-s = s.replace("<!-- 会话续接块:", "续接块已更新:")
+s = s.replace("<!-- session-resume block:", "resume block updated:")
 open(sys.argv[1], "w", encoding="utf-8").write(s)
 EOF
 # the expanded workspace is a valid full workspace: doctor green

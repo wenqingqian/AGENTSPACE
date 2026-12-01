@@ -46,7 +46,7 @@ assert_output_contains "$OUT" "plan:$NEXT"
 python3 - "$WS"/plan/todo/"$CID"-*.md <<'EOF'
 import sys
 p = sys.argv[1]
-s = open(p).read().replace("<!-- 完成时填写: 一句话结论", "一句话结论: done probe")
+s = open(p).read().replace("<!-- Fill in when done: one-line conclusion", "conclusion: done probe")
 open(p, "w").write(s)
 EOF
 bash "$WS/scripts/complete-plan.sh" "$CID" done "done probe" >/dev/null
@@ -146,21 +146,21 @@ CODE=0; OUT="$(bash "$CC" "$SB/other-wt" "self check token" 2>&1)" || CODE=$?
 # ============ 5. doctor [0]: dirty ledger names the active lanes ============
 printf 'dirty probe\n' > "$WS/notes/dirty-probe.md"
 OUT="$(bash "$DOC" 2>&1 || true)"
-assert_output_contains "$OUT" "并行泳道活跃"
+assert_output_contains "$OUT" "active parallel lanes"
 assert_output_contains "$OUT" "$L1:doing"
 assert_output_contains "$OUT" "$L2:doing"
 
 # removing one lane drops it from the attribution list (the other still shows)
 bash "$PWS" --remove "$L2" >/dev/null
 OUT="$(bash "$DOC" 2>&1 || true)"
-assert_output_contains "$OUT" "并行泳道活跃"
+assert_output_contains "$OUT" "active parallel lanes"
 assert_output_contains "$OUT" "$L1:doing"
 assert_output_not_contains "$OUT" "$L2:doing"
 
 # without active lanes the warning stays the plain milestone-commit reminder
 bash "$PWS" --remove "$L1" >/dev/null
 OUT="$(bash "$DOC" 2>&1 || true)"
-assert_output_not_contains "$OUT" "并行泳道活跃"
+assert_output_not_contains "$OUT" "active parallel lanes"
 
 # --remove cascades the removed plan's own rows too (self-echo fix keeps the
 # cascade surface intact): broadcast (src L1) and direct note (dst L1) must go

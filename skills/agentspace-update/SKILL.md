@@ -35,7 +35,7 @@ Preflight is read-only and may be re-run at any time.
 
 ### 2. Mode
 
-Default **conservative**: the plan is confirmed before anything is touched. **Aggressive** only when the user passed `--force` or explicitly said "aggressive update" / "激进更新" in this conversation; it skips the step-5 confirmation and nothing else — deletions, schema changes and operations on user content are listed and confirmed individually in every mode.
+Default **conservative**: the plan is confirmed before anything is touched. **Aggressive** only when the user passed `--force` or explicitly said "aggressive update" in this conversation; it skips the step-5 confirmation and nothing else — deletions, schema changes and operations on user content are listed and confirmed individually in every mode.
 
 ### 3. Load the changelog chain
 
@@ -102,7 +102,7 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
 
 Record every `CHANGED` line: they are the commit manifest. The script replaces scripts and templates and rebuilds `.gitignore` keeping the workspace's own ignore rules — never edit `.gitignore` by hand in this flow.
 
-**6.4 Changelog blocks (8b)** — apply in chain order under the global rules below. Mechanical steps go through the script: `relocate <src> <dst>`, `rewrite-path <old> <new>`, `prune <start version>` — `prune` takes the version the update started from (preflight's `current_version`); text operations on files other than AGENTS.md are executed by you. AGENTS.md is never edited by hand once the sync mechanism exists: a changelog from the first sync-carrying release on that changes it carries one sync line, run once for that version with every baseline its line names (the previous release's archived assets, one per workspace edition). Changelogs older than that carry a hand-written `**AGENTS.md (step 8b` block instead: execute each of its operations verbatim under the one-anchor rules below — that is the sanctioned exception:
+**6.4 Changelog blocks (8b)** — apply in chain order under the global rules below. Mechanical steps go through the script: `seed <rel>`, `relocate <src> <dst>`, `rewrite-path <old> <new>`, `retire-module <name>`, `rename-schema`, `prune <start version>` — `prune` takes the version the update started from (preflight's `current_version`); text operations on files other than AGENTS.md are executed by you. AGENTS.md is never edited by hand once the sync mechanism exists: a changelog from the first sync-carrying release on that changes it carries one sync line, run once for that version with every baseline its line names (the previous release's archived assets, one per workspace edition). Changelogs older than that carry a hand-written `**AGENTS.md (step 8b` block instead: execute each of its operations verbatim under the one-anchor rules below — that is the sanctioned exception:
 
 ```bash
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous X.Y.Z>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous X.Y.Z>/agents-md-light.md" --dry-run

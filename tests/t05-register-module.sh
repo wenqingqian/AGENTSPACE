@@ -14,8 +14,8 @@ assert_ok bash "$WS/scripts/register-module.sh" viz "charting lib"
 [ -f "$WS/viz/.gitkeep" ] || fail "viz/.gitkeep not created"
 [ -f "$WS/viz.md" ] || fail "viz.md entry not created"
 assert_contains "$WS/viz.md" "# viz"
-assert_contains "$WS/viz.md" "> 用途: charting lib"
-assert_contains "$WS/viz.md" "> 注册: $(date +%F)"
+assert_contains "$WS/viz.md" "> Purpose: charting lib"
+assert_contains "$WS/viz.md" "> Registered: $(date +%F)"
 assert_contains "$WS/register.md" "| viz | charting lib |"
 
 # (b) duplicate registration of the same name must fail

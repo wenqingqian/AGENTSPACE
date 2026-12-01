@@ -1,15 +1,15 @@
-# Env 实验环境
+# Env — experiment environment
 
-> 本文件是**实验环境的唯一事实来源**, 由 agent 直接维护。
-> 环境变化(换容器 / 换 conda / 换机器 / 升级依赖)必须当天更新本文件。
-> 测试脚本属于代码仓库(与代码一起版本化), 不在这里索引。
+> This file is the **single source of truth for the experiment environment**, maintained by the agent directly.
+> An environment change (new container / new conda env / new machine / dependency upgrade) is recorded here the same day.
+> Test scripts belong to code repositories (versioned with the code) and are not indexed here.
 
-## 实验环境
+## Experiment environment
 
-| 项 | 值 |
+| Item | Value |
 | --- | --- |
-| 容器/镜像 | <!-- 如 registry.xxx/team/img:tag --> |
-| conda 环境 | <!-- 如 py310-torch2.3 --> |
-| GPU/机器 | <!-- 如 8xA100, 机器名/集群 --> |
-| 关键依赖 | <!-- 版本约束, 如 torch==2.3.0 --> |
-| 其他 | <!-- 环境变量/挂载/网络等 --> |
+| Container/image | <!-- e.g. registry.xxx/team/img:tag --> |
+| conda env | <!-- e.g. py310-torch2.3 --> |
+| GPU/machine | <!-- e.g. 8xA100, machine name/cluster --> |
+| Key dependencies | <!-- version constraints, e.g. torch==2.3.0 --> |
+| Other | <!-- env vars / mounts / network --> |

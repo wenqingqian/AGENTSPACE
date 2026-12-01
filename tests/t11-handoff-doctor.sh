@@ -59,14 +59,14 @@ assert_ok bash "$DOC"
 
 # --- staleness: fresh → silent; old mtime → red with 下一步 preview, no --fix ---
 bash "$HS" --produce --name "delta" --description "过时审核" >/dev/null 2>&1
-awk '{ print; if ($0 == "## 下一步") print "- 重试推送并确认同步" }' "$WS/handoff/handoff_delta.md" > "$WS/handoff/handoff_delta.md.tmp" && mv "$WS/handoff/handoff_delta.md.tmp" "$WS/handoff/handoff_delta.md"
+awk '{ print; if ($0 == "## Next steps") print "- retry the push and confirm sync" }' "$WS/handoff/handoff_delta.md" > "$WS/handoff/handoff_delta.md.tmp" && mv "$WS/handoff/handoff_delta.md.tmp" "$WS/handoff/handoff_delta.md"
 mc
 assert_ok bash "$DOC"   # fresh handoff: no staleness finding
 touch -t 202001010000 "$WS/handoff/handoff_delta.md"
 OUT="$(bash "$DOC" 2>&1 || true)"
 assert_output_contains "$OUT" "stale handoff"
 assert_output_contains "$OUT" "delta"
-assert_output_contains "$OUT" "重试推送并确认同步"
+assert_output_contains "$OUT" "retry the push and confirm sync"
 OUT="$(bash "$DOC" --fix 2>&1 || true)"
 assert_output_contains "$OUT" "stale handoff"    # report-only: --fix must not clear it
 [ -f "$WS/handoff/handoff_delta.md" ] || fail "--fix must never delete a stale handoff file"
@@ -126,7 +126,7 @@ touch -t 202001010000 "$WS/handoff/handoff_kept.md"
 OUT="$(bash "$DOC" 2>&1 || true)"
 assert_output_contains "$OUT" "stale handoff kept"     # unmarked: red
 bash "$HS" --consume --keep --name "kept" >/dev/null 2>&1
-assert_contains "$WS/handoff/handoff_kept.md" "> 状态: kept(--keep"
+assert_contains "$WS/handoff/handoff_kept.md" "> Status: kept (--keep"
 touch -t 202001010000 "$WS/handoff/handoff_kept.md"   # make it old again despite the append
 mc
 assert_ok bash "$DOC"                                  # marked: skipped → green
@@ -140,10 +140,10 @@ OUT="$(bash "$DOC" 2>&1 || true)"
 assert_output_contains "$OUT" "stale handoff 中文交接"
 OUT="$(bash "$HS" --list 2>&1)"
 assert_output_contains "$OUT" "中文交接"
-assert_output_not_contains "$OUT" "行格式异常"   # parsed path, not the raw-row fallback
+assert_output_not_contains "$OUT" "malformed row"   # parsed path, not the raw-row fallback
 OUT="$(bash "$ST" 2>&1)"
 assert_output_contains "$OUT" "中文交接"
-assert_output_not_contains "$OUT" "行格式异常"
+assert_output_not_contains "$OUT" "malformed row"
 bash "$HS" --consume --name "中文交接" >/dev/null 2>&1
 mc
 

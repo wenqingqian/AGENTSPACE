@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Close an experiment: move manual doing|todo→done, move row into 最近完成
+# Close an experiment: move the manual doing|todo→done, move its row into Recently done
 # (truncate to 10), snapshot the config names from exp/exp_spec/exp_NNNN/
 # and the tested commit points into exp/index.md, rewrite the status line.
 # Usage: complete-exp.sh <id> <done|failed|abandoned> "result" [--commit "repo@sha[,repo@sha...]"]
@@ -7,7 +7,7 @@
 #   start ceremony). --commit records the tested key-repo commit POINTS
 # (repo@sha, complementary to an iteration's commit window). Close only when
 # the GOAL is concluded (one exp = one goal holding a group of runs; per-round
-# conclusions live in the manual's 轮次 section) — a late follow-up reopens
+# conclusions live in the manual's Rounds section) — a late follow-up reopens
 # via reopen-exp.sh instead of registering a new exp.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
@@ -18,9 +18,9 @@ RESULT="${3:-}"
 shift 3 || true
 
 case "$STATUS_ARG" in
-  done)       STATUS_CN="完成" ;;
-  failed)     STATUS_CN="失败" ;;
-  abandoned)  STATUS_CN="放弃" ;;
+  done)       STATUS_CN="done" ;;
+  failed)     STATUS_CN="failed" ;;
+  abandoned)  STATUS_CN="abandoned" ;;
   *) as_die "Status must be done|failed|abandoned" ;;
 esac
 [ -n "$RESULT" ] || as_die "Usage: complete-exp.sh <id> <done|failed|abandoned> \"result\" [--commit \"repo@sha[,repo@sha...]\"]"
@@ -53,8 +53,8 @@ else
 fi
 # Gate: results section carries a real conclusion (non-comment content —
 # keeping the template guidance comments is fine, they are not content)
-if ! as_section_filled "$SRC" "结果"; then
-  as_die "Results section is empty: $SRC — write the conclusion under '## 结果' (template guidance comments don't count as content)"
+if ! as_section_filled "$SRC" "Result"; then
+  as_die "Results section is empty: $SRC — write the conclusion under '## Result' (template guidance comments don't count as content)"
 fi
 
 # Gate: the config contract — every registered experiment carries its configs in
@@ -109,7 +109,7 @@ DEST="exp/done/$(basename "$SRC")"
 as_lock
 
 # exp.md: remove the open row (file-wide — the id is unique while open), insert
-# into 最近完成, truncate to 10
+# into Recently done, truncate to 10
 as_remove_row "$AS_ROOT/exp.md" "$ID"
 as_insert_row "$AS_ROOT/exp.md" "$SEC_RECENT" \
   "| $ID | $TITLE | $STATUS_CN | $RESULT_CELL | $DATE | [$DEST]($DEST) |"
@@ -123,12 +123,12 @@ as_set_row_cells "$AS_ROOT/exp/index.md" "$ID" "index missing exp_$ID" \
 # Move file + update status line (only after the table operations succeed)
 mv "$SRC" "$AS_ROOT/$DEST"
 if [ "$STATUS_OLD" = "doing" ]; then
-  as_replace_line "$AS_ROOT/$DEST" "$STATUS_EXP_DOING" "> 状态: $STATUS_CN ($DATE)"
+  as_replace_line "$AS_ROOT/$DEST" "$STATUS_EXP_DOING" "> Status: $STATUS_CN ($DATE)"
 else
-  as_replace_line "$AS_ROOT/$DEST" "$STATUS_TODO" "> 状态: $STATUS_CN ($DATE)"
+  as_replace_line "$AS_ROOT/$DEST" "$STATUS_TODO" "> Status: $STATUS_CN ($DATE)"
 fi
 
 echo "exp_$ID → $STATUS_CN ($DEST)"
-echo "Close only when the GOAL is concluded — per-round conclusions live in the manual's 轮次 section; a late follow-up under the same goal reopens with reopen-exp.sh $ID (no new exp)"
+echo "Close only when the GOAL is concluded — per-round conclusions live in the manual's Rounds section; a late follow-up under the same goal reopens with reopen-exp.sh $ID (no new exp)"
 echo "Next [SHOULD]: reports/figures follow the agentspace-better-exp-report skill; transferable conclusions go to notes with source exp_$ID"
 as_commit_hint "exp: complete $ID" exp.md exp/index.md exp/todo exp/doing "$DEST"

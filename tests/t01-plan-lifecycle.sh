@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # t01: plan lifecycle — new-plan creates row+doc+index entry; complete-plan
-# refuses while the 结果 placeholder is present, then moves todo→done.
+# refuses while the Result placeholder is present, then moves todo→done.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -20,12 +20,12 @@ DOC="$(ls "$WS"/plan/todo/"$ID"*.md)"
 # gate: complete refused while the result placeholder is still in the doc
 assert_fails bash "$WS/scripts/complete-plan.sh" "$ID" done "done"
 
-# agent fills the 结果 section (content docs are agent-written)
+# agent fills the Result section (content docs are agent-written)
 python3 - "$DOC" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 完成时填写: 一句话结论", "一句话结论: test done")
+s = s.replace("<!-- Fill in when done: one-line conclusion", "一句话结论: test done")
 open(p, "w").write(s)
 EOF
 
@@ -35,7 +35,7 @@ assert_output_contains "$OUT" "Next [MUST]"
 assert_contains "$WS/plan.md" "| $ID |"       # now in Done table
 [ -f "$WS/plan/done/$(basename "$DOC")" ] || fail "plan doc not moved to plan/done/"
 [ ! -f "$DOC" ] || fail "plan doc still in plan/todo/"
-assert_contains "$WS/plan/done/$(basename "$DOC")" "> 状态: 完成"
+assert_contains "$WS/plan/done/$(basename "$DOC")" "> Status: done"
 
 # truncation boundary: 12 more plans completed → Done table keeps the NEWEST 10
 i=1
@@ -47,7 +47,7 @@ while [ "$i" -le 12 ]; do
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 完成时填写: 一句话结论", "一句话结论: trunc")
+s = s.replace("<!-- Fill in when done: one-line conclusion", "一句话结论: trunc")
 open(p, "w").write(s)
 EOF
   assert_ok bash "$WS/scripts/complete-plan.sh" "$TID" done "trunc"
@@ -55,7 +55,7 @@ EOF
 done
 # Done table: at most 10 rows; newest (12th) still listed; the first completed
 # plan's doc survives on disk (truncation trims the table, not plan/done/)
-DONE_ROWS="$(awk -v sec="## Done (最近 10 条)" '
+DONE_ROWS="$(awk -v sec="## Done (last 10)" '
   $0 == sec { f=1; next }
   /^## / { f=0 }
   f && /^\| [0-9]/ { n++ }
@@ -76,7 +76,7 @@ python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.rstrip() + "\n| 9999 | Ghost Plan | 2026-08-05 | [plan/todo/9999-ghost.md](plan/todo/9999-ghost.md) |\n"
+s = s.rstrip() + "\n| 9999 | Ghost Plan | - | 2026-08-05 | [plan/todo/9999-ghost.md](plan/todo/9999-ghost.md) |\n"
 open(p, "w").write(s)
 EOF
 OUT="$(bash "$WS/scripts/new-plan.sh" "after orphan")"
@@ -91,17 +91,17 @@ EOF
 OUT="$(bash "$WS/scripts/new-plan.sh" "after orphan 2")"
 assert_output_contains "$OUT" "plan:10001"
 
-# status workbench: strict template sections (v0.5.0; the old ## 下一步
+# status workbench: strict template sections (v0.5.0; the old ## Next steps
 # section is gone by design — the workbench is a current-state snapshot)
 OUT="$(bash "$WS/scripts/status.sh")"
-assert_output_contains "$OUT" "## 项目总览"
-assert_output_contains "$OUT" "## 推进总览"
-assert_output_contains "$OUT" "## 进行中"
-assert_output_contains "$OUT" "## 近期动态"
-assert_output_contains "$OUT" "## 软告警 ("
-assert_output_contains "$OUT" "## 会话入口"
+assert_output_contains "$OUT" "## Project overview"
+assert_output_contains "$OUT" "## Progress overview"
+assert_output_contains "$OUT" "## In progress"
+assert_output_contains "$OUT" "## Recent activity"
+assert_output_contains "$OUT" "## Soft alerts ("
+assert_output_contains "$OUT" "## Session entry"
 
-# content-level assertion: 进行中 renders the open iteration
+# content-level assertion: In progress renders the open iteration
 OUT="$(bash "$WS/scripts/new-plan.sh" "status probe plan")"
 PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
 OUT="$(bash "$WS/scripts/new-iteration.sh" "$PID" "status probe")"

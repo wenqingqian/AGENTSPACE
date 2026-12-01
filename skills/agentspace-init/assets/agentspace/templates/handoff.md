@@ -1,28 +1,28 @@
 # handoff_{{NAME}}
 
-> 创建: {{DATE}}
-> 一次性文件: 新会话读取后即销毁(consume)。保留需 --keep。
+> Created: {{DATE}}
+> One-shot file: destroyed (consumed) once a new session has read it. Keep it with --keep.
 
-## 项目上下文
+## Project context
 
-<!-- 项目一句话 + 实验环境 + 关键仓库/入口(从 AGENTS.md / env.md 提炼) -->
+<!-- One sentence on the project + experiment environment + key repos/entries (distilled from AGENTS.md / env.md) -->
 
-## 当前状态
+## Current state
 
-<!-- 进行中 plan/iteration + latest readme 续接块 + 最近关闭(status.sh 快照) -->
+<!-- In-progress plan/iteration + the latest readme's session-resume block + the most recent close (status.sh snapshot) -->
 
-## 本次会话
+## This session
 
-<!-- 做了什么 / 关键决定 / 数据产物(data/ 路径) -->
+<!-- What was done / key decisions / data artifacts (data/ paths) -->
 
-## 下一步
+## Next steps
 
-<!-- 新 agent 的直接任务清单 -->
+<!-- The new agent's direct task list -->
 
-## 开放问题
+## Open questions
 
-<!-- 未决决策 / 风险 / 需要用户拍板的事 -->
+<!-- Undecided decisions / risks / things needing the user's call -->
 
-## 引用
+## References
 
-<!-- plan:NNNN / iteration_NNNN / notes / 关键文件路径 -->
+<!-- plan:NNNN / iteration_NNNN / notes / key file paths -->

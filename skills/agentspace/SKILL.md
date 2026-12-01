@@ -17,7 +17,7 @@ Never auto-initialize AGENTSPACE — only the explicit `/agentspace-init` can.
 
 Keep the content of these files in context; when unsure (e.g. after a compaction) or **before any state change**, re-read them: `AGENTSPACE/AGENTS.md` (module rules and discipline), `AGENTSPACE/env.md` (environment), `AGENTSPACE/iterations.md` (iteration status).
 
-Recovery sequence (session start / uncertain state): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` (task-related) → `exp.md` (experiments enrolled). Resuming a session: with a handoff, consume the newest one first (`handoff/index.md`); otherwise read "当前状态 · 下一步" in `iterations/latest/readme.md`.
+Recovery sequence (session start / uncertain state): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` (task-related) → `exp.md` (experiments enrolled). Resuming a session: with a handoff, consume the newest one first (`handoff/index.md`); otherwise read "Current state · next steps" in `iterations/latest/readme.md`.
 
 ## 2. Commands and Conventions
 
@@ -31,7 +31,7 @@ Rule levels: `[MUST]` = violation causes damage or is irreversible — always fo
 
 ```bash
 AGENTSPACE/scripts/new-plan.sh "English plan title" [--base NNNN] [--claim NNNN]   # Outputs plan:NNNN; --base links a direction anchor; --claim atomically reserves a specific id (parallel lanes)
-AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "One-line result"   # after the plan document's "结果" section is filled — the script refuses a placeholder
+AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "One-line result"   # after the plan document's "Result" section is filled — the script refuses a placeholder
 ```
 - Create: run `new-plan.sh`, then fill `plan/todo/NNNN-*.md` (goal / background / steps). Direction anchors: the agentspace-base-plan skill.
 - Complete (SHOULD, after the run): review the plan's iterations and distill transferable lessons into notes (`templates/note.md`, source `plan:NNNN`).
@@ -43,11 +43,11 @@ AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "One-line resul
 
 ```bash
 AGENTSPACE/scripts/new-iteration.sh <plan-id> "This iteration's content"   # Outputs iteration_NNNN
-AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"   # after the readme's "结果" section is written
+AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"   # after the readme's "Result" section is written
 ```
-In the readme — keep "当前状态 · 下一步" and "日志" current while working:
-- "代码变更 (diff)": one `- 文件: path/to/file` line per touched file; for a code change also save `git -C <host> diff <start>..<end> > data/diff-<start>..<end>.patch` and register it.
-- Runs: one row per run in the readme's 运行记录 table (parameters / config / result / run dir) with artifacts under `iteration_NNNN/data/runs/r<N>/`; other experiment output also goes to `iteration_NNNN/data/` (gitignored).
+In the readme — keep "Current state · next steps" and "Log" current while working:
+- "Code changes (diff)": one `- File: path/to/file` line per touched file; for a code change also save `git -C <host> diff <start>..<end> > data/diff-<start>..<end>.patch` and register it.
+- Runs: one row per run in the readme's Run log table (parameters / config / result / run dir) with artifacts under `iteration_NNNN/data/runs/r<N>/`; other experiment output also goes to `iteration_NNNN/data/` (gitignored).
 - After closing (SHOULD): transferable lessons become a note (`templates/note.md`, source `iteration_NNNN`) that back-links this readme.
 
 ### Experiment → the agentspace-exp skill
@@ -57,7 +57,7 @@ In the readme — keep "当前状态 · 下一步" and "日志" current while wo
 ### Historical Search (results / which plan touched file Y)
 
 - Small scope: `grep -rn <keyword> plan iterations notes` (exclude `data/`).
-- Synonyms, descriptive wording or a large scope: delegate to a subagent (Explore) to read the "代码变更 (diff)" / "结果" sections and summarize.
+- Synonyms, descriptive wording or a large scope: delegate to a subagent (Explore) to read the "Code changes (diff)" / "Result" sections and summarize.
 - A reusable finding goes to notes, with its source id.
 
 ## 3. Milestone Commits

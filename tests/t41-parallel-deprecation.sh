@@ -112,8 +112,8 @@ assert_not_contains "$LIGHT" "多 plan 并行开发走 agentspace-parallel skill
 # --- C. templates: neutral comments, no skill pointer -----------------------
 assert_not_contains "$ASSETS/templates/plan.md" "agentspace-parallel"
 assert_not_contains "$ASSETS/templates/iteration-readme.md" "agentspace-parallel"
-assert_contains "$ASSETS/templates/plan.md" "多 plan 并行时据此判断改动面是否与其他进行中 plan 相交"
-assert_contains "$ASSETS/templates/iteration-readme.md" "<repo> <worktree 分支>:<base-sha>"
+assert_contains "$ASSETS/templates/plan.md" "use it to decide whether this change surface intersects another in-progress plan"
+assert_contains "$ASSETS/templates/iteration-readme.md" "<repo> <worktree branch>:<base-sha>"
 
 # --- D. the default daily skill does not route to the deprecated one --------
 assert_not_contains "$REPO/skills/agentspace/SKILL.md" "agentspace-parallel"

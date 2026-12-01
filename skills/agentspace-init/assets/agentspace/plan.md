@@ -1,21 +1,21 @@
 # Plans
 
-> 本文件是入口视图, 由 scripts/ 维护(new-plan.sh / complete-plan.sh / new-base-plan.sh / activate-base-plan.sh / retire-base-plan.sh), 请勿手工编辑。
-> 完整历史见 [plan/index.md](plan/index.md); 单个计划内容在 plan/todo|done/ 下, 基准计划(base plan)在 plan/base/ 下, 按需读取。
+> This file is an entry view maintained by scripts/ (new-plan.sh / complete-plan.sh / new-base-plan.sh / activate-base-plan.sh / retire-base-plan.sh) — do not edit it by hand.
+> Full history: [plan/index.md](plan/index.md); individual plans live under plan/todo|done/, base plans under plan/base/ — read them on demand.
 
 ## Todo
 
-| ID | 计划 | 基准 | 创建日期 | 链接 |
+| ID | Plan | Base | Created | Link |
 | --- | --- | --- | --- | --- |
 
-## Done (最近 10 条)
+## Done (last 10)
 
-| ID | 计划 | 状态 | 结果 | 完成日期 | 链接 |
+| ID | Plan | Status | Result | Completed | Link |
 | --- | --- | --- | --- | --- | --- |
 
-## Base 基准计划
+## Base plans
 
-> 方向锚点: 待审核 / 生效; 退役(被取代/废弃)只留全量索引。生效后的文件不可变 — 修改即损坏(doctor 报出)。
+> Direction anchors: pending review / active; a retired plan (superseded/retired) keeps only its full-index row. Once active a file is immutable — editing it is damage (doctor reports it).
 
-| ID | 方向 | 状态 | 创建日期 | 链接 |
+| ID | Direction | Status | Created | Link |
 | --- | --- | --- | --- | --- |

@@ -37,7 +37,7 @@ Where content goes — pick the row by what the content is:
 | A task or goal | `plan.md` row + `plan/todo/NNNN-*.md` (closed ones move to `plan/done/`) |
 | A step that changes code | `iterations.md` row + `iterations/iteration_NNNN/` (readme + `data/`) |
 | A registered experiment (user-designated as important) | `exp.md` row + manual under `exp/<state>/`, configs in `exp/exp_spec/exp_NNNN/`, full records in `exp/exp_data/exp_NNNN/` |
-| A run inside an iteration (parameters → results) | a row in the readme's 运行记录 table + artifacts under `iteration_NNNN/data/runs/r<N>/` |
+| A run inside an iteration (parameters → results) | a row in the readme's Run log table + artifacts under `iteration_NNNN/data/runs/r<N>/` |
 | How the project runs | `env.md` |
 | A lesson that outlives its plan | `notes/` + a row in `notes.md`, source id required |
 | Inputs several experiments share | `data/` + a row in `data.md` (on-demand module; gitignored) |
@@ -48,11 +48,11 @@ Where content goes — pick the row by what the content is:
 
 ### plan and iterations — tasks and code-change steps
 - One task = one or more plans; ids increase globally and are never reused. An iteration is one code state change inside a plan, belongs to exactly one plan, and closes when its results are on disk.
-- The readme's 环境 section records the host repo's start and end SHAs; a key change saves `git diff <start>..<end>` into `iteration_NNNN/data/`. A run gets one row in the readme's 运行记录 table (parameters, config, result, run dir) and its artifacts under `iteration_NNNN/data/runs/r<N>/` — one run's inputs and outputs stay together.
+- The readme's Environment section records the host repo's start and end SHAs; a key change saves `git diff <start>..<end>` into `iteration_NNNN/data/`. A run gets one row in the readme's Run log table (parameters, config, result, run dir) and its artifacts under `iteration_NNNN/data/runs/r<N>/` — one run's inputs and outputs stay together.
 - Base plans (`plan/base/`, ids `base:NNNN`) are direction anchors — the base constraint of every plan, iteration and exp derived from them (a derived plan passes `--base NNNN`). Lifecycle and user review: agentspace-base-plan skill.
 
 ### exp — experiment records (exp.md + exp/)
-- A registered experiment GOAL (measurement / verification / survey); one exp = one goal holding a group of rounds. Plans say why/what, iterations change code, exp measures it; an exp may link a plan or an iteration (the 关联 index columns). Enroll only what the user designates as important — ordinary runs live in their iteration.
+- A registered experiment GOAL (measurement / verification / survey); one exp = one goal holding a group of rounds. Plans say why/what, iterations change code, exp measures it; an exp may link a plan or an iteration (the Links index columns). Enroll only what the user designates as important — ordinary runs live in their iteration.
 - Enrollment: only a new goal, only on the user's `/agentspace-exp` or a proposal the user confirms; routine correctness-verification runs are not enrolled by default. Follow-up rounds fold into the open exp (report them, no second confirmation); a closed exp is reopened first (`scripts/reopen-exp.sh`); unclear ownership → ask the user.
 - Configs in `exp/exp_spec/exp_NNNN/` (tracked — the config contract), local records in `exp/exp_data/`: the exp skill holds the lifecycle, the better-exp skills the design and the reports.
 
@@ -62,14 +62,14 @@ Where content goes — pick the row by what the content is:
 - `data/` holds inputs several experiments share (registered in `data.md`, entirely gitignored); `utils/` holds frequently used helpers (registered in `utils.md`, reuse before rewriting). Organize both by topic, not as a flat dump; a run's outputs belong to the iteration that produced them, and an output that becomes an input for others is registered in `data.md`.
 
 ### notes, register and handoff
-- `notes/`: transferable conclusions and pitfalls; distill when a plan completes (review its iterations) and when a pitfall turns up. Every note names its 来源 (`plan:NNNN` / `iteration_NNNN` / `exp_NNNN`); an iteration-sourced note links that readme in 详情.
+- `notes/`: transferable conclusions and pitfalls; distill when a plan completes (review its iterations) and when a pitfall turns up. Every note names its Source (`plan:NNNN` / `iteration_NNNN` / `exp_NNNN`); an iteration-sourced note links that readme in Details.
 - `register.md`: modules added as needed (`scripts/register-module.sh <name> "purpose"`, `--adopt <name>` for one that exists).
 - `handoff/`: one-time context snapshots written at session close and destroyed when read; several can coexist (`handoff/index.md`); only via `/agentspace-handoff-produce` and `/agentspace-handoff-consume` (every write through `scripts/handoff.sh`).
 
 ## Reading Rules
 
 1. **Always in context**: this file, `env.md`, `iterations.md`. Lost (after a compaction) or unsure → re-read.
-2. Read `plan.md` when the task touches a plan (`exp.md` when experiments are enrolled). **Resuming a session**: upcoming handoff first, otherwise 当前状态 · 下一步 in `iterations/latest/readme.md`.
+2. Read `plan.md` when the task touches a plan (`exp.md` when experiments are enrolled). **Resuming a session**: upcoming handoff first, otherwise Current state · next steps in `iterations/latest/readme.md`.
 3. Folder contents (`plan/`, `iterations/`, `utils/`, …) are read on demand, never preloaded.
 
 ## Discipline
@@ -84,7 +84,7 @@ Rule levels: `[MUST]` — violation damages or is irreversible · `[SHOULD]` —
   - A worktree does not carry `AGENTSPACE/`: call the ledger scripts and the commit gate through the project root that holds it; the gate takes the worktree path as its repo argument.
   - Merge back as exactly one squash commit per repo per plan: absorb the mainline and re-test first; no fast-forward, no merge commit on the mainline.
   - Parallel sessions coordinate outside the ledger: `.locks/` — take `.locks/ledger/` (mkdir lock, `as_lock` semantics) before writing a content document; scripts lock themselves — and the deprecated skill's `worktrees/` live at the PROJECT ROOT, never inside `AGENTSPACE/`; an embedded-form host repo ignores both.
-- **[MUST] Wrap-up**: before ending project work — ① update 当前状态 · 下一步 of the in-progress readme ② run `scripts/doctor.sh` (fix hard errors, report warnings) ③ milestone commit.
+- **[MUST] Wrap-up**: before ending project work — 1) update Current state · next steps of the in-progress readme 2) run `scripts/doctor.sh` (fix hard errors, report warnings) 3) milestone commit.
 - **[MUST] On script errors**: never hand-edit tables; run `scripts/doctor.sh` to locate the problem and agree on a repair with the user — a one-time manual fix the user explicitly confirmed is the only exception.
 - **[MUST] Guard the user rules**: entries under User Rules change only with the user's explicit confirmation. Propose one only for work in the current session or when the user's instruction has the force of a standing rule (with evidence); a declined proposal is not repeated.
 - **[MUST] Code hygiene**: code, comments and commit messages in a registered repo follow the agentspace-code-clean skill (passive layer, on by default) — comments describe intent and constraints only: no process narration, no machine identifiers or secrets. Violations are reported by the commit gate and the code-clean review; fixes are user-driven, and cleaning existing code or history only on the user's explicit request (CLEANUP flow).

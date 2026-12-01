@@ -32,7 +32,7 @@ if [ "$MODE" = adopt ]; then
   if as_module_registered "$AS_ROOT/register.md" "$NAME"; then
     as_die "module already registered: $NAME (register.md carries its row)"
   fi
-  [ -n "$PURPOSE" ] || PURPOSE="已存在模块(迁移收养, 见入口文件)"
+  [ -n "$PURPOSE" ] || PURPOSE="existing module (migration-adopted; see its entry file)"
   if [ -f "$AS_ROOT/$NAME.md" ]; then LINK="[$NAME.md]($NAME.md)"; else LINK="-"; fi
   as_lock
   as_insert_row "$AS_ROOT/register.md" "$SEC_REGISTERED" \

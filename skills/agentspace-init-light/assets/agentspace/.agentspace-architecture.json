@@ -1,5 +1,5 @@
 {
-  "version": "1.7.3",
+  "version": "1.7.4",
   "files": {
     "AGENTS.md": {
       "type": "content",
@@ -37,31 +37,31 @@
         "Todo": {
           "columns": [
             "ID",
-            "计划",
-            "基准",
-            "创建日期",
-            "链接"
+            "Plan",
+            "Base",
+            "Created",
+            "Link"
           ],
           "maxRows": null
         },
-        "Done (最近 10 条)": {
+        "Done (last 10)": {
           "columns": [
             "ID",
-            "计划",
-            "状态",
-            "结果",
-            "完成日期",
-            "链接"
+            "Plan",
+            "Status",
+            "Result",
+            "Completed",
+            "Link"
           ],
           "maxRows": 10
         },
-        "Base 基准计划": {
+        "Base plans": {
           "columns": [
             "ID",
-            "方向",
-            "状态",
-            "创建日期",
-            "链接"
+            "Direction",
+            "Status",
+            "Created",
+            "Link"
           ],
           "maxRows": null
         }
@@ -74,25 +74,25 @@
         "_default": {
           "columns": [
             "ID",
-            "计划",
-            "状态",
-            "基准",
-            "创建日期",
-            "完成日期",
-            "结果",
-            "链接"
+            "Plan",
+            "Status",
+            "Base",
+            "Created",
+            "Completed",
+            "Result",
+            "Link"
           ]
         },
-        "Base 基准计划": {
+        "Base plans": {
           "columns": [
             "ID",
-            "方向",
-            "状态",
-            "创建日期",
-            "审核日期",
-            "校验",
-            "备注",
-            "链接"
+            "Direction",
+            "Status",
+            "Created",
+            "Reviewed",
+            "Checksum",
+            "Notes",
+            "Link"
           ]
         }
       }
@@ -101,58 +101,58 @@
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "目标",
-        "背景",
-        "改动面声明",
-        "方案与步骤",
-        "相关迭代",
-        "结果"
+        "Goal",
+        "Background",
+        "Change surface",
+        "Approach and steps",
+        "Related iterations",
+        "Result"
       ]
     },
     "templates/iteration-readme.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "当前状态 · 下一步",
-        "目标",
-        "代码变更 (diff)",
-        "相关实验",
-        "环境",
-        "运行记录",
-        "结果",
-        "data 产物清单",
-        "日志"
+        "Current state · next steps",
+        "Goal",
+        "Code changes (diff)",
+        "Related experiments",
+        "Environment",
+        "Run log",
+        "Result",
+        "Data artifacts",
+        "Log"
       ]
     },
     "templates/exp-manual.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "实验问题与范围",
-        "假设与预期",
-        "方案与配置",
-        "轮次",
-        "关联",
-        "结果",
-        "data 产物清单",
-        "日志"
+        "Question and scope",
+        "Hypotheses and expectations",
+        "Design and configs",
+        "Rounds",
+        "Links",
+        "Result",
+        "Data artifacts",
+        "Log"
       ]
     },
     "templates/module-entry.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "这是什么 / 何时使用",
-        "如何更新",
-        "索引"
+        "What this is / when to use",
+        "How to update",
+        "Index"
       ]
     },
     "templates/note.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "结论",
-        "详情"
+        "Conclusion",
+        "Details"
       ]
     },
     "scripts/lib.sh": {
@@ -247,24 +247,24 @@
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "方向",
-        "约束",
-        "边界",
-        "用户审核记录"
+        "Direction",
+        "Constraints",
+        "Boundaries",
+        "User review record"
       ]
     },
     "templates/entry-data.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "数据清单"
+        "Data inventory"
       ]
     },
     "templates/entry-utils.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "工具清单"
+        "Tool inventory"
       ]
     },
     "scripts/new-base-plan.sh": {
@@ -289,19 +289,19 @@
   ],
   "constants": {
     "SEC_TODO": "Todo",
-    "SEC_DONE": "Done (最近 10 条)",
-    "SEC_PROGRESS": "进行中",
-    "SEC_RECENT": "最近完成 (10 条)",
-    "SEC_RELATED": "相关迭代",
-    "SEC_REGISTERED": "已注册模块",
+    "SEC_DONE": "Done (last 10)",
+    "SEC_PROGRESS": "In progress",
+    "SEC_RECENT": "Recently done (last 10)",
+    "SEC_RELATED": "Related iterations",
+    "SEC_REGISTERED": "Registered modules",
     "SEC_EXP_DOING": "Doing",
-    "STATUS_TODO": "> 状态: todo",
-    "STATUS_PROGRESS": "> 状态: 进行中",
-    "STATUS_EXP_DOING": "> 状态: doing",
-    "RESULT_PH_ITER": "<!-- 指标 / 结论; 关闭 iteration 前必填 -->",
-    "RESULT_PH_PLAN": "<!-- 完成时填写: 一句话结论",
-    "RESULT_PH_EXP": "<!-- 一句话结论; 关闭 exp 前必填 -->",
-    "RESUME_PH_ITER": "<!-- 会话续接块:",
+    "STATUS_TODO": "> Status: todo",
+    "STATUS_PROGRESS": "> Status: in progress",
+    "STATUS_EXP_DOING": "> Status: doing",
+    "RESULT_PH_ITER": "<!-- metrics / conclusion; required before closing the iteration -->",
+    "RESULT_PH_PLAN": "<!-- Fill in when done: one-line conclusion",
+    "RESULT_PH_EXP": "<!-- one-line conclusion; required before closing the exp -->",
+    "RESUME_PH_ITER": "<!-- session-resume block:",
     "SEC_HANDOFF": "Handoffs",
     "STALE_DAYS": "7",
     "WHITELIST_LARGE_BYTES": "1073741824",
@@ -325,8 +325,8 @@
     "COMMIT_FILE_HITS_CAP": "5",
     "COMMIT_AUDIT_LINE_MAX": "100000",
     "STATUS_REPO_COMMITS": "3",
-    "SEC_BASE": "Base 基准计划",
+    "SEC_BASE": "Base plans",
     "COMMIT_BAN_BASE_RE": "base:[[:space:]]*0[0-9]{3,}",
-    "BASE_PH_DIR": "<!-- 方向: 这个基准锚定什么方向"
+    "BASE_PH_DIR": "<!-- Direction: what direction this baseline anchors"
   }
 }

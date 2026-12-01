@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Parallel-swimlane agent workspace: shared plan-state table + async sticky
-# notes (v1.2.0 协同 agent workspace). Sources lib.sh (as_lock single lock,
+# notes (v1.2.0 collaborative agent workspace). Sources lib.sh (as_lock single lock,
 # as_now_iso timestamp, as_cell escaping, as_atomic_write mv, LC_ALL=C,
 # bash-3.1 gate — all inherited). One deliberate platform branch, in lib.sh's
 # dual-fallback idiom: the MERGELOCK stamp parser tries BSD `date -j -f`
@@ -64,7 +64,7 @@
 # as_lock's job) and re-checks the freshly re-read table once: freed ->
 # proceed; still occupied -> report the occupier, exit non-zero. No polling.
 #
-# 短窗铁律: merge 态在表内存留时间必须尽可能短。--merge only flips the table
+# short-window rule: a merge state must stay in the table as briefly as possible. --merge only flips the table
 # row and returns; the caller (agent) performs the real merge OUTSIDE the
 # table, then MUST immediately either
 #   --remove <id>                  (merge landed -> free the slot; cascades MSG cleanup)
@@ -98,7 +98,7 @@ usage: parallel-workspace.sh <subcommand> [args]
                                                     state=merge forbidden here; auto-returns the inbox
   --merge <plan_id>                                 exclusive merge slot (60s single recheck; auto-returns the inbox)
   --send --src <id> --dst <id|all> --msg xxx        append a message row
-  --recv <id>                                       print inbox (dst==id or dst==all); --revc 兼容别名
+  --recv <id>                                       print inbox (dst==id or dst==all); --revc accepted as an alias
   --withdraw <plan_id>                              remove the plan's sent MSG rows (src==id)
   --worktree <plan_id> <repo_path>                  create worktrees/<plan-id>/<repo-name> on branch plan-<id> (idempotent)
 EOF
@@ -156,7 +156,7 @@ ws_merge_occupant() {
 # window runs from the holder's LAST merge activity — every --merge re-stamps
 # (first entry and idempotent re-entry alike), so the threshold detects a dead
 # holder and never caps a live, busy merge.
-MERGE_STALE_SECONDS=900   # 15 min: a merge window is seconds-to-minutes by the 短窗铁律
+MERGE_STALE_SECONDS=900   # 15 min: a merge window is seconds-to-minutes by the short-window rule
 ws_now_epoch() { date -u +%s; }
 ws_merge_stamp_epoch() {  # <id> -> epoch or empty
   [ -f "$WS_FILE" ] || return 0
@@ -247,7 +247,7 @@ ws_replace_plan_row() {
 }
 
 # --remove surface: drop the PLAN row and ALL of the plan's MSG rows (sent
-# src==id and received dst==id — 清其全部 MSG 行).
+# src==id and received dst==id — clears all its MSG rows).
 ws_remove_plan() {
   local tmp
   tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
@@ -376,7 +376,7 @@ op_merge() {  # <id>
   ws_require_plan "$1" "--merge"
   if [ "$(ws_plan_state "$1")" = "merge" ]; then
     ws_set_merge_stamp "$1"   # renewal: the stale window runs from the LAST merge activity — an idempotent re-entry is proof of life
-    printf 'already merge: plan %s (idempotent, merge window renewed — 短窗铁律: finish the real merge, then --remove %s)\n' "$1" "$1"
+    printf 'already merge: plan %s (idempotent, merge window renewed — short-window rule: finish the real merge, then --remove %s)\n' "$1" "$1"
     ws_print_inbox "$1" "auto-return after --merge"
     return 0
   fi
@@ -419,7 +419,7 @@ op_merge() {  # <id>
   WS_ROW="$row" ws_replace_plan_row "$1"
   ws_set_merge_stamp "$1"
   printf 'merge state set: %s\n' "$row"
-  printf '短窗铁律: run the real merge OUTSIDE the table NOW, then --remove %s (landed) or --update %s --state doing (aborted)\n' "$1" "$1"
+  printf 'short-window rule: run the real merge OUTSIDE the table NOW, then --remove %s (landed) or --update %s --state doing (aborted)\n' "$1" "$1"
   ws_print_inbox "$1" "auto-return after --merge"
 }
 
@@ -551,7 +551,7 @@ case "$CMD" in
     OP_REPO="$2"
     ;;
   --recv|--revc)
-    [ $# -eq 1 ] || ws_usage_err "--recv <plan_id> (--revc 兼容别名)"
+    [ $# -eq 1 ] || ws_usage_err "--recv <plan_id> (--revc accepted as an alias)"
     OP_ID="$(as_norm_id "$1")"
     ;;
   --show)
@@ -592,7 +592,7 @@ case "$CMD" in
           [ $# -ge 2 ] || ws_usage_err "--state needs a value"
           case "$2" in
             doing|test) U_STATE="$2"; U_STATE_SET=1 ;;
-            merge) printf 'error: --update cannot set state=merge — merge 只能由 --merge 进入 (失败回退走 --state doing)\n' >&2; exit 1 ;;
+            merge) printf 'error: --update cannot set state=merge — only --merge enters merge (an aborted merge falls back with --state doing)\n' >&2; exit 1 ;;
             *) ws_usage_err "--state must be doing|test (got: $2)" ;;
           esac
           shift 2

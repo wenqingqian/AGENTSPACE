@@ -41,10 +41,18 @@ done
 unset _ul_cmd
 
 # Gitignore region marker. The managed region ends at this line; everything
-# below it belongs to the user and is preserved verbatim.
+# below it belongs to the user and is preserved verbatim. The line itself is
+# shipped by the asset .gitignore, so its wording is a contract with
+# skills/agentspace-init/assets/agentspace/.gitignore (verify-release compares
+# the two).
 # shellcheck disable=SC2034
-readonly UL_GITIGNORE_MARKER="# ---- agentspace 自定区(更新时逐字保留) ----"
-readonly UL_GITIGNORE_MIGRATED_COMMENT="# 以下忽略规则由插件更新从旧 .gitignore 迁入"
+readonly UL_GITIGNORE_MARKER="# ---- agentspace user region (copied verbatim on update) ----"
+# The marker spelling a workspace initialized before this release carries. Every
+# helper below accepts both: a file written under the older asset must still be
+# read as a marked file — read as a pre-marker one, its whole managed region
+# would migrate into the user region.
+readonly UL_GITIGNORE_MARKER_LEGACY="# ---- agentspace 自定区(更新时逐字保留) ----"
+readonly UL_GITIGNORE_MIGRATED_COMMENT="# ignore rules below were migrated from the old .gitignore by the plugin update"
 # Separator used by ul_gitignore_split between the managed and the user block.
 readonly UL_GITIGNORE_SPLIT="# ---- update-lib: user region below ----"
 
@@ -303,31 +311,35 @@ ul_is_binary() {
 # ---- .gitignore regions ----
 # Managed region = up to and including the marker line; the user region is
 # everything after it and is preserved verbatim across updates.
-ul_gitignore_has_marker() { [ -f "$1" ] && grep -Fqx "$UL_GITIGNORE_MARKER" "$1" 2>/dev/null; }
+# 0 when <file> carries the region marker in either spelling.
+ul_gitignore_has_marker() {
+  [ -f "$1" ] || return 1
+  grep -Fqx -e "$UL_GITIGNORE_MARKER" -e "$UL_GITIGNORE_MARKER_LEGACY" -- "$1" 2>/dev/null
+}
 
 # Number of marker lines in <file> (0 when the file is absent).
 ul_gitignore_marker_count() {
   local f="$1" n
   [ -f "$f" ] || { printf '0\n'; return 0; }
-  n="$(grep -Fxc -- "$UL_GITIGNORE_MARKER" "$f" 2>/dev/null || true)"
+  n="$(grep -Fxc -e "$UL_GITIGNORE_MARKER" -e "$UL_GITIGNORE_MARKER_LEGACY" -- "$f" 2>/dev/null || true)"
   printf '%s\n' "${n:-0}"
 }
 
 ul_gitignore_managed_region() {
   local file="$1"
   [ -f "$file" ] || return 0
-  UL_MARKER="$UL_GITIGNORE_MARKER" awk '
-    BEGIN { m = ENVIRON["UL_MARKER"] }
-    { print; if ($0 == m) exit }
+  UL_MARKER="$UL_GITIGNORE_MARKER" UL_MARKER_LEGACY="$UL_GITIGNORE_MARKER_LEGACY" awk '
+    BEGIN { m = ENVIRON["UL_MARKER"]; l = ENVIRON["UL_MARKER_LEGACY"] }
+    { print; if ($0 == m || $0 == l) exit }
   ' "$file"
 }
 
 ul_gitignore_user_region() {
   local file="$1"
   [ -f "$file" ] || return 0
-  UL_MARKER="$UL_GITIGNORE_MARKER" awk '
-    BEGIN { m = ENVIRON["UL_MARKER"]; seen = 0 }
-    !seen { if ($0 == m) seen = 1; next }
+  UL_MARKER="$UL_GITIGNORE_MARKER" UL_MARKER_LEGACY="$UL_GITIGNORE_MARKER_LEGACY" awk '
+    BEGIN { m = ENVIRON["UL_MARKER"]; l = ENVIRON["UL_MARKER_LEGACY"]; seen = 0 }
+    !seen { if ($0 == m || $0 == l) seen = 1; next }
     { print }
   ' "$file"
 }
@@ -341,9 +353,9 @@ ul_gitignore_split() {
     printf '%s\n' "$UL_GITIGNORE_SPLIT"
     return 0
   fi
-  UL_MARKER="$UL_GITIGNORE_MARKER" UL_SPLIT="$UL_GITIGNORE_SPLIT" awk '
-    BEGIN { m = ENVIRON["UL_MARKER"]; done = 0 }
-    !done && $0 == m { print; print ENVIRON["UL_SPLIT"]; done = 1; next }
+  UL_MARKER="$UL_GITIGNORE_MARKER" UL_MARKER_LEGACY="$UL_GITIGNORE_MARKER_LEGACY" UL_SPLIT="$UL_GITIGNORE_SPLIT" awk '
+    BEGIN { m = ENVIRON["UL_MARKER"]; l = ENVIRON["UL_MARKER_LEGACY"]; done = 0 }
+    !done && ($0 == m || $0 == l) { print; print ENVIRON["UL_SPLIT"]; done = 1; next }
     { print }
     END { if (!done) print ENVIRON["UL_SPLIT"] }
   ' "$file"
@@ -367,6 +379,9 @@ EOF
 # Comment lines the plugin itself shipped in the pre-marker .gitignore: its
 # section banners and its commented-out suggestions. In a pre-marker file
 # every OTHER comment line is user content and migrates with the user's rules.
+# The list is matched byte for byte against a .gitignore an existing workspace
+# still carries, so these spellings are the text of a historical asset: a
+# comment line they do not name counts as the user's and is never touched.
 ul_gitignore_legacy_comments() {
   cat <<'EOF'
 # ---- 实验数据: 全量本地保存, 不入 git ----
@@ -598,21 +613,39 @@ ul_asset_broken_links() {
 # scanned. Untracked files are in scope: a reference created by the update
 # itself must be counted the same as an old one.
 ul_refscan() {
-  local rel n t
-  local args=()
+  local rel n t c
   [ "$#" -gt 0 ] || return 0
-  for t in "$@"; do
-    [ -n "$t" ] || continue
-    args+=(-e "$t")
-  done
-  [ "${#args[@]}" -gt 0 ] || return 0
   ul_ledger_own_repo || return 0
   git -C "$WS" ls-files -z --cached --others --exclude-standard 2>/dev/null | while IFS= read -r -d '' rel; do
     case "$rel" in scripts/*) continue ;; esac
     [ -f "$WS/$rel" ] || continue
     if ul_is_binary "$WS/$rel"; then continue; fi
-    n="$(grep -F -o "${args[@]}" -- "$WS/$rel" 2>/dev/null | wc -l | tr -d ' ' || true)"
-    [ "${n:-0}" -gt 0 ] || continue
+    n=0
+    for t in "$@"; do
+      [ -n "$t" ] || continue
+      case "$t" in
+        '## '*|'> '*)
+          # A heading or status-line marker is a reference only at the start of
+          # a line: historical prose that quotes `## 结果` mid-sentence is user
+          # content, not an un-migrated section.
+          c="$(awk -v t="$t" '
+            { l = $0
+              if (l ~ /^[ \t]{0,3}(```|~~~)/) { fence = !fence; next }
+              if (fence) next
+              if (comment) { if (index(l, "-->") > 0) comment = 0; next }
+              if (index(l, "<!--") > 0 && index(l, "-->") == 0) { comment = 1; next }
+              sub(/^[ \t]+/, "", l)
+              if (substr(l, 1, length(t)) == t) n++
+            }
+            END { print n + 0 }' "$WS/$rel" 2>/dev/null || true)"
+          ;;
+        *)
+          c="$(grep -F -o -e "$t" -- "$WS/$rel" 2>/dev/null | wc -l | tr -d ' ' || true)"
+          ;;
+      esac
+      n=$((n + ${c:-0}))
+    done
+    [ "$n" -gt 0 ] || continue
     case "$rel" in
       plan/base/*) printf '%s\t%s\timmutable\n' "$rel" "$n" ;;
       *) printf '%s\t%s\n' "$rel" "$n" ;;
@@ -668,29 +701,30 @@ readonly UL_AGENTS_EDITION_HEADING="## agentspace edition"
 readonly UL_AGENTS_ADD_MARKER="<!-- workspace additions kept by the update -->"
 
 # Canonical key of a "## " heading line. A plugin section and a user-owned
-# section each have a Chinese and an English spelling; both give one key, so a
-# renamed heading still pairs with its former body, and workspace additions
-# under the old heading land in the section the plugin renamed. Every other
-# heading is its own key.
+# section each carry the spelling of the pre-English asset and the shipping
+# English one; both give the same key, so a renamed heading still pairs with its
+# former body, and workspace additions under the old heading land in the section
+# the plugin renamed. Every other heading is its own key. The older spellings
+# are bytes an existing AGENTS.md contains — they are matched, never emitted.
 ul_heading_key() {
   local h="$1"
   h="${h%"${h##*[![:space:]]}"}"
   case "$h" in
-    "## 项目简介"|"## Project Overview") h="## 项目简介" ;;
-    "## 根仓库简介"|"## Host Repositories") h="## 根仓库简介" ;;
-    "## 关键代码仓库"|"## Registered Code Repositories") h="## 关键代码仓库" ;;
-    "## 结构"|"## Layout") h="## 结构" ;;
-    "## 模块: what / when / how"|"## Modules") h="## 模块: what / when / how" ;;
-    "## 读取规则"|"## Reading Rules") h="## 读取规则" ;;
-    "## 纪律"|"## Discipline") h="## 纪律" ;;
-    "## 用户规则"|"## User Rules") h="## 用户规则" ;;
+    "## 项目简介") h="## Project Overview" ;;
+    "## 根仓库简介") h="## Host Repositories" ;;
+    "## 关键代码仓库") h="## Registered Code Repositories" ;;
+    "## 结构") h="## Layout" ;;
+    "## 模块: what / when / how") h="## Modules" ;;
+    "## 读取规则") h="## Reading Rules" ;;
+    "## 纪律") h="## Discipline" ;;
+    "## 用户规则") h="## User Rules" ;;
   esac
   printf '%s\n' "$h"
 }
 
 ul_user_owned_key() {
   case "$1" in
-    "## 项目简介"|"## 根仓库简介"|"## 用户规则") return 0 ;;
+    "## Project Overview"|"## Host Repositories"|"## User Rules") return 0 ;;
   esac
   return 1
 }

@@ -1,23 +1,23 @@
 # base:{{ID}} {{TITLE}}
 
-> 基准计划(base plan): 方向锚点 — 待审核期间接受用户在本文件上的评论与修订; 激活后本文件不可变(状态与校验记录在 plan.md / plan/index.md 的 Base 节, 由 scripts/ 维护)。
-> 创建: {{DATE}}
+> Base plan: a direction anchor — while pending review the user's comments and revisions on this file are accepted; once activated the file is immutable (state and checksum live in the Base section of plan.md / plan/index.md, maintained by scripts/).
+> Created: {{DATE}}
 
-## 方向
+## Direction
 
-<!-- 方向: 这个基准锚定什么方向(一段话, 描述"去哪", 不描述"怎么做") -->
+<!-- Direction: what direction this baseline anchors (one paragraph describing "where to", not "how") -->
 
-## 约束
+## Constraints
 
-<!-- 由本基准派生的一切任务(plan/iteration/exp)必须遵守的最基础约束; 逐条列出, 可验证 -->
+<!-- The most fundamental constraints every task derived from this baseline (plan/iteration/exp) must obey; list them one by one, verifiable -->
 
-## 边界
+## Boundaries
 
-<!-- 明确不做什么; 超出本基准范围的改动不受其约束 -->
+<!-- What is explicitly NOT done; changes beyond this baseline's scope are not bound by it -->
 
-## 用户审核记录
+## User review record
 
-<!-- 用户直接在本文件上以评论/批注形式反馈审核意见;
-     待审核期间 agent 可按用户评论修订本文件(每次修订后同样呈交, 直至用户批准);
-     激活(activate-base-plan.sh)后本文件永久冻结 — 任何后续修改都视为损坏(doctor [17] 依据激活时校验和报出)。
-     若本基准被证明不可实现或存在正确性错误, 必须显式告知用户, 由用户决定方向变更(新基准取代或废弃, 本文件永不改写)。 -->
+<!-- The user gives review feedback directly in this file as comments/annotations;
+     while pending review the agent may revise this file per the user's comments (present every revision the same way until the user approves);
+     after activation (activate-base-plan.sh) this file is frozen for good — any later modification counts as corruption (doctor [17] reports it against the activation checksum).
+     If this baseline proves unimplementable or wrong, tell the user explicitly; the user decides the direction change (a new baseline supersedes or voids it, this file is never rewritten). -->

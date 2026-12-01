@@ -20,7 +20,7 @@ mc() { git -C "$WS" add -A >/dev/null 2>&1; git -C "$WS" commit -qm "test: t16 m
 bash "$NEWP" "pipe result plan" >/dev/null 2>&1
 PLAN="$(ls "$WS"/plan/todo/ | head -1 | cut -d- -f1)"
 PLANFILE="$(ls "$WS"/plan/todo/*.md | head -1)"
-grep -vF "完成时填写" "$PLANFILE" > "$PLANFILE.tmp" && mv "$PLANFILE.tmp" "$PLANFILE"
+grep -vF "Fill in when done" "$PLANFILE" > "$PLANFILE.tmp" && mv "$PLANFILE.tmp" "$PLANFILE"
 mc
 bash "$COMP" "$PLAN" done "结果 | 含管道"
 assert_contains "$WS/plan/index.md" "结果 \\| 含管道"
@@ -73,7 +73,7 @@ python3 - "$WS/iterations/iteration_$IID3/readme.md" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 会话续接块:.*?-->", "当前状态: 测试中", s, flags=re.S)   # fill resume block (doctor [3])
+s = re.sub(r"<!-- session-resume block:.*?-->", "current state: testing", s, flags=re.S)   # fill resume block (doctor [3])
 open(p, "w").write(s)
 EOF
 mc
@@ -112,7 +112,7 @@ mc
 # notes row keeps the escaped pipe (ENVIRON, not -v)
 mkdir -p "$WS/notes"
 # runtime-constructed 来源 id (self-hosting: no realized literal here)
-printf '# 主题 | 带管道\n> 创建: 2026-08-06\n> 来源: plan:%04d\n' 1 > "$WS/notes/pipe-topic.md"
+printf '# 主题 | 带管道\n> Created: 2026-08-06\n> Source: plan:%04d\n' 1 > "$WS/notes/pipe-topic.md"
 OUT="$(bash "$DOC" --fix 2>&1 || true)"
 assert_contains "$WS/notes.md" "主题 \\| 带管道"
 mc

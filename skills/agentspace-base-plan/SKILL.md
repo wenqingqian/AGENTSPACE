@@ -21,20 +21,20 @@ Check in order; if any condition fails, exit silently (handle as a normal reques
 
 ## 2. Review flow (MUST — not the agent-plan-mode review)
 
-1. `AGENTSPACE/scripts/new-base-plan.sh "English direction title"` → a 待审核 draft under plan/base/.
-2. Fill the draft's 方向 / 约束 / 边界 sections (the draft is mutable until activation).
+1. `AGENTSPACE/scripts/new-base-plan.sh "English direction title"` → a draft with status pending review under plan/base/.
+2. Fill the draft's Direction / Constraints / Boundaries sections (the draft is mutable until activation).
 3. **Immediately end the session** — the review IS the user commenting directly on the file. Output the file path, ask the user to review it with inline comments; never self-approve, never activate in the creating session.
 4. Next session: read the user's comments on the file. Revise the draft accordingly (each revision is re-submitted the same way) or, on the user's explicit approval, run `AGENTSPACE/scripts/activate-base-plan.sh <id>`.
 
 ## 3. Lifecycle
 
 ```bash
-AGENTSPACE/scripts/new-base-plan.sh "English direction title"   # 待审核 draft → fill → end session for user review
+AGENTSPACE/scripts/new-base-plan.sh "English direction title"   # draft with status pending review → fill → end session for user review
 AGENTSPACE/scripts/activate-base-plan.sh <id>                   # explicit user approval only; pins sha256, freezes the file
 AGENTSPACE/scripts/retire-base-plan.sh <id> <replaced|voided> "reason" [--by NNNN]   # user-driven direction change only
 ```
 
-Derived plans carry `new-plan.sh "title" --base NNNN` (linkage lands in the 基准 column; doctor [17] reports open plans deriving from a non-active anchor).
+Derived plans carry `new-plan.sh "title" --base NNNN` (linkage lands in the Base column; doctor [17] reports open plans deriving from a non-active anchor).
 
 ## 4. Immutability & direction changes (MUST)
 

@@ -1,33 +1,33 @@
 # plan:{{ID}} {{TITLE}}
 
-> 状态: todo
-> 创建: {{DATE}}
-> 索引: 见 plan.md 与 plan/index.md (由 scripts/ 维护)
+> Status: todo
+> Created: {{DATE}}
+> Index: see plan.md and plan/index.md (maintained by scripts/)
 
-## 目标
+## Goal
 
-<!-- 这个计划要达成什么(一句话、可验证的终点) -->
+<!-- What this plan must achieve (one sentence, a verifiable end point) -->
 
-## 背景
+## Background
 
-<!-- 为什么做; 相关上下文 / 参考文献 / 链接 -->
+<!-- Why do it; context / references / links -->
 
-## 改动面声明
+## Change surface
 
-<!-- 本计划预计触动的仓库与文件/语义面 — 并行适用性判定的输入(多 plan 并行时据此判断改动面是否与其他进行中 plan 相交):
-     逐仓库一行, <仓库路径>: 预计改动的文件/目录/接口面; 计划演进时同步更新。
-     不并行也用一句话写清(如 "仅台账, 不动代码仓库"); 留空时先补写再开始并行。 -->
+<!-- Repos and files/semantic surface this plan is expected to touch — the input for the parallel-applicability decision (with several plans in flight, use it to decide whether this change surface intersects another in-progress plan):
+     one line per repo, <repo path>: files/dirs/interfaces expected to change; keep it current as the plan evolves.
+     Even without parallelism, say it in one sentence (e.g. "ledger only, no code repo touched"); if left blank, fill it in before starting parallel work. -->
 
-## 方案与步骤
+## Approach and steps
 
-<!-- agent 填写: 拆解为可勾选的步骤 -->
+<!-- agent fills in: break down into checkable steps -->
 - [ ] 
 
-## 相关迭代
+## Related iterations
 
-<!-- 由 new-iteration.sh 自动追加, 请勿手工编辑 -->
+<!-- appended automatically by new-iteration.sh, do not edit by hand -->
 
-## 结果
+## Result
 
-<!-- 完成时填写: 一句话结论 + 关键证据(iteration 引用 / 文件链接)。
-     有可迁移教训时, 同步记录 notes/ -->
+<!-- Fill in when done: one-line conclusion + key evidence (iteration reference / file link).
+     When a lesson transfers, record it under notes/ too -->

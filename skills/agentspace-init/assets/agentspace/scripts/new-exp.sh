@@ -2,7 +2,7 @@
 # Register a new experiment: allocate global index, instantiate exp/todo/exp_NNNN-slug.md,
 # pre-create exp/exp_data/exp_NNNN/ and exp/exp_spec/exp_NNNN/ (the config contract),
 # insert row in exp.md Todo table, append to exp/index.md, and append id references to
-# each linked iteration's "相关实验" section.
+# each linked iteration's "Related experiments" section.
 # Usage: new-exp.sh "Experiment title" [--plan NNNN[,NNNN...]] [--iteration NNNN[,NNNN...]]
 #   Enrollment is user-confirmed BEFORE this script runs (AGENTS.md exp module rule):
 #   correctness-verification runs are never auto-enrolled, and one exp = ONE GOAL
@@ -95,7 +95,7 @@ as_insert_row "$AS_ROOT/exp.md" "$SEC_TODO" \
   "| $ID | $CELL | $DATE | [$FILE]($FILE) |"
 
 # Index append via tmp+mv: atomic (audit R8) — a half-written index row is
-# unrepairable by doctor [16]. 11 columns; commits/配置 stay "-" until close.
+# unrepairable by doctor [16]. 11 columns; commits/configs stay "-" until close.
 tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
 { cat "$AS_ROOT/exp/index.md" 2>/dev/null || true; \
   echo "| $ID | $CELL | todo | $PLAN_CELL | $ITER_CELL | - | - | $DATE |  |  | [$FILE]($FILE) |"; } > "$tmp" \
@@ -104,21 +104,21 @@ tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
 # Backlink into each linked iteration's readme (id reference only — the manual
 # later moves todo→doing→done, so a path link would go stale; AGENTS.md
 # cross-reference rule says id, never path). Legacy readmes without the
-# 相关实验 section get the header inserted after 代码变更 (diff) on demand.
+# Related experiments section gets the header inserted after Code changes (diff) on demand.
 ENTRY="- exp_$ID — $CELL ($DATE)"
 while IFS= read -r iid; do
   [ -n "$iid" ] || continue
   README="$AS_ROOT/iterations/iteration_$iid/readme.md"
   [ -f "$README" ] || continue
-  if ! grep -qx "## 相关实验" "$README"; then
-    as_insert_after "$README" "## 代码变更 (diff)" "## 相关实验"
-    as_append_to_section "$README" "相关实验" "<!-- 由 new-exp.sh 自动追加(关联本 iteration 的 exp), 请勿手工编辑 -->"
+  if ! grep -qx "## Related experiments" "$README"; then
+    as_insert_after "$README" "## Code changes (diff)" "## Related experiments"
+    as_append_to_section "$README" "Related experiments" "<!-- appended automatically by new-exp.sh (the exps linked to this iteration), do not edit by hand -->"
   fi
-  as_append_to_section "$README" "相关实验" "$ENTRY"
+  as_append_to_section "$README" "Related experiments" "$ENTRY"
   ITER_READMES="$ITER_READMES iterations/iteration_$iid/readme.md"
 done <<< "$ITER_IDS"
 
 echo "exp_$ID created → $FILE (plan: $PLAN_CELL / iteration: $ITER_CELL)"
 echo "Next: run the agentspace-better-exp alignment if not done yet, fill the manual, put configs into exp/exp_spec/exp_$ID/; launch with start-exp.sh $ID"
-echo "One exp = one goal: follow-up rounds under the same goal append into THIS exp (manual 轮次 section + configs + data) — never a new exp; if closed, reopen-exp.sh $ID first"
+echo "One exp = one goal: follow-up rounds under the same goal append into THIS exp (manual Rounds section + configs + data) — never a new exp; if closed, reopen-exp.sh $ID first"
 as_commit_hint "exp: enroll $ID" exp.md exp/index.md "$FILE"$ITER_READMES "exp/exp_spec/exp_$ID"

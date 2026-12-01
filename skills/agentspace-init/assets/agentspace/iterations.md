@@ -1,15 +1,15 @@
 # Iterations
 
-> 本文件是入口视图, 由 scripts/ 维护(new-iteration.sh / close-iteration.sh), 请勿手工编辑。
-> 完整历史见 [iterations/index.md](iterations/index.md); 每轮详情在 iterations/iteration_NNNN/readme.md。
-> 最新一轮: [iterations/latest](iterations/latest)
+> This file is an entry view maintained by scripts/ (new-iteration.sh / close-iteration.sh) — do not edit it by hand.
+> Full history: [iterations/index.md](iterations/index.md); each round's details live in iterations/iteration_NNNN/readme.md.
+> Latest round: [iterations/latest](iterations/latest)
 
-## 进行中
+## In progress
 
-| ID | Plan | 内容 | 开始日期 | 链接 |
+| ID | Plan | Summary | Started | Link |
 | --- | --- | --- | --- | --- |
 
-## 最近完成 (10 条)
+## Recently done (last 10)
 
-| ID | Plan | 内容 | 结果 | 完成日期 | 链接 |
+| ID | Plan | Summary | Result | Completed | Link |
 | --- | --- | --- | --- | --- | --- |

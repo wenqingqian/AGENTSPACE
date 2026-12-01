@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create a new iteration: allocate global index, create iteration_NNNN/{readme.md, data/},
-# flip latest symlink, insert row in iterations.md 进行中 table, append to iterations/index.md,
-# and append a reference to the parent plan's "相关迭代" section.
+# flip latest symlink, insert a row in the iterations.md In progress table, append to iterations/index.md,
+# and append a reference to the parent plan's "Related iterations" section.
 # Each iteration belongs to exactly one plan (plan-id required).
 # Usage: new-iteration.sh <plan-id> "iteration content"
 set -euo pipefail
@@ -41,12 +41,12 @@ PH_ID="$ID" PH_PLAN_ID="$PLAN_ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
 # latest symlink points to the newest iteration
 ln -sfn "iteration_$ID" "$AS_ROOT/iterations/latest"
 
-# Record host start commit in the readme 环境 section.
+# Record the host start commit in the readme Environment section.
 # Guarded: host must be a git repo, section must exist, line must not already be present.
 HOST_HEAD="$(as_host_head)"
-if [ -n "$HOST_HEAD" ] && grep -q '^## 环境$' "$AS_ROOT/$DIR/readme.md" \
-   && ! grep -q '^> 宿主起始 commit: ' "$AS_ROOT/$DIR/readme.md"; then
-  as_insert_after "$AS_ROOT/$DIR/readme.md" "## 环境" "> 宿主起始 commit: $HOST_HEAD"
+if [ -n "$HOST_HEAD" ] && grep -q '^## Environment$' "$AS_ROOT/$DIR/readme.md" \
+   && ! grep -q '^> host start commit: ' "$AS_ROOT/$DIR/readme.md"; then
+  as_insert_after "$AS_ROOT/$DIR/readme.md" "## Environment" "> host start commit: $HOST_HEAD"
 fi
 
 as_insert_row "$AS_ROOT/iterations.md" "$SEC_PROGRESS" \
@@ -54,13 +54,13 @@ as_insert_row "$AS_ROOT/iterations.md" "$SEC_PROGRESS" \
 
 # Index append via tmp+mv: atomic (audit R8) — same rationale as new-plan.sh
 tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-{ cat "$AS_ROOT/iterations/index.md" 2>/dev/null || true; echo "| $ID | plan:$PLAN_ID | $CELL | 进行中 | $DATE |  |  | [$DIR/readme.md]($DIR/readme.md) |"; } > "$tmp" \
+{ cat "$AS_ROOT/iterations/index.md" 2>/dev/null || true; echo "| $ID | plan:$PLAN_ID | $CELL | in progress | $DATE |  |  | [$DIR/readme.md]($DIR/readme.md) |"; } > "$tmp" \
   && as_atomic_write "$AS_ROOT/iterations/index.md" "$tmp"
 
-# Append to plan document's "相关迭代" section
+# Append to the plan document's "Related iterations" section
 ENTRY="- [iteration_$ID](../../iterations/iteration_$ID/readme.md) — $CELL ($DATE)"
 as_append_to_section "$PLAN_FILE" "$SEC_RELATED" "$ENTRY"
-echo "appended 相关迭代 → $PLAN_FILE (re-read that file before further edits — this append invalidates stale reads)"
+echo "appended Related iterations → $PLAN_FILE (re-read that file before further edits — this append invalidates stale reads)"
 
 echo "iteration_$ID created (plan:$PLAN_ID) → $DIR/"
 echo "Next: update readme goal/change-summary; place experiment output in $DIR/data/"

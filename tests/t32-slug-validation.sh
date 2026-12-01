@@ -52,7 +52,7 @@ python3 - "$DOC" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 完成时填写: 一句话结论", "一句话结论: done")
+s = s.replace("<!-- Fill in when done: one-line conclusion", "conclusion: done")
 open(p, "w").write(s)
 EOF
 assert_ok bash "$WS/scripts/complete-plan.sh" "$(printf '%04d' 1)" done "slug ok"

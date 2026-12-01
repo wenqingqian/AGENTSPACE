@@ -528,6 +528,15 @@ if r.returncode != 0 or "same AGENTS.md" not in r.stdout:
     sys.exit(1)
 log("v1.7.3", "AGENTS.md sync (idempotence, same asset)", "applied", "an already-synced file is a no-op")
 
+# --- v1.7.4: the structural schema migration (mechanical, idempotent) ---
+r = subprocess.run(
+    f"bash {REPO}/skills/agentspace-update/scripts/update-assets.sh {os.path.dirname(WS)} rename-schema",
+    shell=True, capture_output=True, text=True)
+if r.returncode != 0 or "renamed register.md" not in r.stdout:
+    log("v1.7.4", "rename-schema", "FAILED", (r.stdout + r.stderr).strip()[-300:])
+    sys.exit(1)
+log("v1.7.4", "rename-schema", "applied", "old structural markers renamed to the English contracts")
+
 # ---------- STEP 8c: version markers ----------
 r = subprocess.run(f"cd {WS} && bash {REPO}/skills/agentspace-update/scripts/update-version.sh {os.path.dirname(WS)} {CUR}",
                    shell=True, capture_output=True, text=True)
@@ -608,9 +617,9 @@ assert_contains "$WS/AGENTS.md" "optional-module.sh enable data"
 [ -f "$WS/scripts/parallel-workspace.sh" ] || fail "parallel-workspace.sh missing after 8a (kept, deprecated)"
 assert_not_contains "$WS/templates/plan.md" "agentspace-parallel"                 # v1.7.0: 模板注释中性化 (8a)
 [ -f "$WS/scripts/reopen-exp.sh" ] || fail "v1.6.1 reopen-exp.sh missing after 8a"
-assert_contains "$WS/templates/exp-manual.md" "## 轮次"                    # v1.6.1: 模板轮次节 (8a)
-assert_contains "$WS/plan.md" "| ID | 计划 | 基准 | 创建日期 | 链接 |"    # v1.5.0: plan.md Todo schema
-assert_contains "$WS/plan/index.md" "| ID | 方向 | 状态 | 创建日期 | 审核日期 | 校验 | 备注 | 链接 |"  # v1.5.0: Base schema
+assert_contains "$WS/templates/exp-manual.md" "## Rounds"                    # v1.6.1: 模板轮次节 (8a)
+assert_contains "$WS/plan.md" "| ID | Plan | Base | Created | Link |"    # v1.5.0: plan.md Todo schema
+assert_contains "$WS/plan/index.md" "| ID | Direction | Status | Created | Reviewed | Checksum | Notes | Link |"  # v1.5.0: Base schema
 [ -f "$WS/plan/base/.gitkeep" ] || fail "plan/base/ missing after v1.5.0 replay"
 [ -f "$WS/.agentspace-repos" ] || fail ".agentspace-repos seed missing after v0.6.0 replay"
 [ -f "$WS/scripts/repos.sh" ] && [ -f "$WS/scripts/commit-check.sh" ] \

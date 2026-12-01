@@ -195,7 +195,7 @@ and keeps working outside the lock — no spinning.
 - An iteration readme or plan doc body belongs to its **owner session** (the one that created it);
   other sessions read-only — to add something, go through the owner, or append a log-only line
   under the ledger lock; never restructure someone else's doc.
-- The owner session updates its own readme's "当前状态 · 下一步" at wrap-up; that update happens
+- The owner session updates its own readme's "Current state · next steps" at wrap-up; that update happens
   under the ledger lock (it usually accompanies a milestone commit).
 
 ### 6.4 Routine and symptoms

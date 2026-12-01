@@ -33,7 +33,7 @@ PY
 )"
 [ -n "$W1" ] || fail "cannot read an older archive version"
 
-MARKER="# ---- agentspace 自定区(更新时逐字保留) ----"
+MARKER="# ---- agentspace user region (copied verbatim on update) ----"
 # base-plan file names carry a realized id; the fixture builds its own at runtime
 BASE_ANCHOR="$(printf 'plan/base/%04d-anchor.md' 1)"
 
@@ -139,11 +139,11 @@ commit_all "pre-marker .gitignore with user rules"
 tag_head
 OUT="$(MK="$MARKER" assets replace 2>&1)"
 MK="$MARKER" gitign || fail ".gitignore managed region differs from the asset after replace"
-[ "$(MK="$MARKER" user_region "$WS/.gitignore")" = "$(printf '%s\n' "# 以下忽略规则由插件更新从旧 .gitignore 迁入" "*.log" "scratch/")" ] \
+[ "$(MK="$MARKER" user_region "$WS/.gitignore")" = "$(printf '%s\n' "# ignore rules below were migrated from the old .gitignore by the plugin update" "*.log" "scratch/")" ] \
   || fail "migrated user region is not exactly the user rules: $(cat "$WS/.gitignore")"
 assert_output_contains "$OUT" "gitignore_user_lines: 2"
 assert_output_contains "$OUT" "replaced .gitignore"
-assert_contains "$WS/.gitignore" "# 以下忽略规则由插件更新从旧 .gitignore 迁入"
+assert_contains "$WS/.gitignore" "# ignore rules below were migrated from the old .gitignore by the plugin update"
 
 # --- 4b. a user's own comment above their rule migrates with it -------------
 # The plugin's own commented-out suggestions are plugin text and are dropped;
@@ -160,7 +160,7 @@ GIEOF
 commit_all "pre-marker .gitignore with a user comment"
 tag_head
 OUT="$(MK="$MARKER" assets replace 2>&1)"
-[ "$(MK="$MARKER" user_region "$WS/.gitignore")" = "$(printf '%s\n' "# 以下忽略规则由插件更新从旧 .gitignore 迁入" "# 我自己的实验产物目录" "my-artifacts/")" ] \
+[ "$(MK="$MARKER" user_region "$WS/.gitignore")" = "$(printf '%s\n' "# ignore rules below were migrated from the old .gitignore by the plugin update" "# 我自己的实验产物目录" "my-artifacts/")" ] \
   || fail "the user comment did not migrate with its rule: $(cat "$WS/.gitignore")"
 assert_output_contains "$OUT" "gitignore_user_lines: 1"
 # the plugin's own commented suggestions are not carried into the migrated
@@ -179,7 +179,7 @@ MK="$MARKER" gitign || fail ".gitignore managed region not refreshed"
 assert_contains "$WS/.gitignore" "keep-me/"
 assert_contains "$WS/.gitignore" ".agentspace-version.json.tmp.*"
 assert_output_contains "$OUT" "gitignore_user_lines: 1"
-[ "$(grep -c '由插件更新从旧' "$WS/.gitignore" || true)" = "0" ] || fail "migration comment added to a marker file"
+[ "$(grep -c 'ignore rules below were migrated from the old .gitignore by the plugin update' "$WS/.gitignore" || true)" = "0" ] || fail "migration comment added to a marker file"
 
 # --- 6. symlinked managed destination: refused, nothing written ------------
 printf '\n# another local edit\n' >> "$WS/templates/note.md"

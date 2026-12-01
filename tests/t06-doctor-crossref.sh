@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # t06: doctor cross-reference checks — green on a consistent content-rich
-# workspace; red on: iteration→plan mismatch [6], note 来源 malformed [7],
-# note 来源 target missing [7], missing note back-link [8]. Each case uses a
+# workspace; red on: iteration→plan mismatch [6], note Source malformed [7],
+# note Source target missing [7], missing note back-link [8]. Each case uses a
 # fresh sandbox and locks the failure reason with output assertions.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-# helper: create a note file from the template with a given 来源 and optional
-# 详情 back-link text
+# helper: create a note file from the template with a given Source and optional
+# Details back-link text
 make_note() {
   local ws="$1" slug="$2" title="$3" src="$4" backlink="$5"
   sed -e "s/{{TITLE}}/$title/g" -e "s/{{DATE}}/2026-08-04/" "$ws/templates/note.md" > "$ws/notes/$slug.md"
@@ -15,9 +15,9 @@ make_note() {
 import sys
 p, src, backlink = sys.argv[1], sys.argv[2], sys.argv[3]
 s = open(p).read()
-s = s.replace("<!-- 必填: plan:NNNN / iteration_NNNN 等证据引用 -->", src)
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->", src)
 if backlink:
-    s = s.replace("<!-- 上下文 / 数据 / 复现方式 -->", backlink)
+    s = s.replace("<!-- Context / data / how to reproduce -->", backlink)
 open(p, "w").write(s)
 EOF
 }
@@ -48,7 +48,7 @@ make_plan_iteration() {
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 会话续接块:.*?-->", "当前状态: 测试中; 下一步: 无", s, flags=re.S)
+s = re.sub(r"<!-- session-resume block:.*?-->", "当前状态: 测试中; 下一步: 无", s, flags=re.S)
 open(p, "w").write(s)
 EOF
   printf '%s %s' "$pid" "$iid"
@@ -80,7 +80,7 @@ python3 - "$WS/iterations/iteration_$IID/readme.md" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 会话续接块:.*?-->", "当前状态: 测试中; 下一步: 无", s, flags=re.S)
+s = re.sub(r"<!-- session-resume block:.*?-->", "当前状态: 测试中; 下一步: 无", s, flags=re.S)
 open(p, "w").write(s)
 EOF
 # table row now claims plan:PID2 while readme says plan:PID1
@@ -97,20 +97,20 @@ OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "mismatch"
 rm -rf "$SB"
 
-# --- [7] note 来源 malformed: header left as template placeholder ---
+# --- [7] note Source malformed: header left as template placeholder ---
 SB="$(build_sandbox t06c)"
 WS="$SB/AGENTSPACE"
-make_note "$WS" "malformed-note" "Malformed note" "<!-- 必填: plan:NNNN / iteration_NNNN 等证据引用 -->" ""
+make_note "$WS" "malformed-note" "Malformed note" "<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->" ""
 # runtime-constructed id (self-hosting: no realized literal in tracked files)
 add_note_row "$WS" "malformed-note" "Malformed note" "$(printf 'plan:%04d' 1)"
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t06c milestone" >/dev/null 2>&1
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$OUT" "来源 missing or malformed"
+assert_output_contains "$OUT" "Source missing or malformed"
 assert_output_not_contains "$OUT" "missing row"
 rm -rf "$SB"
 
-# --- [7] note 来源 target missing: iteration_9999 does not exist ---
+# --- [7] note Source target missing: iteration_9999 does not exist ---
 SB="$(build_sandbox t06d)"
 WS="$SB/AGENTSPACE"
 make_note "$WS" "ghost-src-note" "Ghost source note" "iteration_9999" "回链: [iteration_9999 readme](../iterations/iteration_9999/readme.md)"
@@ -118,7 +118,7 @@ add_note_row "$WS" "ghost-src-note" "Ghost source note" "iteration_9999"
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t06d milestone" >/dev/null 2>&1
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$OUT" "来源 iteration_9999 target dir not found"
+assert_output_contains "$OUT" "Source iteration_9999 target dir not found"
 assert_output_not_contains "$OUT" "no back-link"
 rm -rf "$SB"
 
@@ -136,7 +136,7 @@ OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "no back-link to iteration_$IID/readme.md"
 rm -rf "$SB"
 
-# --- [7] hand-written non-padded 来源 ref (plan:1): normalized before lookup ---
+# --- [7] hand-written non-padded Source ref (plan:1): normalized before lookup ---
 SB="$(build_sandbox t06f)"
 WS="$SB/AGENTSPACE"
 OUT="$(bash "$WS/scripts/new-plan.sh" "norm note plan")"
@@ -189,21 +189,21 @@ $(make_plan_iteration "$WS" "exemption plan" "exemption test")
 EOF
 make_note "$WS" "old-note" "Old note" "iteration_$IID" ""
 # created before the back-link discipline was adopted (2026-08-04)
-sed -i '' 's/> 创建: 2026-08-04/> 创建: 2026-07-01/' "$WS/notes/old-note.md"
+sed -i '' 's/> Created: 2026-08-04/> Created: 2026-07-01/' "$WS/notes/old-note.md"
 add_note_row "$WS" "old-note" "Old note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t06h milestone" >/dev/null 2>&1
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
-# --- [8] note WITHOUT a '> 创建:' header: not exempt, back-link still required ---
+# --- [8] note WITHOUT a '> Created:' header: not exempt, back-link still required ---
 SB="$(build_sandbox t06i)"
 WS="$SB/AGENTSPACE"
 read -r PID IID <<EOF
 $(make_plan_iteration "$WS" "no-date plan" "no-date test")
 EOF
 make_note "$WS" "no-date-note" "No date note" "iteration_$IID" ""
-sed -i '' '/^> 创建:/d' "$WS/notes/no-date-note.md"   # drop the creation-date header
+sed -i '' '/^> Created:/d' "$WS/notes/no-date-note.md"   # drop the creation-date header
 add_note_row "$WS" "no-date-note" "No date note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t06i milestone" >/dev/null 2>&1
@@ -217,7 +217,7 @@ WS="$SB/AGENTSPACE"
 read -r PID IID <<EOF
 $(make_plan_iteration "$WS" "plain-text plan" "plain-text test")
 EOF
-# 详情 mentions the path as plain text only — no markdown link
+# Details mentions the path as plain text only — no markdown link
 make_note "$WS" "plain-note" "Plain text note" "iteration_$IID" "详见 iteration_$IID/readme.md"
 add_note_row "$WS" "plain-note" "Plain text note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1

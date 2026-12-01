@@ -19,7 +19,7 @@ python3 - "$WS/iterations/iteration_$IID/readme.md" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 会话续接块:.*?-->", "当前状态: exp 登记与关闭演练; 下一步: 无", s, flags=re.S)
+s = re.sub(r"<!-- session-resume block:.*?-->", "当前状态: exp 登记与关闭演练; 下一步: 无", s, flags=re.S)
 open(p, "w").write(s)
 EOF
 
@@ -46,7 +46,7 @@ MANUAL="$(ls "$WS"/exp/todo/"$XD"-*.md)"
 assert_contains "$WS/exp.md" "| $XID |"
 assert_contains "$WS/exp/index.md" "| $XID | latency measurement | todo | plan:$PID | iteration_$IID |"
 # backlink: id reference (not a path link — the manual moves later) in the readme
-assert_contains "$WS/iterations/iteration_$IID/readme.md" "## 相关实验"
+assert_contains "$WS/iterations/iteration_$IID/readme.md" "## Related experiments"
 assert_contains "$WS/iterations/iteration_$IID/readme.md" "- $XD — latency measurement"
 
 # start: todo→doing (row section + link path + status line)
@@ -56,17 +56,17 @@ DOING_MANUAL="$(ls "$WS"/exp/doing/"$XD"-*.md)"
 grep -q "^## Doing" "$WS/exp.md" || fail "Doing section missing"
 assert_contains "$WS/exp.md" "exp/doing/$XD-"
 assert_contains "$WS/exp/index.md" "| $XID | latency measurement | doing |"
-assert_contains "$DOING_MANUAL" "> 状态: doing"
+assert_contains "$DOING_MANUAL" "> Status: doing"
 # Todo section must no longer hold the row (section-bounded, not file-wide)
 sed -n '/^## Todo/,/^## Doing/p' "$WS/exp.md" | grep -q "^| $XID |" \
   && fail "Todo section still holds the row after start-exp"
 # starting twice fails (manual no longer in todo/)
 assert_fails bash "$WS/scripts/start-exp.sh" "$XID"
 
-# gate: complete refused while the 结果 placeholder is present
+# gate: completion is refused while the Result placeholder is present
 assert_fails bash "$WS/scripts/complete-exp.sh" "$XID" done "result"
 # gate: empty exp_spec (only .gitkeep) refused — the config contract has teeth
-sed -i_tmp "s|<!-- 一句话结论; 关闭 exp 前必填 -->|baseline 42ms vs optimized 31ms|" "$DOING_MANUAL" && rm -f "${DOING_MANUAL}_tmp"
+sed -i_tmp "s|<!-- one-line conclusion; required before closing the exp -->|baseline 42ms vs optimized 31ms|" "$DOING_MANUAL" && rm -f "${DOING_MANUAL}_tmp"
 assert_fails bash "$WS/scripts/complete-exp.sh" "$XID" done "result"
 
 # satisfy the config contract, record data, close with commit points
@@ -76,10 +76,10 @@ CLOSE_OUT="$(bash "$WS/scripts/complete-exp.sh" "$XID" done "baseline 42ms vs op
 assert_output_contains "$CLOSE_OUT" "not a registered key repo"
 DONE_MANUAL="$(ls "$WS"/exp/done/"$XD"-*.md)"
 [ -f "$DONE_MANUAL" ] || fail "manual not moved to done/"
-assert_contains "$DONE_MANUAL" "> 状态: 完成"
-assert_contains "$WS/exp.md" "| $XID | latency measurement | 完成 | baseline 42ms vs optimized 31ms |"
+assert_contains "$DONE_MANUAL" "> Status: done"
+assert_contains "$WS/exp.md" "| $XID | latency measurement | done | baseline 42ms vs optimized 31ms |"
 # index snapshot: status / commits point / config names
-assert_contains "$WS/exp/index.md" "| $XID | latency measurement | 完成 | plan:$PID | iteration_$IID | demo-repo@a1b2c3d | config-a.yaml |"
+assert_contains "$WS/exp/index.md" "| $XID | latency measurement | done | plan:$PID | iteration_$IID | demo-repo@a1b2c3d | config-a.yaml |"
 # closing twice fails
 assert_fails bash "$WS/scripts/complete-exp.sh" "$XID" done "again"
 
@@ -87,7 +87,7 @@ assert_fails bash "$WS/scripts/complete-exp.sh" "$XID" done "again"
 OUT4="$(bash "$WS/scripts/new-exp.sh" "quick survey exp")"
 XID2="$(printf '%s' "$OUT4" | grep -o 'exp_[0-9]*' | head -1 | cut -d_ -f2)"
 MANUAL2="$(ls "$WS"/exp/todo/exp_"$XID2"-*.md)"
-sed -i_tmp2 "s|<!-- 一句话结论; 关闭 exp 前必填 -->|survey done|" "$MANUAL2" && rm -f "${MANUAL2}_tmp2"
+sed -i_tmp2 "s|<!-- one-line conclusion; required before closing the exp -->|survey done|" "$MANUAL2" && rm -f "${MANUAL2}_tmp2"
 printf 'notes\n' > "$WS/exp/exp_spec/exp_$XID2/README.md"
 bash "$WS/scripts/complete-exp.sh" "$XID2" abandoned "out of scope" >/dev/null || fail "direct close failed"
 [ -f "$(ls "$WS"/exp/done/exp_"$XID2"-*.md)" ] || fail "second manual not in done/"

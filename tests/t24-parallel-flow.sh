@@ -99,9 +99,9 @@ grep -q "alpha_shared" "$SB/shared.py" && grep -q "beta_shared" "$SB/shared.py" 
 # --- doctor mid-flow: armed (branches + lanes exist), mainline clean ---
 mc
 OUT="$(bash "$WS/scripts/doctor.sh")" || fail "doctor must be green mid-flow: $OUT"
-assert_output_not_contains "$OUT" "主线窗口含 merge commit"
-assert_output_not_contains "$OUT" "连字符形"
-assert_output_not_contains "$OUT" "worktree 未登记"
+assert_output_not_contains "$OUT" "the mainline window holds a merge commit"
+assert_output_not_contains "$OUT" "dash-form lane id"
+assert_output_not_contains "$OUT" "fixed-location worktree not registered"
 
 # --- cleanup: branch -d must REFUSE (squash is not an ancestor), -D works ---
 gc "$SB" worktree remove "$SB/worktrees/0001/host" >/dev/null

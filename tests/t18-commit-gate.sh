@@ -19,7 +19,7 @@ cd "$SB"   # several cases pass "." / relative paths — cwd must be the sandbox
 hc() { git -C "$SB" add -A >/dev/null 2>&1; git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "$1" >/dev/null 2>&1 || true; }
 
 # --- repos.sh ---
-assert_output_contains "$(bash "$REPOS" --list)" "(无登记仓库)"
+assert_output_contains "$(bash "$REPOS" --list)" "(no registered repositories)"
 PHYS_TMP="$(cd -P /tmp && pwd -P)"
 assert_output_contains "$(bash "$REPOS" --add .)" "registered: $PHYS_TMP/"
 # stored spelling must be the physical path (sandbox lives under /tmp → $PHYS_TMP)
@@ -97,7 +97,7 @@ assert_output_contains "$OUT" "== PASS"
 for m in "" "   " $'\n\n'; do
   set +e; OUT="$(bash "$GATE" . "$m")"; rc=$?; set -e
   [ "$rc" -eq 1 ] || fail "blank title must block: '${m}'"
-  assert_output_contains "$OUT" "标题为空"
+  assert_output_contains "$OUT" "empty or blank"
 done
 # a title on line 1 with body after is fine (title is what matters)
 OUT="$(bash "$GATE" . "add retry to launcher
@@ -137,7 +137,7 @@ git -C "$SB" add runs/metric.npy
 OUT="$(bash "$GATE" . "metrics")"
 assert_output_contains "$OUT" "== PASS"
 assert_output_contains "$OUT" "WARN (1)"
-assert_output_contains "$OUT" "顶层输出目录 runs/"
+assert_output_contains "$OUT" "top-level output dir runs/"
 git -C "$SB" reset -q
 
 # --- content rules (v0.6.4): ADDED lines carry the same idiom ban ---
@@ -254,7 +254,7 @@ git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "shield off" >
 git -C "$SB" add AGENTSPACE 2>/dev/null || true
 set +e; OUT="$(bash "$GATE" . "workspace in")"; rc=$?; set -e
 [ "$rc" -eq 1 ] || fail "staged AGENTSPACE gitlink must block"
-assert_output_contains "$OUT" "工作区路径混入"
+assert_output_contains "$OUT" "workspace path leaked"
 git -C "$SB" reset -q
 
 echo "t18 PASS: registry + commit gate"

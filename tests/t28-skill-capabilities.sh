@@ -11,7 +11,7 @@ set -euo pipefail
 DOC="$REPO/skills/agentspace-doctor/SKILL.md"
 [ -f "$DOC" ] || fail "doctor SKILL.md missing"
 for s in "Block 6" "Block 7" \
-         "notes 内容质量审核" "跨 plan 冲突审核" \
+         "notes content-quality review" "cross-plan conflict review" \
          "Report-only forever" "report-only forever" \
          "Plan documents are user-owned"; do
   assert_contains "$DOC" "$s"

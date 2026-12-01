@@ -24,7 +24,7 @@ sed -i '' 's|^/AGENTSPACE/$|# shield off|' "$SB/.gitignore"
 git -C "$SB" add .gitignore
 git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "shield off" >/dev/null
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "盾牌缺失"
+assert_output_contains "$OUT" "missing shield"
 # restore
 sed -i '' 's|^# shield off$|/AGENTSPACE/|' "$SB/.gitignore"
 git -C "$SB" add .gitignore
@@ -39,17 +39,17 @@ sed -i '' 's|^/AGENTSPACE/$|# shield off|' "$SB/.gitignore"
 git -C "$SB" add AGENTSPACE .gitignore 2>/dev/null || true
 git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "gitlink in" >/dev/null
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "已被登记仓库跟踪"
-assert_output_contains "$OUT" "触碰工作区路径 AGENTSPACE"
+assert_output_contains "$OUT" "workspace content is tracked by a registered repo"
+assert_output_contains "$OUT" "touches a workspace path AGENTSPACE"
 # cleanup: untrack the gitlink, restore shield
 git -C "$SB" rm -q --cached AGENTSPACE >/dev/null 2>&1 || true
 sed -i '' 's|^# shield off$|/AGENTSPACE/|' "$SB/.gitignore"
 hc "gitlink out"
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_not_contains "$OUT" "盾牌缺失"
-assert_output_not_contains "$OUT" "已被登记仓库跟踪"
+assert_output_not_contains "$OUT" "missing shield"
+assert_output_not_contains "$OUT" "workspace content is tracked by a registered repo"
 # report-only forever: the committed gitlink stays flagged by [15]
-assert_output_contains "$OUT" "触碰工作区路径 AGENTSPACE"
+assert_output_contains "$OUT" "touches a workspace path AGENTSPACE"
 
 # --- 3) [14] stale row: registered repo moved away ---
 mkdir -p "$SB/inner" && git -C "$SB/inner" init -q -b main \
@@ -57,7 +57,7 @@ mkdir -p "$SB/inner" && git -C "$SB/inner" init -q -b main \
 bash "$WS/scripts/repos.sh" --add inner >/dev/null
 mv "$SB/inner" "$SB/inner-moved"
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "登记仓库路径不存在"
+assert_output_contains "$OUT" "registered repo path missing"
 bash "$WS/scripts/repos.sh" --remove inner >/dev/null   # stale-row removal must work
 rm -rf "$SB/inner-moved"   # scenario over — a moved-away repo left in the tree is itself hot+unregistered
 mc
@@ -66,12 +66,12 @@ mc
 mkdir -p "$SB/hotrepo" && git -C "$SB/hotrepo" init -q -b main \
   && git -C "$SB/hotrepo" -c user.name=test -c user.email=test@test commit -q --allow-empty -m init >/dev/null
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "近期活跃但未登记"
+assert_output_contains "$OUT" "recently active but unregistered"
 # registering silences it (targeted: [15] keeps the step-2 commit flagged)
 bash "$WS/scripts/repos.sh" --add hotrepo >/dev/null
 mc
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_not_contains "$OUT" "近期活跃但未登记"
+assert_output_not_contains "$OUT" "recently active but unregistered"
 
 # --- 5) [15] ex-post audit: a violating commit already in history ---
 mkdir -p "$SB/wandb" && echo x > "$SB/wandb/run.db"
@@ -80,8 +80,8 @@ git -C "$SB" add wandb/run.db
 BADMSG="$(printf 'plan:%04d 的训练结果' 13)"
 git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "$BADMSG" >/dev/null
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "commit message 含工作区记账引用"
-assert_output_contains "$OUT" "commit 含实验输出目录 wandb/"
+assert_output_contains "$OUT" "commit message carries a workspace bookkeeping reference"
+assert_output_contains "$OUT" "commit carries an experiment-output dir wandb/"
 # report-only: the file stays tracked, doctor --fix must NOT touch history
 bash "$WS/scripts/doctor.sh" --fix >/dev/null 2>&1 || true
 git -C "$SB" ls-files | grep -q "^wandb/run.db$" || fail "[15]/--fix must never rewrite history (wandb/run.db must stay)"
@@ -94,7 +94,7 @@ git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "untrack wandb
 rm -rf "$SB/wandb"
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
 # the violating commit remains in history forever — [15] keeps reporting it
-assert_output_contains "$OUT" "记账引用"
+assert_output_contains "$OUT" "bookkeeping reference"
 # [15] content audit (v0.6.4): a committed leaky comment is reported per commit,
 # first hit per category — content is never subsumed by message findings
 CLEAK="$(printf '# plan:%04d tuned lr here' 1)"
@@ -102,7 +102,7 @@ printf 'x = 1\n%s\n' "$CLEAK" > "$SB/note_leak.py"
 git -C "$SB" add note_leak.py
 git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "add config" >/dev/null
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "新增内容(代码/注释)含记账引用"
+assert_output_contains "$OUT" "added commit content (code/comment) carries a bookkeeping reference"
 assert_output_contains "$OUT" "note_leak.py:2"
 # [15] per-category non-masking: ONE commit carrying BOTH a banned message and
 # a leaking added line is reported under BOTH categories at the same @sha —
@@ -113,12 +113,12 @@ BADMSG2="$(printf 'plan:%04d mixed' 7)"
 git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "$BADMSG2" >/dev/null
 MSHA="$(git -C "$SB" rev-parse --short HEAD)"
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "@$MSHA: commit message 含工作区记账引用"
-assert_output_contains "$OUT" "@$MSHA: commit 新增内容"
+assert_output_contains "$OUT" "@$MSHA: commit message carries a workspace bookkeeping reference"
+assert_output_contains "$OUT" "@$MSHA: added commit content"
 # [15] deterministic quality rule: a blank-title commit is flagged (report-only)
 git -C "$SB" -c user.name=test -c user.email=test@test commit -q --allow-empty --allow-empty-message -m "" >/dev/null
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "标题为空"
+assert_output_contains "$OUT" "empty or blank"
 
 # --- 6) [13] exemption: standalone + symlink into a registered repo ---
 # The link must resolve OUT of the workspace into the registered host tree:
@@ -137,24 +137,24 @@ mkdir -p "$SB/shared-data" && echo payload > "$SB/shared-data/blob.bin"
 ln -sfn ../../shared-data "$WS/data/via-host"
 bash "$WS/scripts/mode.sh" --standalone >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "登记仓库"
-assert_output_not_contains "$OUT" "引用失效"
-assert_output_not_contains "$OUT" "外部引用未白名单"
+assert_output_contains "$OUT" "registered repo"
+assert_output_not_contains "$OUT" "external reference target missing"
+assert_output_not_contains "$OUT" "external reference not whitelisted"
 bash "$WS/scripts/mode.sh" --hybrid >/dev/null 2>&1
 rm -f "$WS/data/via-host"
 mc; hc "t19 cleanup"
 
 # --- 7) status: multi-repo rendering ---
 OUT="$(bash "$WS/scripts/status.sh" 0.6.0)"
-assert_output_contains "$OUT" "### 关键代码仓库"
+assert_output_contains "$OUT" "### Key code repos"
 assert_output_contains "$OUT" "hotrepo ("
-assert_output_contains "$OUT" "### 代码提交 (关键代码仓库 · 每仓库最近 3 条)"
+assert_output_contains "$OUT" "### Code commits (key code repos · last 3 per repo)"
 assert_output_contains "$OUT" "#### hotrepo ("
 # per-commit soft slots keep their shape
-printf '%s\n' "$OUT" | grep -Eq '^  概括\[[0-9a-f]+\]: —$' || fail "概括 placeholder missing"
+printf '%s\n' "$OUT" | grep -Eq '^  Summary\[[0-9a-f]+\]: —$' || fail "Summary placeholder missing"
 # section order intact (### does not disturb the ## sequence)
 printf '%s\n' "$OUT" | grep -E '^## ' | awk '{sub(/^## /,""); sub(/[(].*/,""); gsub(/ +$/,""); print}' \
-  | paste -sd, - | grep -Fq "项目总览,版本与环境,推进总览,进行中,近期动态,软告警,会话入口" \
+  | paste -sd, - | grep -Fq "Project overview,Version and environment,Progress overview,In progress,Recent activity,Soft alerts,Session entry" \
   || fail "## section order drifted"
 
 # --- 8) status: empty-registry fallback ---
@@ -162,8 +162,8 @@ bash "$WS/scripts/repos.sh" --remove . >/dev/null
 bash "$WS/scripts/repos.sh" --remove hotrepo >/dev/null
 mc
 OUT="$(bash "$WS/scripts/status.sh" 0.6.0)"
-assert_output_contains "$OUT" "(无登记仓库)"
-assert_output_contains "$OUT" "### 代码提交 (宿主仓库 · 最近 5 条)"
-assert_output_contains "$OUT" "(未登记 — 回退宿主仓库探测"
+assert_output_contains "$OUT" "(no registered repos)"
+assert_output_contains "$OUT" "### Code commits (host repo · last 5)"
+assert_output_contains "$OUT" "(unregistered — falling back to host repo probing"
 
 echo "t19 PASS: doctor [13]/[14]/[15] + status multi-repo"

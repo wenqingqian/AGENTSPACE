@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read-only status workbench. Strict template — section headers, order and
 # empty-state placeholders below are fixed (skills/agentspace-status/SKILL.md);
-# the `- 项目: —` line is a placeholder the command replaces with a
+# the `- Project: —` line is a placeholder the command replaces with a
 # subagent-synthesized project paragraph. Every other line is a mechanical
 # aggregation — no file contents are printed.
 # Usage: status.sh [plugin-version]
@@ -37,10 +37,11 @@ WS_VERSION="${WS_VERSION:-?}"
 git_ok=0
 git -C "$AS_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 && git_ok=1
 
-# 宿主仓库判定(与 close-iteration 的 as_host_head 同款): AS_ROOT 的父目录若
-# 在 git 工作树内即为宿主; 宿主根用 toplevel(嵌套 workspace 时根可能深于父
-# 目录), 且必须 != AS_ROOT 自身(防误判)。规则单点定义在 lib.sh as_host_root;
-# 登记处为空时它是 代码提交 分区的回退数据源。
+# Host repo determination (same shape as close-iteration's as_host_head): AS_ROOT's parent
+# being inside a git worktree makes it the host; the host root comes from toplevel (a
+# nested workspace can sit deeper), and it must != AS_ROOT itself (guards against a
+# misjudgment). The rule is defined once in lib.sh as_host_root; with an empty registry
+# it is the fallback data source for the code-commits section.
 HOST_OK=0; HOST_ROOT=""
 HOST_ROOT="$(as_host_root || true)"
 [ -n "$HOST_ROOT" ] && HOST_OK=1
@@ -48,7 +49,7 @@ HOST_ROOT="$(as_host_root || true)"
 echo "# AGENTSPACE Status $(as_today)"
 echo
 
-# --- 项目总览: `- 项目:` 段落由命令侧子代理填充; 其余为机械事实 ---
+# --- project overview: the `- Project:` paragraph is filled by the command-side subagent; the rest is mechanical fact ---
 AP="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" '
   $0 == ("## " sec) { f=1; next }
   /^## / { f=0 }
@@ -73,14 +74,14 @@ EXP_DOING="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp.md" 2>/dev/null | awk -F'|' -v s
   f && /^\| [0-9]/ { n++ }
   END { print n+0 }
 ' || true)"
-# 基准计划: 入口视图 Base 节只保留开放态(待审核/生效), 按状态分别计数 —
-# 待审核数同时驱动软告警(审核流: 草稿写好后等待用户在文件上评论)
+# Base plans: the entry view's Base section keeps only open states (pending review / active),
+# counted per state — the pending count also drives a soft alert (the draft waits for the user's file comments).
 BASE_ACTIVE="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_BASE" '
   $0 == ("## " sec) { f=1; next }
   /^## / { f=0 }
   f && /^\| base:/ {
     s=$4; gsub(/^ +| +$/, "", s)
-    if (s == "生效") n++
+    if (s == "active") n++
   }
   END { print n+0 }
 ' || true)"
@@ -89,35 +90,36 @@ BASE_DRAFT="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v
   /^## / { f=0 }
   f && /^\| base:/ {
     s=$4; gsub(/^ +| +$/, "", s)
-    if (s == "待审核") n++
+    if (s == "pending review") n++
   }
   END { print n+0 }
 ' || true)"
 NOTES="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/notes.md" 2>/dev/null | awk -F'|' '
-  # 计数与表无关: 首个分隔行之后所有 `| ` 行都算 (软告警场景下可接受)
+  # the count is table-agnostic: every `| ` row after the first separator row counts (acceptable in the soft-alert role)
   /^\|[ :|-]*-[ :|-]*\|$/ { seen=1; next }
   seen && /^\| / { n++ }
   END { print n+0 }
 ' || true)"
-# doctor.sh 总是打印 `== Done: N issues ==` 形式 (正则匹配该形式, 非裸 Done: 形式)
+# doctor.sh always prints `== Done: N issues ==` (the regex matches that form, not a bare "Done:")
 DOC="$( { bash "$AS_ROOT/scripts/doctor.sh" 2>/dev/null || true; } | sed -n 's/^==* *Done: *\([0-9]*\) issues.*/\1/p' | head -1 || true)"
 DOC="${DOC:-?}"
 case "$DOC" in
   0) DOC_MSG="0 issues ✓" ;;
-  "?") DOC_MSG="不可用" ;;
+  "?") DOC_MSG="unavailable" ;;
   *) DOC_MSG="$DOC issues ⚠" ;;
 esac
 
-echo "## 项目总览"
-echo "- 项目: —"
-echo "- 现状: 工作区 v$WS_VERSION | $AP plan / $AI iteration 进行中 | base $BASE_ACTIVE 生效 / $BASE_DRAFT 待审 | exp $EXP_TODO 待跑 / $EXP_DOING 在跑 | $NOTES 条 notes | next: plan $(as_next_plan_id) / base $(as_next_base_id) / iteration $(as_next_iteration_id) / exp $(as_next_exp_id) | doctor $DOC_MSG"
+echo "## Project overview"
+echo "- Project: —"
+echo "- State: workspace v$WS_VERSION | $AP plan / $AI iteration in progress | base $BASE_ACTIVE active / $BASE_DRAFT pending review | exp $EXP_TODO todo / $EXP_DOING doing | $NOTES notes | next: plan $(as_next_plan_id) / base $(as_next_base_id) / iteration $(as_next_iteration_id) / exp $(as_next_exp_id) | doctor $DOC_MSG"
 echo
 
-# --- 关键代码仓库: 登记处驱动(每仓库一行机械事实: 分支/脏数/最新提交/上下游)。
-# 登记处为空 = 合法状态(用户可拒绝登记), 显示空态, 不告警。
-# 泳道去重(agentspace-parallel): 登记检出若是另一仓库的 linked worktree, 它是
-# plan 泳道而非独立仓库 — 并入主检出行(泳道状态由台账承担, 不是仓库级事实)。
-# 主检出未登记的泳道保留自身行(加后缀), 否则该泳道会从 status 里整个消失。
+# --- key code repos: registry-driven (one line of mechanical fact per repo: branch/dirty/latest/upstream).
+# An empty registry is a legitimate state (the user may decline to register) — show the empty state, no alert.
+# Lane dedupe (agentspace-parallel): a registered checkout that is another repo's linked worktree
+# is a plan lane, not a standalone repo — it folds into the main checkout's line (lane state is
+# the ledger's business, not a repo-level fact); a lane whose main checkout is unregistered keeps
+# its own line (with a suffix), otherwise the lane would vanish from status entirely.
 repos_rows="$(as_repos)"
 lanes=""
 while IFS= read -r repo; do
@@ -137,7 +139,7 @@ is_collapsed_lane() {  # $1 = repo path: a lane whose main checkout is registere
   return 1
 }
 is_any_lane() { printf '%s' "$lanes" | cut -d'|' -f2 | grep -Fqx -- "$1" 2>/dev/null; }
-lane_note() {  # $1 = main repo path → " · 泳道: plan-0001@<项目相对路径>, ..." or ""
+lane_note() {  # $1 = main repo path → " · lane: plan-0001@<project-relative path>, ..." or ""
   local out="" lm lp lb rel pbase
   pbase="$(cd -P "$AS_ROOT/.." 2>/dev/null && pwd -P || echo "$AS_ROOT/..")"
   while IFS='|' read -r lm lp lb; do
@@ -147,17 +149,17 @@ lane_note() {  # $1 = main repo path → " · 泳道: plan-0001@<项目相对路
     rel="${lp#"$pbase"/}"
     out="$out, $lb@$rel"
   done <<< "$lanes"
-  [ -n "$out" ] && printf ' · 泳道: %s' "${out#, }"
+  [ -n "$out" ] && printf ' · lane: %s' "${out#, }"
   return 0
 }
-echo "### 关键代码仓库"
+echo "### Key code repos"
 repos_found=0
 while IFS= read -r repo; do
   [ -n "$repo" ] || continue
   repos_found=1
   if is_collapsed_lane "$repo"; then continue; fi
   if [ ! -d "$repo" ]; then
-    echo "- (登记路径缺失: $repo — 见 doctor [14])"
+    echo "- (registered path missing: $repo — see doctor [14])"
     continue
   fi
   rbr="$(git -C "$repo" symbolic-ref --short -q HEAD 2>/dev/null || git -C "$repo" rev-parse --short HEAD 2>/dev/null || true)"
@@ -169,13 +171,13 @@ while IFS= read -r repo; do
     rab_str=" ↑$(printf '%s' "$rab" | cut -f2)/↓$(printf '%s' "$rab" | cut -f1)"
   fi
   lane_suffix=""
-  if is_any_lane "$repo"; then lane_suffix=" · (泳道检出 — 其主检出未登记)"; fi
-  echo "- $(basename "$repo") ($repo) · ${rbr:-—} · 脏 ${rdirty:-?} · 最新: $(trunc "${rlast:-—}" 50)$rab_str$(lane_note "$repo")$lane_suffix"
+  if is_any_lane "$repo"; then lane_suffix=" · (lane checkout — its main checkout is unregistered)"; fi
+  echo "- $(basename "$repo") ($repo) · ${rbr:-—} · dirty ${rdirty:-?} · latest: $(trunc "${rlast:-—}" 50)$rab_str$(lane_note "$repo")$lane_suffix"
 done <<< "$repos_rows"
-[ "$repos_found" -eq 0 ] && echo "  (无登记仓库)"
+[ "$repos_found" -eq 0 ] && echo "  (no registered repos)"
 echo
 
-# --- 版本与环境 ---
+# --- version and environment ---
 if [ "$git_ok" -eq 1 ]; then
   dirty="$(git -C "$AS_ROOT" status --porcelain 2>/dev/null | wc -l | tr -d ' ' || true)"
   ab="$(git -C "$AS_ROOT" rev-list --left-right --count @{u}...HEAD 2>/dev/null || true)"
@@ -183,32 +185,32 @@ if [ "$git_ok" -eq 1 ]; then
     behind="$(printf '%s' "$ab" | cut -f1)"; ahead="$(printf '%s' "$ab" | cut -f2)"
     ab_str="ahead $ahead / behind $behind"
   else
-    ab_str="(无上游)"
+    ab_str="(no upstream)"
   fi
   last="$(git -C "$AS_ROOT" log -1 --format='%h %ad %s' --date=short 2>/dev/null || true)"
 else
-  dirty="?"; ab_str="(无 git)"; last=""
+  dirty="?"; ab_str="(no git)"; last=""
 fi
-# 版本对比仅在传入插件版本参数时进行 — 无参调用(bare)不产生永久性误报漂移
+# version comparison runs only when a plugin version argument is passed — a bare call produces no permanent false drift
 if [ -n "$PLUGIN_VERSION" ]; then
-  [ "$WS_VERSION" = "$PLUGIN_VERSION" ] && drift="✓ 一致" || drift="⚠ 漂移 (插件 v$PLUGIN_VERSION)"
+  [ "$WS_VERSION" = "$PLUGIN_VERSION" ] && drift="✓ match" || drift="⚠ drift (plugin v$PLUGIN_VERSION)"
 else
-  drift="(未传插件版本)"
+  drift="(no plugin version passed)"
 fi
 
-echo "## 版本与环境"
-echo "- 工作区 v$WS_VERSION | 插件 v$PLUGIN_VERSION | $drift"
-echo "- git: dirty $dirty | $ab_str | 最近提交 $(trunc "${last:-—}" 60)"
+echo "## Version and environment"
+echo "- Workspace v$WS_VERSION | plugin v$PLUGIN_VERSION | $drift"
+echo "- git: dirty $dirty | $ab_str | latest commit $(trunc "${last:-—}" 60)"
 echo
 
-# --- 推进总览: per-plan iteration counts + plan titles (escape-aware) ---
-echo "## 推进总览"
+# --- progress overview: per-plan iteration counts + plan titles (escape-aware) ---
+echo "## Progress overview"
 overview="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations/index.md" 2>/dev/null | awk -F'|' '
   /^\| [0-9]/ {
     p=$3; gsub(/^ +| +$/, "", p)
     s=$5; gsub(/^ +| +$/, "", s)
     cnt[p]++
-    if (s == "已完成") done[p]++
+    if (s == "done") done[p]++
   }
   END { for (p in cnt) printf "%s %d %d\n", p, cnt[p], done[p]+0 }
 ' | sort || true)"
@@ -222,22 +224,22 @@ if [ -n "$overview" ]; then
       }
     ' || true)"
     [ -n "$title" ] || title="—"
-    echo "- $p — $(trunc "$title" 40) — $total 迭代 ($d 已关)"
+    echo "- $p — $(trunc "$title" 40) — $total iterations ($d closed)"
   done <<< "$overview"
 else
-  echo "  (无迭代)"
+  echo "  (no iterations)"
 fi
 echo
 
-# --- 进行中 ---
-echo "## 进行中"
+# --- in progress ---
+echo "## In progress"
 active="$( { sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_BASE" -v esc="$ESC" '
   $0 == ("## " sec) { f=1; next }
   /^## / { f=0 }
   f && /^\| base:/ {
     gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4)
     gsub(esc, "\\|", $3)
-    print "- " $2 " — " $3 " (基准 " $4 ")"
+    print "- " $2 " — " $3 " (base " $4 ")"
   }
 ' || true
 sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" -v esc="$ESC" '
@@ -272,55 +274,57 @@ sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp.md" 2>/dev/null | awk -F'|' -v sec="$SEC_EXP_
 if [ -n "$active" ]; then
   echo "$active"
 else
-  echo "  ✓ 无进行中"
+  echo "  ✓ none in progress"
 fi
 echo
 
-# --- 近期动态: 四分区 — 主线(软槽) / 代码提交(关键代码仓库, 空登记回退宿主) /
-# 工作区事件 / 台账(agentspace 记账)。事件流取自索引表自带的日期列(创建/完成/开始/
-# 关闭/日期/time), 不依赖 commit — 有些活动不是 commit 也是近期动态;
-# 台账流把类型前缀映射为中文摘要(plan:→计划, fix:→修复…), 不再裸列
-# commit 名字。代码提交块 = 机械事实(sha/日期/主题/stat/关联反查) + 概括
-# 占位符(`概括[<sha>]: —`), 由命令侧子代理按键替换为分析文本 — 槽是模板
-# 硬编码的, 内容是 agent 分析(软), 失败保持 —。各分区独立 cap, 分区内
-# 日期倒序; 事件流跨流同日顺序 = 流发射顺序(plan/iteration/notes/handoff),
-# 日期是日粒度无时间戳, 这是该设计的天花板。所有读取均守卫,
-# 缺失文件自然为空流。宿主 log 排除工作区路径(相对宿主根, 嵌套工作区也
-# 不会渗入; git pathspec 对非通配模式只匹配顶层, basename 在嵌套时会失效)。
+# --- recent activity: four partitions — mainline (soft slot) / code commits (key code repos; an empty
+# registry falls back to the host) / workspace events / ledger (agentspace bookkeeping). Event streams
+# come from the index tables' own date columns (created/completed/started/closed/date/time), never from
+# commits — some activity is recent without being a commit; the ledger stream maps the type prefix to a
+# readable label (plan:→plan, fix:→fix …) instead of listing the bare commit name. A code-commit block =
+# mechanical fact (sha/date/subject/stat/link back-reference) + a summary placeholder
+# (`Summary[<sha>]: —`) the command-side subagent replaces with analyzed text — the slot is
+# template-hardcoded, the content is agent analysis (soft), a failure keeps —. Partitions are capped
+# independently and sorted date-descending inside; across streams the same-day order is the emission
+# order (plan/iteration/notes/handoff) and the date is day-granular with no timestamp — that is the
+# design's ceiling. Every read is guarded, a missing file is naturally an empty stream. The host log
+# excludes workspace paths (relative to the host root; a nested workspace never leaks in, and a git
+# pathspec matches only the top level for non-glob patterns, so a basename match would fail when nested).
 commit_summary() {
   local line="$1" d="${1%% *}" s="${1#* }" t label matched=0
   t="${s%%:*}"
   case "$t" in
-    plan) label="计划"; matched=1 ;;
-    iteration|iterations) label="迭代"; matched=1 ;;
-    notes|note) label="笔记"; matched=1 ;;
-    handoff) label="交接"; matched=1 ;;
-    update|upgrade) label="升级"; matched=1 ;;
-    fix) label="修复"; matched=1 ;;
-    feat|feature) label="功能"; matched=1 ;;
-    docs) label="文档"; matched=1 ;;
-    test|tests) label="测试"; matched=1 ;;
-    chore) label="杂项"; matched=1 ;;
-    refactor) label="重构"; matched=1 ;;
-    merge) label="合并"; matched=1 ;;
-    release) label="发布"; matched=1 ;;
-    revert) label="回退"; matched=1 ;;
-    *) label="提交" ;;
+    plan) label="plan"; matched=1 ;;
+    iteration|iterations) label="iteration"; matched=1 ;;
+    notes|note) label="notes"; matched=1 ;;
+    handoff) label="handoff"; matched=1 ;;
+    update|upgrade) label="upgrade"; matched=1 ;;
+    fix) label="fix"; matched=1 ;;
+    feat|feature) label="feature"; matched=1 ;;
+    docs) label="docs"; matched=1 ;;
+    test|tests) label="test"; matched=1 ;;
+    chore) label="chore"; matched=1 ;;
+    refactor) label="refactor"; matched=1 ;;
+    merge) label="merge"; matched=1 ;;
+    release) label="release"; matched=1 ;;
+    revert) label="revert"; matched=1 ;;
+    *) label="commit" ;;
   esac
-  # 仅当已知类型前缀命中才剥离前缀 — 未命中的标题(含 ": " 或 fixup! 标记)
-  # 必须原样保留, 否则摘要头部会被吞掉。
+  # the prefix is stripped only when a known type matched — an unmatched subject (with ": " or a fixup! marker)
+  # must be kept as-is, otherwise the head of the summary would be swallowed.
   if [ "$matched" -eq 1 ]; then
     s="${s#*:}"; s="${s# }"
   fi
   printf '%s %s: %s\n' "$d" "$label" "$s"
 }
 
-# 宿主 SHA → 关联反查: close-iteration 在 iteration readme 记录
-# `> 宿主起始/结束 commit: <sha>`, 前缀匹配(短 sha, 记录与 %h 同 abbrev 规则);
-# 命中后经 iterations/index.md 回填 plan, 再经 plan/index.md 回填 plan 标题。
+# Host SHA → link back-reference: close-iteration records
+# `> host start/end commit: <sha>` in the iteration readme; matched by prefix (short sha, same abbrev rules as %h);
+# a hit back-fills the plan via iterations/index.md, then the plan title via plan/index.md.
 host_link() {
   local sha="$1" d id plan title
-  d="$(grep -rlE "^> 宿主.*commit: $sha" "$AS_ROOT"/iterations/iteration_*/readme.md 2>/dev/null | head -1 || true)"
+  d="$(grep -rlE "^> host .*commit: $sha" "$AS_ROOT"/iterations/iteration_*/readme.md 2>/dev/null | head -1 || true)"
   [ -n "$d" ] || return 0
   id="$(basename "$(dirname "$d")")"; id="${id#iteration_}"
   plan="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations/index.md" 2>/dev/null | awk -F'|' -v id="$id" '
@@ -333,31 +337,31 @@ host_link() {
   printf 'iteration_%s · %s %s' "$id" "$plan" "$(trunc "${title:-—}" 30)"
 }
 
-# 单条 commit 的三行块(stat / 关联反查 / 概括软槽), 登记仓库与回退宿主共用。
+# per-commit three-line block (stat / link back-reference / summary soft slot), shared by the registered repos and the host fallback.
 emit_commit() {
   local repo="$1" sha="$2" date="$3" subj="$4" stats f i d link funit
   stats="$(git -C "$repo" show --format= --shortstat "$sha" 2>/dev/null | grep -E '[0-9]+ files? changed' | head -1 || true)"
-  # 空 commit / 纯重命名无 shortstat 行 → 三数均归 0 显示; merge 输出
-  # 首父聚合统计(git 2.39 实测), 正常解析。
+  # an empty commit / a pure rename has no shortstat line → all three counts show 0; a merge prints
+  # first-parent aggregate stats (git 2.39 measured) and parses normally.
   f="$(printf '%s' "$stats" | grep -oE '[0-9]+ files?' | grep -oE '[0-9]+' || true)"; [ -n "$f" ] || f=0
   i="$(printf '%s' "$stats" | grep -oE '[0-9]+ insertions?' | grep -oE '[0-9]+' || true)"; [ -n "$i" ] || i=0
   d="$(printf '%s' "$stats" | grep -oE '[0-9]+ deletions?' | grep -oE '[0-9]+' || true)"; [ -n "$d" ] || d=0
   link="$(host_link "$sha")"
   [ "$f" = "1" ] && funit="file" || funit="files"
   echo "- $sha · $date · $(trunc "$subj" 80)"
-  echo "  改动: $f $funit, +$i/-$d · 关联: ${link:-—}"
-  echo "  概括[$sha]: —"
+  echo "  Changes: $f $funit, +$i/-$d · Linked: ${link:-—}"
+  echo "  Summary[$sha]: —"
 }
 
-echo "## 近期动态"
+echo "## Recent activity"
 echo
-echo "### 主线"
-echo "- 近期主线: —"
+echo "### Mainline"
+echo "- Recent mainline: —"
 echo
-# 代码提交: 登记处驱动(每仓库 #### 小块, 每仓库最近 STATUS_REPO_COMMITS 条);
-# 登记处为空时回退单宿主探测(兼容旧行为, 标注"未登记")。含工作区的仓库
-# 排除工作区路径(相对仓库根, 嵌套工作区也不会渗入; git pathspec 对非通配
-# 模式只匹配顶层, basename 在嵌套时会失效)。
+# code commits: registry-driven (a #### block per repo, last STATUS_REPO_COMMITS per repo);
+# an empty registry falls back to single-host probing (old-behavior compatibility, marked "unregistered").
+# A repo that contains the workspace excludes workspace paths (relative to the repo root; a nested
+# workspace never leaks in, and a git pathspec matches only the top level for non-glob patterns).
 repos_seen=0
 repos_any=0
 repos_out=""
@@ -380,22 +384,22 @@ while IFS= read -r repo; do
       block="$block$(emit_commit "$repo" "$sha" "$date" "$subj")"$'\n'
     done <<< "$commits"
   else
-    block="$block  (无提交)"$'\n'
+    block="$block  (no commits)"$'\n'
   fi
   repos_out="$repos_out$block"
 done <<< "$repos_rows"
 if [ "$repos_any" -eq 1 ]; then
-  echo "### 代码提交 (关键代码仓库 · 每仓库最近 $STATUS_REPO_COMMITS 条)"
+  echo "### Code commits (key code repos · last $STATUS_REPO_COMMITS per repo)"
   printf '%s' "$repos_out"
 else
-  echo "### 代码提交 (宿主仓库 · 最近 5 条)"
+  echo "### Code commits (host repo · last 5)"
   if [ "$HOST_OK" -eq 1 ]; then
     # Rows exist but all unusable (moved-away repos — doctor [14] reports
     # each stale row above) is distinct from an empty registry.
     if [ "$repos_seen" -gt 0 ]; then
-      echo "  (登记仓库均不可用 — 回退宿主仓库探测; 见 doctor [14])"
+      echo "  (registered repos all unavailable — falling back to host repo probing; see doctor [14])"
     else
-      echo "  (未登记 — 回退宿主仓库探测; 建议登记关键代码仓库)"
+      echo "  (unregistered — falling back to host repo probing; registering key code repos is recommended)"
     fi
     host_commits="$(git -C "$HOST_ROOT" log -5 --format="%h%x1f%ad%x1f%s" --date=short -- . ":(exclude)${AS_ROOT#"$HOST_ROOT"/}" 2>/dev/null || true)"
     if [ -n "$host_commits" ]; then
@@ -404,85 +408,85 @@ else
         emit_commit "$HOST_ROOT" "$sha" "$date" "$subj"
       done <<< "$host_commits"
     else
-      echo "  (宿主无提交)"
+      echo "  (host has no commits)"
     fi
   else
-    echo "  (无宿主仓库)"
+    echo "  (no host repo)"
   fi
 fi
 echo
-echo "### 工作区事件 (最近 10 条)"
+echo "### Workspace events (last 10)"
 recent="$(
   {
-    # 基准: 创建 / 激活(审核日期) — Base 节行首列形如 base:NNNN, 与普通行
-    # 分流; 行永不从索引消失, 老事件随日期自然出窗。
+    # Base: created / activated (review date) — the first column of a Base-section row is base:NNNN and
+    # is split off from ordinary rows; rows never leave the index, old events drop out of the window by date.
     sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
       /^\| base:/ {
         gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3)
         gsub(/^ +| +$/, "", $5); gsub(/^ +| +$/, "", $6)
-        if ($5 != "") { gsub(esc, "\\|", $3); buf[++n] = $5 " 基准创建: " $3 " (" $2 ")" }
-        if ($6 != "") { gsub(esc, "\\|", $3); buf[++n] = $6 " 基准激活: " $3 " (" $2 ")" }
+        if ($5 != "") { gsub(esc, "\\|", $3); buf[++n] = $5 " base created: " $3 " (" $2 ")" }
+        if ($6 != "") { gsub(esc, "\\|", $3); buf[++n] = $6 " base activated: " $3 " (" $2 ")" }
       }
       END { for (i = n; i >= 1; i--) print buf[i] }
     '
-    # 计划: 创建(创建日期, 仅未完成时) / 完成·失败·放弃(完成日期) — 同日
-    # 闭环的计划由"完成"事件代表, 不再重复"创建", 给提交流留出位置。
-    # 末尾追加的索引 → END 反转使流内新→旧。
-    # -F'|' 下首列以 | 开头 → $1 恒为空, 实际列从 $2 起(ID) — 全脚本同约定。
-    # 列: $2 ID $3 计划 $4 状态 $5 基准 $6 创建 $7 完成。
+    # Plans: created (created date, only while open) / completed·failed·abandoned (completed date) — a plan
+    # closed the same day is represented by its completed event, with no repeated created one, leaving room for the commit stream.
+    # The index is appended at the end → END reverses it so the stream runs new→old.
+    # With the | field separator the first column starts with | → $1 is always empty and the real columns start at $2 (ID) — same convention script-wide.
+    # columns: $2 ID $3 plan $4 status $5 base $6 created $7 completed.
     sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
       /^\| [0-9]/ {
         gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4)
         gsub(/^ +| +$/, "", $6); gsub(/^ +| +$/, "", $7)
-        if ($6 != "" && $7 == "") { gsub(esc, "\\|", $3); buf[++n] = $6 " 计划创建: " $3 " (plan:" $2 ")" }
+        if ($6 != "" && $7 == "") { gsub(esc, "\\|", $3); buf[++n] = $6 " plan created: " $3 " (plan:" $2 ")" }
         if ($7 != "") {
-          k = ($4 == "失败" ? "失败" : ($4 == "放弃" ? "放弃" : "完成"))
-          gsub(esc, "\\|", $3); buf[++n] = $7 " 计划" k ": " $3 " (plan:" $2 ")"
+          k = ($4 == "failed" ? "failed" : ($4 == "abandoned" ? "abandoned" : "completed"))
+          gsub(esc, "\\|", $3); buf[++n] = $7 " plan " k ": " $3 " (plan:" $2 ")"
         }
       }
       END { for (i = n; i >= 1; i--) print buf[i] }
     '
-    # 迭代: 开启(开始日期, 仅未关闭时) / 关闭(完成日期); 同上反转
+    # Iterations: opened (started date, only while open) / closed (completed date); same reversal
     sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
       /^\| [0-9]/ {
         gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $4)
         gsub(/^ +| +$/, "", $6); gsub(/^ +| +$/, "", $7)
-        if ($6 != "" && $7 == "") { gsub(esc, "\\|", $4); buf[++n] = $6 " 迭代开启: " $4 " (iteration_" $2 ")" }
-        if ($7 != "") { gsub(esc, "\\|", $4); buf[++n] = $7 " 迭代关闭: " $4 " (iteration_" $2 ")" }
+        if ($6 != "" && $7 == "") { gsub(esc, "\\|", $4); buf[++n] = $6 " iteration opened: " $4 " (iteration_" $2 ")" }
+        if ($7 != "") { gsub(esc, "\\|", $4); buf[++n] = $7 " iteration closed: " $4 " (iteration_" $2 ")" }
       }
       END { for (i = n; i >= 1; i--) print buf[i] }
     '
-    # 实验: 登记(创建日期, 仅未完成时) / 完成(完成日期, 含 失败/放弃); 同上反转。
-    # exp/index.md 列: $2 ID $3 实验 $4 状态 $9 创建 $10 完成。
+    # Experiments: registered (created date, only while open) / completed (completed date, incl. failed/abandoned); same reversal.
+    # exp/index.md columns: $2 ID $3 experiment $4 status $9 created $10 completed.
     sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
       /^\| [0-9]/ {
         gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4)
         gsub(/^ +| +$/, "", $9); gsub(/^ +| +$/, "", $10)
-        if ($9 != "" && $10 == "") { gsub(esc, "\\|", $3); buf[++n] = $9 " 实验登记: " $3 " (exp_" $2 ")" }
+        if ($9 != "" && $10 == "") { gsub(esc, "\\|", $3); buf[++n] = $9 " exp registered: " $3 " (exp_" $2 ")" }
         if ($10 != "") {
-          k = ($4 == "失败" ? "失败" : ($4 == "放弃" ? "放弃" : "完成"))
-          gsub(esc, "\\|", $3); buf[++n] = $10 " 实验" k ": " $3 " (exp_" $2 ")"
+          k = ($4 == "failed" ? "failed" : ($4 == "abandoned" ? "abandoned" : "completed"))
+          gsub(esc, "\\|", $3); buf[++n] = $10 " exp " k ": " $3 " (exp_" $2 ")"
         }
       }
       END { for (i = n; i >= 1; i--) print buf[i] }
     '
-    # 笔记: 新增(日期列; 与 NOTES 计数同表同形状)。notes.md 为表头插入
-    # (doctor --fix 的 notes_insert_row), 文件序即新→旧, 不反转。
+    # Notes: added (date column; same table and shape as the NOTES count). notes.md inserts rows after the header
+    # (the doctor --fix notes_insert_row), so file order is new→old and no reversal is needed.
     sed "s/\\\\|/$ESC/g" "$AS_ROOT/notes.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
       /^\|[ :|-]*-[ :|-]*\|$/ { seen=1; next }
       seen && /^\| / {
         gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $6)
-        if ($6 != "") { gsub(esc, "\\|", $2); print $6 " 笔记新增: " $2 }
+        if ($6 != "") { gsub(esc, "\\|", $2); print $6 " note added: " $2 }
       }
     '
-    # 交接: 生成(待消费项, time 列)。与 会话入口 同构, 限定 ## Handoffs 节;
-    # 行由 as_insert_row 表头插入, 文件序即新→旧, 不反转。
+    # Handoffs: produced (pending items, time column). Same shape as the session entry, scoped to the ## Handoffs section;
+    # rows are inserted after the table header by as_insert_row, so file order is new→old and no reversal is needed.
     sed "s/\\\\|/$ESC/g" "$AS_ROOT/handoff/index.md" 2>/dev/null | awk -F'|' -v sec="$SEC_HANDOFF" -v esc="$ESC" '
       $0 == ("## " sec) { in_sec=1; next }
       /^## / { in_sec=0 }
       in_sec && /^\| / && !/^\| *name *\|/ && !/^\|[ :|-]*-[ :|-]*\|$/ {
         gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $5)
-        if ($5 != "") { gsub(esc, "\\|", $2); print $5 " 交接生成: " $2 }
+        if ($5 != "") { gsub(esc, "\\|", $2); print $5 " handoff produced: " $2 }
       }
     '
   } | sort -s -k1,1r | head -10 || true
@@ -493,10 +497,10 @@ if [ -n "$recent" ]; then
     echo "- $(trunc "$line" 60)"
   done <<< "$recent"
 else
-  echo "  (无动态)"
+  echo "  (no activity)"
 fi
 echo
-echo "### 台账 (agentspace 记账 · 最近 5 条)"
+echo "### Ledger (agentspace bookkeeping · last 5)"
 if [ "$git_ok" -eq 1 ]; then
   ledger="$(git -C "$AS_ROOT" log -5 --format='%ad %s' --date=short 2>/dev/null | while IFS= read -r line; do
     [ -n "$line" ] || continue
@@ -508,14 +512,14 @@ if [ "$git_ok" -eq 1 ]; then
       echo "- $(trunc "$line" 60)"
     done
   else
-    echo "  (无台账)"
+    echo "  (no ledger entries)"
   fi
 else
-  echo "  (无台账)"
+  echo "  (no ledger entries)"
 fi
 echo
 
-# --- 软告警: 入口文件行形状校验 + 版本漂移 + 未提交 + doctor ---
+# --- soft alerts: entry-file row-shape validation + version drift + uncommitted + doctor ---
 alerts=""
 for f in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/index.md notes.md register.md env.md utils.md data.md handoff/index.md; do
   [ -f "$AS_ROOT/$f" ] || continue
@@ -523,59 +527,59 @@ for f in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/inde
     /^## / { sec=$0; sub(/^## +/, "", sec); expect=0; next }
     /^\|[ :|-]*-[ :|-]*\|$/ { expect=NF; next }
     /^\| / && expect > 0 && NF != expect {
-      printf "  ⚠ 形状: %s %s 节第 %d 行 %d 列 != 表头 %d 列\n", f, sec, NR, NF, expect
+      printf "  ⚠ shape: %s %s section row %d has %d columns != header %d columns\n", f, sec, NR, NF, expect
     }
   ' || true)"
-  # 只有实际产出告警才追加 — 空输出追加会留下每文件一个空行
+  # append only when something was actually produced — appending an empty output leaves one blank line per file
   [ -n "$a" ] && alerts+="$a"$'\n'
 done
 if [ "${BASE_DRAFT:-0}" -gt 0 ]; then
-  alerts+="  ⚠ base: $BASE_DRAFT 个基准计划待用户审核(草稿已写好, 等待用户在文件上评论反馈)"$'\n'
+  alerts+="  ⚠ base: $BASE_DRAFT base plan(s) awaiting the user's review (the draft is written, waiting for the user's comments on the file)"$'\n'
 fi
 if [ -n "$PLUGIN_VERSION" ] && [ "$WS_VERSION" != "$PLUGIN_VERSION" ]; then
-  alerts+="  ⚠ 版本: 工作区 v$WS_VERSION != 插件 v$PLUGIN_VERSION"$'\n'
+  alerts+="  ⚠ version: workspace v$WS_VERSION != plugin v$PLUGIN_VERSION"$'\n'
 fi
 if [ "$git_ok" -eq 1 ] && [ "${dirty:-0}" != "0" ]; then
-  alerts+="  ⚠ git: $dirty 个未提交改动"$'\n'
+  alerts+="  ⚠ git: $dirty uncommitted change(s)"$'\n'
 fi
 case "$DOC" in
   0) ;;
-  "?") alerts+="  ⚠ doctor: 无法运行"$'\n' ;;
-  *) alerts+="  ⚠ doctor: $DOC issues (建议运行 /agentspace-doctor)"$'\n' ;;
+  "?") alerts+="  ⚠ doctor: cannot run"$'\n' ;;
+  *) alerts+="  ⚠ doctor: $DOC issues (run /agentspace-doctor)"$'\n' ;;
 esac
 n_alerts="$(printf '%s' "$alerts" | grep -c '^  ⚠' || true)"
 
-echo "## 软告警 (${n_alerts:-0})"
+echo "## Soft alerts (${n_alerts:-0})"
 if [ "${n_alerts:-0}" -gt 0 ]; then
   printf '%s' "$alerts"
 else
-  echo "  ✓ 无软告警"
+  echo "  ✓ no soft alerts"
 fi
 echo
 
-# --- 会话入口 ---
-echo "## 会话入口"
-# 最近关闭锚点: 最近一次关闭的 iteration(完成日期最大者) + 其记录的宿主
-# 结束 commit(close-iteration 写入 readme)。无进行中任务时它是重开会话的
-# 上下文锚点 — 标题 / 关闭日期 / 宿主 SHA 一次给全。
+# --- session entry ---
+echo "## Session entry"
+# Latest-close anchor: the most recently closed iteration (largest completed date) + the host
+# end commit it recorded (written by close-iteration). With no work in progress it is the
+# context anchor for reopening a session — title / close date / host SHA in one place.
 LATEST_CLOSED="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
   /^\| [0-9]/ {
     gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $4); gsub(/^ +| +$/, "", $7)
-    # 同日多次关闭取靠后行(index 末尾追加, 靠后 = 更新) → >= 而非 >
+    # several closes on one day: take the later row (the index appends at the end, later = newer) → >= not >
     if ($7 != "" && $7 >= best) { best=$7; id=$2; title=$4 }
   }
   END { if (best != "") { gsub(esc, "\\|", title); print id "|" best "|" title } }
 ' || true)"
 if [ -n "$LATEST_CLOSED" ]; then
   lid="${LATEST_CLOSED%%|*}"; lrest="${LATEST_CLOSED#*|}"; ldate="${lrest%%|*}"; ltitle="${lrest#*|}"
-  lsha="$(grep -E '^> 宿主结束 commit: [0-9a-f]+' "$AS_ROOT/iterations/iteration_$lid/readme.md" 2>/dev/null | head -1 | grep -oE '[0-9a-f]{4,40}' || true)"
-  echo "- 最近关闭: iteration_$lid — $(trunc "$ltitle" 40) ($ldate 关闭 · 宿主 ${lsha:-—})"
+  lsha="$(grep -E '^> host end commit: [0-9a-f]+' "$AS_ROOT/iterations/iteration_$lid/readme.md" 2>/dev/null | head -1 | grep -oE '[0-9a-f]{4,40}' || true)"
+  echo "- Last closed: iteration_$lid — $(trunc "$ltitle" 40) ($ldate closed · host ${lsha:-—})"
 else
-  echo "  ✓ 无已关闭迭代"
+  echo "  ✓ no closed iterations"
 fi
 echo
-# handoff 行由 handoff.sh 机器生成, 字段受约束 (name/desc 无原始 |, 行形状
-# 由下方校验把关), 因此不需要 \037 屏蔽 — 原始解析 + 行格式异常兜底即可
+# handoff rows are machine-generated by handoff.sh with constrained fields (name/desc carry no raw |, and the
+# row shape is checked below), so no \037 shielding is needed — raw parsing plus a malformed-row fallback is enough
 if [ -d "$AS_ROOT/handoff" ] && [ -f "$AS_ROOT/handoff/index.md" ]; then
   rows="$(awk -v sec="## $SEC_HANDOFF" '
     $0 ~ ("^" sec "[[:space:]]*$") { in_sec=1; next }
@@ -589,28 +593,28 @@ if [ -d "$AS_ROOT/handoff" ] && [ -f "$AS_ROOT/handoff/index.md" ]; then
     date="${rest##* | }"; date="${date% |}"
     nodate="${rest% | *}"; loc="${nodate##* | }"; desc="${nodate%% | *}"
     if [ -z "$name" ] || [ -z "$loc" ] || [[ "$name" == *'|'* ]] || [[ "$loc" != handoff_*.md ]] || [[ "$loc" == */* ]] || [[ "$date" != [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] ]]; then
-      entries+="  (行格式异常: $line)"$'\n'
+      entries+="  (malformed row: $line)"$'\n'
       found=1; count=$((count+1))
       continue
     fi
     [ -n "$desc" ] || desc="—"
     marker=""
     if [ ! -e "$AS_ROOT/handoff/$loc" ]; then
-      marker=" (文件缺失 — 见 doctor [10])"
-    elif grep -Fq '> 状态: kept(--keep,' "$AS_ROOT/handoff/$loc" 2>/dev/null; then
-      marker=" (--keep 保留)"
+      marker=" (file missing — see doctor [10])"
+    elif grep -Fq '> Status: kept (--keep,' "$AS_ROOT/handoff/$loc" 2>/dev/null; then
+      marker=" (--keep kept)"
     elif [ -n "$(find "$AS_ROOT/handoff/$loc" -mtime "+$((STALE_DAYS - 1))" 2>/dev/null)" ]; then
-      marker=" ⚠ 过时(>$STALE_DAYS 天未消费 — 见 doctor [11])"
+      marker=" ⚠ stale (>$STALE_DAYS days unconsumed — see doctor [11])"
     fi
     entries+="  - $name | $desc | $date$marker"$'\n'
     found=1; count=$((count+1))
   done <<< "$rows"
   if [ "$found" -eq 1 ]; then
-    echo "- Handoffs: $count 待消费"
+    echo "- Handoffs: $count pending"
     printf '%s' "$entries"
   else
-    echo "  ✓ 空"
+  echo "  ✓ empty"
   fi
 else
-  echo "  (无 handoff 模块)"
+  echo "  (no handoff module)"
 fi

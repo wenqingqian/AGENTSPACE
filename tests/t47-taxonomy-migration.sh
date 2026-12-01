@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# t47: the taxonomy migration on a lived-in v1.7.2 workspace — the reference-
-# integrity protocol end to end:
+# t47: end-to-end migration of a lived-in v1.7.2 workspace to the current
+# schema — the reference-integrity protocol across both rework releases:
 #   - a workspace with real content (a registered exp under examples/exp_spec/,
 #     a kept examples module with a reusable config, filled user-owned sections,
 #     historical plan/notes documents that reference the old paths, an immutable
 #     base plan that references them too) runs the changelog's migration:
 #     seed env.md, relocate + rewrite-path examples/exp_spec, the AGENTS.md sync
-#     from the v1.7.2 baselines, retire-module for the four old modules
+#     from the v1.7.2 baselines, the v1.7.4 rename-schema and retire-module for
+#     the four old modules
 #   - empty modules are removed; a module that holds content is kept and
 #     registered as a workspace module — not one file is lost
+#   - the structural schema reaches the English contracts (headings, table
+#     headers, status cells) while the immutable base plan keeps its old wording
 #   - judgeable prose references are rewritten (env.md), the immutable base plan
 #     is never touched (reported as retired_ref_immutable, not a failure), and
 #     the verifier ends with zero new broken links and zero retired references
@@ -107,10 +110,21 @@ assert "| conda 环境 | py310-torch2.3 |" in s
 s = s.replace("| conda 环境 | py310-torch2.3 |", "| conda 环境 | <!-- 如 py310-torch2.3 --> |")
 open(src, "w", encoding="utf-8").write(s)
 d = open(dst, encoding="utf-8").read()
-assert "| conda 环境 | <!-- 如 py310-torch2.3 --> |" in d
-d = d.replace("| conda 环境 | <!-- 如 py310-torch2.3 --> |", "| conda 环境 | py310-torch2.3 |")
+assert "| conda env | <!-- e.g. py310-torch2.3 --> |" in d
+d = d.replace("| conda env | <!-- e.g. py310-torch2.3 --> |", "| conda env | py310-torch2.3 |")
 open(dst, "w", encoding="utf-8").write(d)
 EOF
+
+# the installed scripts carry the v1.7.4 English schema constants, so the
+# mechanical rename runs here — before the taxonomy retirements that write the
+# registry section (the immutable plan/base/ files are skipped by design)
+MIG="$( bash "$UPD/update-assets.sh" "$PROJ" rename-schema 2>&1 )" || fail "rename-schema failed: $MIG"
+assert_output_contains "$MIG" "renamed register.md"
+assert_output_contains "$MIG" "renamed plan.md"
+assert_output_contains "$MIG" "renamed exp.md"
+assert_output_contains "$MIG" "CHANGED register.md"
+assert_not_contains "$WS/register.md" "## 已注册模块"
+assert_contains "$WS/register.md" "## Registered modules"
 
 MIG="$( bash "$UPD/update-assets.sh" "$PROJ" retire-module tests 2>&1 )" || fail "retire-module tests failed: $MIG"
 assert_output_contains "$MIG" "retired tests"
@@ -125,10 +139,12 @@ assert_output_contains "$MIG" "retired utils"
 STATE1="$(git -C "$WS" status --porcelain)"
 MIG2="$( bash "$UPD/update-assets.sh" "$PROJ" seed env.md 2>&1; \
          bash "$UPD/update-assets.sh" "$PROJ" relocate examples/exp_spec exp/exp_spec 2>&1; \
+         bash "$UPD/update-assets.sh" "$PROJ" rename-schema 2>&1; \
          bash "$UPD/update-assets.sh" "$PROJ" retire-module tests 2>&1; \
          bash "$UPD/update-assets.sh" "$PROJ" retire-module examples 2>&1 )" || fail "the second run failed: $MIG2"
 assert_output_contains "$MIG2" "already env.md"
 assert_output_contains "$MIG2" "already exp/exp_spec"
+assert_output_contains "$MIG2" "nothing"
 assert_output_contains "$MIG2" "already gone tests"
 assert_output_contains "$MIG2" "already registered"
 assert_output_not_contains "$MIG2" "CHANGED"
@@ -165,8 +181,8 @@ p = sys.argv[1]
 s = open(p, encoding="utf-8").read().replace("`tests.md`", "`env.md`")
 open(p, "w", encoding="utf-8").write(s)
 EOF
-bash "$UPD/update-version.sh" "$PROJ" 1.7.3 >/dev/null || fail "update-version.sh failed"
-cp "$REPO/skills/agentspace-update/versions/v1.7.3/architecture.json" "$WS/.agentspace-architecture.json"
+bash "$UPD/update-version.sh" "$PROJ" 1.7.4 >/dev/null || fail "update-version.sh failed"
+cp "$REPO/skills/agentspace-update/versions/v1.7.4/architecture.json" "$WS/.agentspace-architecture.json"
 
 # --- 4. content integrity ---------------------------------------------------
 [ -f "$WS/env.md" ] || fail "env.md was not seeded"
@@ -185,15 +201,37 @@ assert_contains "$BASEF" "examples/exp_spec"                              # immu
 assert_contains "$WS/notes/environment.md" "env.md"                          # the prose reference followed
 assert_contains "$WS/exp/index.md" "| $PID |"                                  # the exp still has its index row
 [ -d "$WS/exp/exp_data/$XD" ] || fail "the exp's local record dir is gone"
+# the structural schema reached the English contracts
+assert_contains "$WS/plan.md" "## Done (last 10)"
+assert_contains "$WS/plan.md" "## Base plans"
+assert_contains "$WS/plan.md" "| active |"
+assert_contains "$PLAN_DOC" "## Result"
+assert_contains "$PLAN_DOC" "## Goal"
+assert_contains "$WS/exp.md" "## Recently done (last 10)"
+assert_contains "$WS/exp.md" "## Doing"
+assert_contains "$WS/env.md" "## Experiment environment"
+assert_contains "$WS/env.md" "| conda env | py310-torch2.3 |"
+assert_contains "$WS/register.md" "## Registered modules"
+assert_contains "$WS/register.md" "| Module | Purpose | Entry | Registered |"
+EXP_MANUAL="$(ls "$WS"/exp/todo/"$XD"-*.md 2>/dev/null | head -1 || true)"
+[ -n "$EXP_MANUAL" ] || fail "the exp manual is gone"
+assert_contains "$EXP_MANUAL" "> Status: todo"
+assert_contains "$EXP_MANUAL" "## Rounds"
+assert_contains "$EXP_MANUAL" "## Data artifacts"
+assert_contains "$EXP_MANUAL" "## Log"
+# the immutable base plan keeps its old wording (rename-schema skips plan/base)
+assert_contains "$BASEF" "## 方向"
+assert_contains "$BASEF" "> 创建:"
 # the user-owned section written before the migration survives it
 assert_contains "$WS/AGENTS.md" "This workspace tests the taxonomy migration."
 assert_contains "$WS/AGENTS.md" "### env, data and utils — environment and on-demand modules"
 
 # --- 5. verification: zero new broken links, zero retired references --------
 VER_RC=0
-VER="$(bash "$UPD/update-verify.sh" "$PROJ" 1.7.3 "$TAG" \
+VER="$(bash "$UPD/update-verify.sh" "$PROJ" 1.7.4 "$TAG" \
   --synced "$V12/agents-md-full.md" --synced "$V12/agents-md-light.md" \
-  --retired examples/exp_spec tests.md tests/ 2>&1)" || VER_RC=$?
+  --retired examples/exp_spec tests.md tests/ \
+            "## 已注册模块" "## 结果" "## 轮次" "> 示例:" 2>&1)" || VER_RC=$?
 [ "$VER_RC" -eq 0 ] || fail "verify must PASS after the migration: $VER"
 assert_output_contains "$VER" "new_broken_links: 0"
 assert_output_contains "$VER" "retired_refs: 0"
@@ -203,7 +241,7 @@ assert_output_contains "$VER" "sync_missing_refs: 0"
 assert_output_contains "$VER" "VERIFY: PASS"
 
 # --- 6. the migration commit and a healthy workspace ------------------------
-gc add -A >/dev/null && gc commit -qm "update: v1.7.2 -> v1.7.3 taxonomy migration" >/dev/null
+gc add -A >/dev/null && gc commit -qm "update: v1.7.2 -> current taxonomy + schema migration" >/dev/null
 DR="$(bash "$WS/scripts/doctor.sh" 2>/dev/null | tail -1 || true)"
 [ "$DR" = "Workspace consistent ✓" ] || fail "doctor after the migration: $DR"
 ST="$(bash "$WS/scripts/status.sh" 2>/dev/null || true)"

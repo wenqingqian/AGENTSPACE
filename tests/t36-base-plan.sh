@@ -4,10 +4,10 @@
 # counter), activate gates (direction-placeholder refusal, unknown id,
 # state machine) and sha256 checksum pinning, tamper → doctor [17] red
 # (report-only even under --fix), retire (replaced requires --by; successor
-# must already be 生效; voided allowed from 待审核; the FILE is never touched;
+# must already be active; voided allowed from pending review; the FILE is never touched;
 # retired row leaves the plan.md view but stays in the index), derived-plan
 # links (--base registration in both tables, unknown-base refusal, open plan
-# deriving from a non-生效 anchor is report-only), consistency repair (orphan
+# deriving from a non-active anchor is report-only), consistency repair (orphan
 # index row removed by --fix, entry-view row re-added by --fix).
 # Ids are computed at runtime — never hardcode realized ids.
 set -euo pipefail
@@ -34,10 +34,10 @@ BID="$(printf '%s' "$OUT" | grep -o 'base:[0-9]*' | head -1 | cut -d: -f2)"
 [ "$BID" = "0001" ] || fail "base counter must be independent (expected 0001, got $BID)"
 BFILE="$(ls "$WS"/plan/base/"$BID"-*.md)"
 [ -f "$BFILE" ] || fail "draft file not created"
-assert_contains "$WS/plan.md" "| base:$BID | immutable direction anchor | 待审核 |"
-assert_contains "$WS/plan/index.md" "| base:$BID | immutable direction anchor | 待审核 |"
+assert_contains "$WS/plan.md" "| base:$BID | immutable direction anchor | pending review |"
+assert_contains "$WS/plan/index.md" "| base:$BID | immutable direction anchor | pending review |"
 # review-flow contract is part of the script output (the session MUST end)
-assert_output_contains "$OUT" "直接结束本会话"
+assert_output_contains "$OUT" "END this session"
 
 # activate gates: unknown id, direction placeholder still present
 assert_fails bash "$WS/scripts/activate-base-plan.sh" 9999
@@ -46,23 +46,23 @@ python3 - "$BFILE" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 方向: 这个基准锚定什么方向.*?-->",
+s = re.sub(r"<!-- Direction: what direction this baseline anchors.*?-->",
            "All release tooling ships from one immutable direction anchor.", s, flags=re.S)
 open(p, "w").write(s)
 EOF
 ACT="$(bash "$WS/scripts/activate-base-plan.sh" "$BID")" || fail "activate failed"
-assert_output_contains "$ACT" "生效"
+assert_output_contains "$ACT" "active"
 # checksum pinned into the index Base row — and it equals an independent recompute
 HASH="$(printf '%s' "$ACT" | grep -oE 'checksum pinned: [0-9a-f]+' | grep -oE '[0-9a-f]+$')"
 [ -n "$HASH" ] || fail "no checksum in activate output: $ACT"
 assert_contains "$WS/plan/index.md" "$HASH"
 NOW="$(PYTHONIOENCODING=utf-8 python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()[:12])" "$BFILE")"
 [ "$NOW" = "$HASH" ] || fail "pinned checksum ($HASH) != recomputed ($NOW)"
-assert_contains "$WS/plan.md" "| base:$BID | immutable direction anchor | 生效 |"
+assert_contains "$WS/plan.md" "| base:$BID | immutable direction anchor | active |"
 # state machine: a second activation is refused
 assert_fails bash "$WS/scripts/activate-base-plan.sh" "$BID"
 
-# derived-plan links: --base lands in both tables' 基准 cell
+# derived-plan links: --base lands in both tables' Base cell
 OUTD="$(bash "$WS/scripts/new-plan.sh" "derived work" --base "$BID")"
 DID="$(printf '%s' "$OUTD" | grep -o 'plan:[0-9]*' | head -1 | cut -d: -f2)"
 assert_contains "$WS/plan.md" "| $DID | derived work | base:$BID |"
@@ -72,7 +72,7 @@ assert_fails bash "$WS/scripts/new-plan.sh" "bad link" --base 9999
 # default cell when no --base: dash
 assert_contains "$WS/plan/index.md" "| $PID | host plan one | todo | - |"
 
-# second base stays 待审核: an open plan deriving from it is REPORT-ONLY
+# second base stays pending review: an open plan deriving from it is REPORT-ONLY
 OUT2="$(bash "$WS/scripts/new-base-plan.sh" "second direction")"
 BID2="$(printf '%s' "$OUT2" | grep -o 'base:[0-9]*' | head -1 | cut -d: -f2)"
 BFILE2="$(ls "$WS"/plan/base/"$BID2"-*.md)"
@@ -84,18 +84,18 @@ EID="$(printf '%s' "$OUTE" | grep -o 'plan:[0-9]*' | head -1 | cut -d: -f2)"
 grep -q "^| base:$BID2 |" "$WS/plan/index.md" || fail "base row drifted away"
 grep -q "^| $DID |" "$WS/plan/index.md" || fail "plan row drifted away"
 DOC="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$DOC" "plan:$EID derives from base:$BID2 which is \"待审核\""
+assert_output_contains "$DOC" "plan:$EID derives from base:$BID2 which is \"pending review\""
 
 # retire gates: bad status; replaced without --by; --by pointing at a
-# non-生效 successor
+# non-active successor
 assert_fails bash "$WS/scripts/retire-base-plan.sh" "$BID" sideways "x"
 assert_fails bash "$WS/scripts/retire-base-plan.sh" "$BID" replaced "superseded"
 assert_fails bash "$WS/scripts/retire-base-plan.sh" "$BID" replaced "superseded" --by "$BID2"
-# voided from 待审核 is legal (no successor involved)
+# voided from pending review is legal (no successor involved)
 RET0="$(bash "$WS/scripts/retire-base-plan.sh" "$BID2" voided "draft dropped")" || fail "void retire failed"
-assert_output_contains "$RET0" "废弃"
-# so is replaced from 生效 with an activated successor: reactivate path —
-# BID2 is now 废弃, create + activate a third base as the real successor
+assert_output_contains "$RET0" "retired"
+# so is superseded from active with an activated successor: reactivate path —
+# BID2 is now retired, create + activate a third base as the real successor
 OUT3="$(bash "$WS/scripts/new-base-plan.sh" "successor direction")"
 BID3="$(printf '%s' "$OUT3" | grep -o 'base:[0-9]*' | head -1 | cut -d: -f2)"
 BFILE3="$(ls "$WS"/plan/base/"$BID3"-*.md)"
@@ -103,13 +103,13 @@ python3 - "$BFILE3" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 方向: 这个基准锚定什么方向.*?-->", "Successor anchor: narrower scope.", s, flags=re.S)
+s = re.sub(r"<!-- Direction: what direction this baseline anchors.*?-->", "Successor anchor: narrower scope.", s, flags=re.S)
 open(p, "w").write(s)
 EOF
 bash "$WS/scripts/activate-base-plan.sh" "$BID3" >/dev/null || fail "activate successor failed"
 cp "$BFILE" "$SB/b1.snapshot"
 RET="$(bash "$WS/scripts/retire-base-plan.sh" "$BID" replaced "direction changed" --by "$BID3")" || fail "retire failed"
-assert_output_contains "$RET" "被取代"
+assert_output_contains "$RET" "superseded"
 assert_contains "$WS/plan/index.md" "direction changed → base:$BID3"
 # retired row leaves the plan.md Base view (section-scoped), stays in the index
 awk '/^## Base/{f=1; next} /^## /{f=0} f' "$WS/plan.md" | grep -q "^| base:$BID |" \
@@ -119,7 +119,7 @@ grep -q "^| base:$BID |" "$WS/plan/index.md" || fail "retired row must stay in t
 cmp -s "$BFILE" "$SB/b1.snapshot" || fail "retire rewrote the base plan file"
 # open derived plan + retired anchor: report-only warning
 DOC2="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$DOC2" "plan:$DID derives from base:$BID which is \"被取代\""
+assert_output_contains "$DOC2" "plan:$DID derives from base:$BID which is \"superseded\""
 
 # tamper: checksum mismatch is corruption — reported, never auto-repaired
 printf '\ntamper\n' >> "$BFILE"
@@ -154,7 +154,7 @@ awk '/^## Base/{f=1; next} /^## /{f=0} f' "$WS/plan.md" | grep -q "^| base:$BID3
   || fail "re-added view row missing"
 
 # escape-pipe regression (review P1): a title carrying a raw pipe keeps its
-# escaped 方向 cell intact AND the state flips in BOTH tables on activation
+# escaped Direction cell intact AND the state flips in BOTH tables on activation
 OUTP2="$(bash "$WS/scripts/new-base-plan.sh" "piped direction a|b")"
 BIDP="$(printf '%s' "$OUTP2" | grep -o 'base:[0-9]*' | head -1 | cut -d: -f2)"
 PFILE="$(ls "$WS"/plan/base/"$BIDP"-*.md)"
@@ -162,12 +162,12 @@ python3 - "$PFILE" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 方向: 这个基准锚定什么方向.*?-->", "Pipe title anchor.", s, flags=re.S)
+s = re.sub(r"<!-- Direction: what direction this baseline anchors.*?-->", "Pipe title anchor.", s, flags=re.S)
 open(p, "w").write(s)
 EOF
 ACTP="$(bash "$WS/scripts/activate-base-plan.sh" "$BIDP")" || fail "activate pipe-title base failed"
-assert_contains "$WS/plan.md" "| base:$BIDP | piped direction a\|b | 生效 |"
-assert_contains "$WS/plan/index.md" "| base:$BIDP | piped direction a\|b | 生效 |"
+assert_contains "$WS/plan.md" "| base:$BIDP | piped direction a\|b | active |"
+assert_contains "$WS/plan/index.md" "| base:$BIDP | piped direction a\|b | active |"
 
 # retire guard: a successor cannot be the retired row itself
 assert_fails bash "$WS/scripts/retire-base-plan.sh" "$BID3" replaced "loop" --by "$BID3"
@@ -181,7 +181,7 @@ for spec in "$DID:derived-work:anchor retired, work landed" "$EID:early-derived:
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 完成时填写: 一句话结论", "一句话结论: closed")
+s = s.replace("<!-- Fill in when done: one-line conclusion", "conclusion: closed")
 open(p, "w").write(s)
 EOF
 done

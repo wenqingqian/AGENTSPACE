@@ -105,16 +105,16 @@ EOF
 
 # --- 4. as_insert_row: CRLF, trailing blanks, missing section, no separator --
 ins() { UL_PROJECT_ROOT="$SB" bash -c '. "$1"; AS_TMPDIR="$5"; as_insert_row "$2" "$3" "$4"' _ "$LIB" "$@" "$WS"; }
-printf '# R\r\n\r\n## 已注册模块\r\n\r\n| 模块 | 用途 | 入口 | 注册日期 |\r\n| --- | --- | --- | --- |\r\n' > "$TMP/reg-crlf.md"
-ins "$TMP/reg-crlf.md" "已注册模块" "| plots | 画图 | [plots.md](plots.md) | 2026-01-01 |" || fail "as_insert_row on CRLF failed"
+printf '# R\r\n\r\n## Registered modules\r\n\r\n| Module | Purpose | Entry | Registered |\r\n| --- | --- | --- | --- |\r\n' > "$TMP/reg-crlf.md"
+ins "$TMP/reg-crlf.md" "Registered modules" "| plots | plotting | [plots.md](plots.md) | 2026-01-01 |" || fail "as_insert_row on CRLF failed"
 grep -q $'^| plots |.*\r$' "$TMP/reg-crlf.md" || fail "the inserted CRLF row lost its CR"
-printf '# R\n\n## 已注册模块   \n\n| 模块 | 用途 | 入口 | 注册日期 |\n| --- | --- | --- | --- |\n' > "$TMP/reg-blank.md"
-ins "$TMP/reg-blank.md" "已注册模块" "| plots | 画图 | [plots.md](plots.md) | 2026-01-01 |" || fail "as_insert_row on a trailing-blank heading failed"
+printf '# R\n\n## Registered modules   \n\n| Module | Purpose | Entry | Registered |\n| --- | --- | --- | --- |\n' > "$TMP/reg-blank.md"
+ins "$TMP/reg-blank.md" "Registered modules" "| plots | plotting | [plots.md](plots.md) | 2026-01-01 |" || fail "as_insert_row on a trailing-blank heading failed"
 assert_contains "$TMP/reg-blank.md" "| plots |"
 printf '# R\n\n## Other\n\n| a | b |\n| --- | --- |\n' > "$TMP/reg-missing.md"
-if ins "$TMP/reg-missing.md" "已注册模块" "| plots | x | - | d |" >/dev/null 2>&1; then fail "a missing section must fail"; fi
-printf '# R\n\n## 已注册模块\n\n| 模块 | 用途 |\n| plots | x |\n' > "$TMP/reg-nosep.md"
-if ins "$TMP/reg-nosep.md" "已注册模块" "| plots | x | - | d |" >/dev/null 2>&1; then fail "a table without a separator row must fail"; fi
+if ins "$TMP/reg-missing.md" "Registered modules" "| plots | x | - | d |" >/dev/null 2>&1; then fail "a missing section must fail"; fi
+printf '# R\n\n## Registered modules\n\n| Module | Purpose |\n| plots | x |\n' > "$TMP/reg-nosep.md"
+if ins "$TMP/reg-nosep.md" "Registered modules" "| plots | x | - | d |" >/dev/null 2>&1; then fail "a table without a separator row must fail"; fi
 
 # --- 5. relocate stages files only -------------------------------------------
 printf 'tracked\n' > "$WS/notes/reloc-a.md"
@@ -179,17 +179,35 @@ python3 - "$WS/register.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
-s = s.replace("> 示例: <module>.md + <module>/ 存放该模块的入口索引与内容。",
-              "> 示例: widgets.md + widgets/ 存放旧示例。\n> 示例: examples.md + examples/ 保持不动。")
+s = s.replace("> Example: <module>.md + <module>/ holds the module's entry index and content.",
+              "> Example: widgets.md + widgets/ carries the old example.\n> Example: examples.md + examples/ stays untouched.")
 open(p, "w", encoding="utf-8").write(s)
 EOF
 mkdir -p "$WS/widgets"
 tag_head
 OUT="$(mod retire-module widgets 2>&1)" || fail "retire-module widgets: $OUT"
 assert_output_contains "$OUT" "retired widgets"
-assert_contains "$WS/register.md" "> 示例: <module>.md + <module>/"
+assert_contains "$WS/register.md" "> Example: <module>.md + <module>/"
 assert_not_contains "$WS/register.md" "widgets.md"
-assert_contains "$WS/register.md" "> 示例: examples.md + examples/ 保持不动。"   # control line untouched
+assert_contains "$WS/register.md" "> Example: examples.md + examples/ stays untouched."   # control line untouched
+
+# --- 9b. rename-schema scopes status cells to bookkeeping rows --------------
+printf '# Data 公用数据\n\n# Utils 复用工具\n\n| build | 完成 |\n| 0001 | x | 完成 |\n\n## Result\n\n## 结果\n' > "$WS/notes/user-cells.md"
+gc add -A >/dev/null && gc commit -qm "schema cell fixture" >/dev/null
+tag_head
+OUT="$(mod rename-schema 2>&1)" || fail "rename-schema on the cell fixture: $OUT"
+assert_contains "$WS/notes/user-cells.md" "| build | 完成 |"       # user free-text cell untouched
+assert_contains "$WS/notes/user-cells.md" "| 0001 | x | done |"    # bookkeeping row migrated
+assert_contains "$WS/notes/user-cells.md" "# Data shared datasets"  # entry H1s follow the schema
+assert_contains "$WS/notes/user-cells.md" "# Utils reusable tools"
+python3 - "$WS/notes/user-cells.md" <<'PYCELL'
+import sys
+s = open(sys.argv[1], encoding="utf-8").read()
+assert s.count("## Result") == 1 and "## 结果" in s, s   # an existing target is never duplicated
+PYCELL
+assert_output_contains "$OUT" "skipped duplicate target heading"
+OUT="$(mod rename-schema 2>&1)" || fail "second rename-schema: $OUT"
+assert_output_contains "$OUT" "nothing"
 
 # --- 9. seed is top-level only and never installs AGENTS.md ------------------
 OUT="$(mod seed env.md 2>&1)" || fail "seed env.md: $OUT"

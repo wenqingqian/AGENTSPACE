@@ -1,14 +1,14 @@
 # {{TITLE}}
 
-> 创建: {{DATE}}
-> 标签: <!-- 可选: 主题词, 如 训练/torch/数据预处理, 便于检索聚合 -->
-> 来源: <!-- 必填: plan:NNNN / iteration_NNNN 等证据引用 -->
+> Created: {{DATE}}
+> Tags: <!-- optional: topic words, e.g. training/torch/data-preprocessing, for retrieval and grouping -->
+> Source: <!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->
 
-## 结论
+## Conclusion
 
-<!-- 可迁移的一句话结论 -->
+<!-- The one-sentence conclusion worth transferring -->
 
-## 详情
+## Details
 
-<!-- 上下文 / 数据 / 复现方式 -->
-<!-- 由 iteration 提炼的笔记必须在此回链该 iteration 的 readme (doctor [8] 审计该回链) -->
+<!-- Context / data / how to reproduce -->
+<!-- A note distilled from an iteration must back-link that iteration's readme here (doctor [8] audits that back-link) -->

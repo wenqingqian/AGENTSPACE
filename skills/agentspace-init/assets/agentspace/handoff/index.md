@@ -1,7 +1,7 @@
-# Handoff 索引
+# Handoff index
 
-> 一次性会话交接文件索引, 由 scripts/handoff.sh 维护, 请勿手工编辑。
-> 生成: /agentspace-handoff-produce; 消费: /agentspace-handoff-consume。
+> Index of one-shot session handoff files, maintained by scripts/handoff.sh, do not edit by hand.
+> Produce: /agentspace-handoff-produce; consume: /agentspace-handoff-consume.
 
 ## Handoffs
 

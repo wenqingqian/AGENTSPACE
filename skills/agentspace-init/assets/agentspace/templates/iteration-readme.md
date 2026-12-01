@@ -1,61 +1,61 @@
 # iteration_{{ID}} {{TITLE}}
 
 > plan: {{PLAN_ID}}
-> 状态: 进行中
-> 创建: {{DATE}}
+> Status: in progress
+> Created: {{DATE}}
 
-## 当前状态 · 下一步
+## Current state · next steps
 
-<!-- 会话续接块: 每次结束工作前更新"干到哪 / 卡在哪 / 下一步做什么"。
-     这是新会话恢复上下文的入口; iteration 关闭后本节冻结。 -->
+<!-- session-resume block: before ending every work session update "how far it got / where it is stuck / what comes next".
+     This is the entry point for a new session to recover context; the section freezes once the iteration closes. -->
 
-## 目标
+## Goal
 
-<!-- 这一轮代码/状态变更要完成什么(实现某功能的中间步骤, 可能伴随实验验证) -->
+<!-- What this round of code/state change must accomplish (an intermediate step toward a feature, possibly with experiment verification) -->
 
-## 代码变更 (diff)
+## Code changes (diff)
 
-<!-- 本轮相对上一轮改了什么(代码 / 配置 / 数据 / 环境)。
-     有关键代码变更时, 保存宿主仓库 diff 到 data/:
-     git -C <宿主> diff <起始commit>..<结束commit> > data/diff-<起始>..<结束>.patch
-     并在下方登记 diff 文件。
-     同时列出本轮涉及的文件路径(每行一个), 便于日后检索:
-     - 文件: path/to/file.py
-     - 文件: path/to/other.cfg -->
+<!-- What changed relative to the previous round (code / config / data / environment).
+     For a key code change, save the host repo diff into data/:
+     git -C <host> diff <start commit>..<end commit> > data/diff-<start>..<end>.patch
+     and register the diff file below.
+     Also list the file paths this round touched (one per line) for later retrieval:
+     - file: path/to/file.py
+     - file: path/to/other.cfg -->
 
-## 相关实验
+## Related experiments
 
-<!-- 由 new-exp.sh 自动追加(关联本 iteration 的 exp), 请勿手工编辑 -->
+<!-- appended automatically by new-exp.sh (the exps linked to this iteration), do not edit by hand -->
 
-## 环境
+## Environment
 
-<!-- 引用 env.md 的环境条目。
-     宿主起始/结束 commit 由脚本自动记录(创建时/关闭时各一行)。
-     宿主有未提交改动时, 把 diff 存到 data/: git -C <宿主> diff > data/code.diff
-     并行轮次在本节登记 PR 簿记永久锚点:
-     每仓库一行 <repo> <worktree 分支>:<base-sha>(创建 worktree 时的主线基点, 主线永远可达)。 -->
+<!-- Reference the environment rows in env.md.
+     The host start/end commits are recorded by the scripts automatically (one line at creation, one at close).
+     When the host has uncommitted changes, save the diff into data/: git -C <host> diff > data/code.diff
+     Parallel rounds register their permanent PR-bookkeeping anchors in this section:
+     one line per repo, <repo> <worktree branch>:<base-sha> (the mainline base point when the worktree was created; mainline stays reachable forever). -->
 
-## 运行记录
+## Run log
 
-<!-- 每次运行一行: 参数 / 配置 / 结果 / 运行目录。同类运行共用一张表, 需要时按分组追加。
-     产物放 iteration_NNNN/data/runs/r<N>/(一次运行一个目录, 输入与产出在一起);
-     目录名固定为 r1、r2 …, 与 readme 的行一一对应。 -->
-| 轮次 | 参数 / 配置 | 结果 | 运行目录 |
+<!-- One line per run: params / config / result / run dir. Runs of the same kind share one table; append grouped tables as needed.
+     Artifacts go under iteration_NNNN/data/runs/r<N>/ (one directory per run, inputs and outputs together);
+     directory names are fixed as r1, r2 …, matching the readme rows one to one. -->
+| Round | Params / config | Result | Run dir |
 | --- | --- | --- | --- |
 
-## 结果
+## Result
 
-<!-- 指标 / 结论; 关闭 iteration 前必填 -->
-<!-- 并行轮次追加: 验证档位与理由在执行前写定于本节;
-     合并后登记每仓库 squash SHA(永久锚点), 空净差合并记 no-op。 -->
+<!-- metrics / conclusion; required before closing the iteration -->
+<!-- Parallel rounds append here: the verification tier and its rationale are written down in this section before execution;
+     after merging, register each repo's squash SHA (permanent anchor); an empty-net-diff merge is recorded as no-op. -->
 
-## data 产物清单
+## Data artifacts
 
-<!-- data/ 下各文件是什么、怎么产生的(实验产物 + 代码 diff)。
-     data/ 全量本地保存, 已被 gitignore 屏蔽, 不入 git -->
+<!-- What each file under data/ is and how it was produced (experiment artifacts + code diff).
+     data/ is kept locally in full, shielded by gitignore, never committed -->
 
-## 日志
+## Log
 
-<!-- append-only: 每次工作追加一行, 不修改历史行。
-     并行轮次的临时锚点(worktree 分支 HEAD / 吸收主线后的基点)记本节, 合并清理后即失效。 -->
-- {{DATE}} 创建
+<!-- append-only: append one line per work session, never modify historical lines.
+     Parallel rounds' temporary anchors (worktree branch HEAD / the base point after absorbing mainline) are recorded here and expire once the merge is cleaned up. -->
+- {{DATE}} created

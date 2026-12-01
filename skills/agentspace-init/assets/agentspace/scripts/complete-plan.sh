@@ -11,9 +11,9 @@ STATUS_ARG="${2:-}"
 RESULT="${3:-}"
 
 case "$STATUS_ARG" in
-  done)       STATUS_CN="完成" ;;
-  failed)     STATUS_CN="失败" ;;
-  abandoned)  STATUS_CN="放弃" ;;
+  done)       STATUS_CN="done" ;;
+  failed)     STATUS_CN="failed" ;;
+  abandoned)  STATUS_CN="abandoned" ;;
   *) as_die "Status must be done|failed|abandoned" ;;
 esac
 [ -n "$RESULT" ] || as_die "Usage: complete-plan.sh <id> <done|failed|abandoned> \"result\""
@@ -32,8 +32,8 @@ DEST="plan/done/$(basename "${SRC[0]}")"
 grep -qx "$STATUS_TODO" "${SRC[0]}" || as_die "plan:$ID status line is not $STATUS_TODO"
 # Gate: results section carries a real conclusion (non-comment content —
 # keeping the template guidance comments is fine, they are not content)
-if ! as_section_filled "${SRC[0]}" "结果"; then
-  as_die "Results section is empty: ${SRC[0]} — write the one-line conclusion under '## 结果' (template guidance comments don't count as content)"
+if ! as_section_filled "${SRC[0]}" "Result"; then
+  as_die "Results section is empty: ${SRC[0]} — write the one-line conclusion under '## Result' (template guidance comments don't count as content)"
 fi
 
 as_lock
@@ -44,18 +44,18 @@ as_insert_row "$AS_ROOT/plan.md" "$SEC_DONE" \
   "| $ID | $TITLE | $STATUS_CN | $RESULT_CELL | $DATE | [$DEST]($DEST) |"
 as_truncate_section "$AS_ROOT/plan.md" "$SEC_DONE" 10
 
-# plan/index.md: status / completed date / result / link ($4 $7 $8 $9; $5=基准
+# plan/index.md: status / completed date / result / link ($4 $7 $8 $9; $5=Base
 # stays untouched).
 as_set_row_cells "$AS_ROOT/plan/index.md" "$ID" "index missing plan:$ID" \
   "4=$STATUS_CN" "7=$DATE" "8=$RESULT_CELL" "9=[$DEST]($DEST)"
 
 # Move file + update status line (only after above operations succeed)
 mv "${SRC[0]}" "$AS_ROOT/$DEST"
-as_replace_line "$AS_ROOT/$DEST" "$STATUS_TODO" "> 状态: $STATUS_CN ($DATE)"
+as_replace_line "$AS_ROOT/$DEST" "$STATUS_TODO" "> Status: $STATUS_CN ($DATE)"
 
 echo "plan:$ID → $STATUS_CN ($DEST)"
 # Soft reminder: linked open experiments survive a plan's closure (an exp may
-# outlive its plan); reverse lookup on exp/index.md 关联 plan column. Escape-
+# outlive its plan); reverse lookup on the exp/index.md Plan column. Escape-
 # aware read (\| shielded before the -F'|' split), same as status.sh.
 _RE="$(printf '\037')"
 OPEN_EXPS="$(sed "s/\\\\|/$_RE/g" "$AS_ROOT/exp/index.md" 2>/dev/null | awk -F'|' -v pid="plan:$ID" '
@@ -71,12 +71,12 @@ fi
 # v0.3.2: lesson distillation upgraded from SHOULD to MUST — every completed
 # plan's transferable lessons must land in notes/ before the milestone commit.
 # Light workspaces (plan module only) have no notes module: the MUST adapts to
-# the plan doc's own 结果 section and the commit hint drops the notes paths
+# the plan doc's own Result section and the commit hint drops the notes paths
 # (git add on absent paths would error).
 if [ -f "$AS_ROOT/notes.md" ]; then
-  echo "Next [MUST]: review this plan's iterations (结果/code-diff) and distill transferable lessons into notes with source plan:$ID"
+  echo "Next [MUST]: review this plan's iterations (Result / code diff) and distill transferable lessons into notes with source plan:$ID"
   as_commit_hint "plan: complete $ID + notes" plan.md plan/index.md "plan/todo/$(basename "${SRC[0]}")" "$DEST" notes.md notes/
 else
-  echo "Next: light workspace (no iterations/notes module) — record transferable lessons in the plan doc's 结果 section with source plan:$ID"
+  echo "Next: light workspace (no iterations/notes module) — record transferable lessons in the plan doc's Result section with source plan:$ID"
   as_commit_hint "plan: complete $ID" plan.md plan/index.md "plan/todo/$(basename "${SRC[0]}")" "$DEST"
 fi

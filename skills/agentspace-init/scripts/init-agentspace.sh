@@ -71,9 +71,9 @@ echo "First commit: $(git -C "$TARGET" log --oneline -1)"
 echo
 echo "== Self-check (doctor) =="
 if "$TARGET/scripts/doctor.sh"; then
-  echo "初始化一致性 ✓"
+  echo "init consistency ✓"
 else
-  echo "NOTICE: doctor 发现问题(见上方输出), 请修复后再开始使用"
+  echo "NOTICE: doctor reported issues (see the output above) — fix them before you start using the workspace"
 fi
 echo
 echo "Next steps:"

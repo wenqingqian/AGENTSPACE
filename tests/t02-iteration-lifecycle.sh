@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # t02: iteration lifecycle — new-iteration (plan-required, readme+data+latest
-# symlink, host start commit, plan 相关迭代 entry); close-iteration refuses
-# while the 结果 placeholder is present, then records the host end commit BELOW
-# the start commit and freezes the readme.
+# symlink, host start commit, plan Related iterations entry); close-iteration
+# refuses while the Result placeholder is present, then records the host end
+# commit BELOW the start commit and freezes the readme.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -26,20 +26,20 @@ README="$WS/iterations/iteration_$IID/readme.md"
 [ -L "$WS/iterations/latest" ] || fail "latest symlink not created"
 assert_contains "$WS/iterations.md" "$IID"
 assert_contains "$WS/iterations/index.md" "| $IID |"
-assert_contains "$README" "> 宿主起始 commit: "   # host is a git repo
+assert_contains "$README" "> host start commit: "   # host is a git repo
 PLAN_DOC="$(ls "$WS"/plan/todo/"$PID"*.md)"
-assert_contains "$PLAN_DOC" "iteration_$IID"        # 相关迭代 entry appended
+assert_contains "$PLAN_DOC" "iteration_$IID"        # Related iterations entry appended
 
-# gate: close refused while the 结果 placeholder is present
+# gate: close refused while the Result placeholder is present
 assert_fails bash "$WS/scripts/close-iteration.sh" "$IID" "result"
 
-# agent fills 结果 + resume block, then closes
+# agent fills Result + resume block, then closes
 python3 - "$README" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 指标 / 结论; 关闭 iteration 前必填 -->", "结论: step 1 works")
-s = re.sub(r"<!-- 会话续接块:.*?-->", "当前状态: 已关闭; 下一步: 无", s, flags=re.S)
+s = s.replace("<!-- metrics / conclusion; required before closing the iteration -->", "结论: step 1 works")
+s = re.sub(r"<!-- session-resume block:.*?-->", "当前状态: 已关闭; 下一步: 无", s, flags=re.S)
 open(p, "w").write(s)
 EOF
 
@@ -47,17 +47,17 @@ CLOSE_OUT="$(bash "$WS/scripts/close-iteration.sh" "$IID" "step 1 works")" || fa
 # v0.2.12: the close script reminds the agent about note distillation
 assert_output_contains "$CLOSE_OUT" "Next [SHOULD]:"
 assert_output_contains "$CLOSE_OUT" "iteration_$IID"
-assert_contains "$WS/iterations.md" "$IID"          # now in 最近完成
-assert_contains "$README" "> 状态: 已完成"
-assert_contains "$README" "> 宿主结束 commit: "
+assert_contains "$WS/iterations.md" "$IID"          # now in Recently done
+assert_contains "$README" "> Status: done"
+assert_contains "$README" "> host end commit: "
 
 # F4 ordering: end commit must sit BELOW the start commit
-START_LN="$(grep -n '宿主起始 commit' "$README" | cut -d: -f1)"
-END_LN="$(grep -n '宿主结束 commit' "$README" | cut -d: -f1)"
+START_LN="$(grep -n 'host start commit' "$README" | cut -d: -f1)"
+END_LN="$(grep -n 'host end commit' "$README" | cut -d: -f1)"
 [ -n "$START_LN" ] && [ -n "$END_LN" ] || fail "host commit lines missing"
 [ "$START_LN" -lt "$END_LN" ] || fail "end commit above start commit (F4 regression)"
 
-# closing twice must fail (status no longer 进行中)
+# closing twice must fail (status is no longer in progress)
 assert_fails bash "$WS/scripts/close-iteration.sh" "$IID" "again"
 
 git -C "$WS" add -A >/dev/null 2>&1

@@ -65,13 +65,13 @@ python3 - "$WS/notes/backfill-note.md" "$PID" <<'EOF'
 import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
-s = s.replace("<!-- 必填: plan:NNNN / iteration_NNNN 等证据引用 -->", f"plan:{pid}")
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->", f"plan:{pid}")
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t07c milestone (fault)" >/dev/null 2>&1
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$OUT" "notes.md missing row for backfill-note.md"
+assert_output_contains "$OUT" "notes.md missing a row for backfill-note.md"
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
 assert_output_contains "$OUT" "inserted row for backfill-note.md"
 assert_contains "$WS/notes.md" "[notes/backfill-note.md](notes/backfill-note.md)"
@@ -97,7 +97,7 @@ python3 - "$WS/notes/ro-note.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 必填: plan:NNNN / iteration_NNNN 等证据引用 -->", "plan:%04d" % 1)
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->", "plan:%04d" % 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -118,7 +118,7 @@ python3 - "$WS/notes/sep-fail-note.md" "$PID" <<'EOF'
 import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
-s = s.replace("<!-- 必填: plan:NNNN / iteration_NNNN 等证据引用 -->", f"plan:{pid}")
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->", f"plan:{pid}")
 open(p, "w").write(s)
 EOF
 # corrupt the notes.md table separator so the awk insert cannot find it
@@ -153,7 +153,7 @@ python3 - "$WS/plan/todo/$PID-"*.md <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 完成时填写: 一句话结论", "一句话结论: test result", 1)
+s = s.replace("<!-- Fill in when done: one-line conclusion", "conclusion: test result", 1)
 open(p, "w").write(s)
 EOF
 bash "$WS/scripts/complete-plan.sh" "$PID" done "test result" >/dev/null

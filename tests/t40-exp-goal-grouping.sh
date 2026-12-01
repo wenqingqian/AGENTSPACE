@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# t40: exp goal grouping + reopen (v1.6.1) — template 轮次 section and the
+# t40: exp goal grouping + reopen (v1.6.1) — template Rounds section and the
 # RESULT_PH anchor kept verbatim; script hints carry the fold-in rule; SKILL /
 # command / asset text contracts (EN + zh); reopen lifecycle end to end (done→
-# doing with a 日志 trail line, index clears 完成日期/结果 while keeping the
-# commits/configs snapshot, Doing row reappears with today's date); refusals
+# doing with a Log trail line, index clears completed date / result while keeping
+# the commits/configs snapshot, Doing row reappears with today's date); refusals
 # (open exp / unknown id); a follow-up round appended then re-closed re-snapshots
 # configs; doctor green at the milestone commit. Ids are computed at runtime.
 set -euo pipefail
@@ -13,9 +13,9 @@ SB="$(build_sandbox t40)"
 WS="$SB/AGENTSPACE"
 
 # --- repo-side text contracts -------------------------------------------------
-assert_contains "$REPO/skills/agentspace-init/assets/agentspace/templates/exp-manual.md" "## 轮次"
-grep -q '^<!-- 一句话结论; 关闭 exp 前必填 -->$' "$REPO/skills/agentspace-init/assets/agentspace/templates/exp-manual.md" \
-  || fail "exp-manual 结果 anchor (RESULT_PH_EXP) drifted"
+assert_contains "$REPO/skills/agentspace-init/assets/agentspace/templates/exp-manual.md" "## Rounds"
+grep -q '^<!-- one-line conclusion; required before closing the exp -->$' "$REPO/skills/agentspace-init/assets/agentspace/templates/exp-manual.md" \
+  || fail "exp-manual result anchor (RESULT_PH_EXP) drifted"
 assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" "one exp = one goal holding a group of rounds"
 assert_contains "$REPO/skills/agentspace-init/assets/agentspace/AGENTS.md" 'a closed exp is reopened first (`scripts/reopen-exp.sh`)'
 # the asset names the reopen script only — the usage form is documented by the exp skill
@@ -37,7 +37,7 @@ assert_output_contains "$OUT" "One exp = one goal"
 XID="$(printf '%s' "$OUT" | grep -o 'exp_[0-9]*' | head -1 | cut -d_ -f2)"
 [ -n "$XID" ] || fail "no exp id: $OUT"
 MANUAL="$(ls "$WS"/exp/todo/exp_"$XID"-*.md)"
-assert_contains "$MANUAL" "## 轮次"
+assert_contains "$MANUAL" "## Rounds"
 
 # refusals: unknown id; open (todo) exp — follow-ups append, no reopen
 assert_fails bash "$WS/scripts/reopen-exp.sh" 9999
@@ -47,36 +47,36 @@ assert_output_contains "$R_OUT" "still open"
 # run + first close (goal-level result)
 bash "$WS/scripts/start-exp.sh" "$XID" >/dev/null || fail "start failed"
 DOING="$(ls "$WS"/exp/doing/exp_"$XID"-*.md)"
-sed -i_tmp "s|<!-- 一句话结论; 关闭 exp 前必填 -->|goal concluded after round 1|" "$DOING" && rm -f "${DOING}_tmp"
+sed -i_tmp "s|<!-- one-line conclusion; required before closing the exp -->|goal concluded after round 1|" "$DOING" && rm -f "${DOING}_tmp"
 printf 'iters: 200\n' > "$WS/exp/exp_spec/exp_$XID/run1-baseline.yaml"
 printf 'round 1 log\n' > "$WS/exp/exp_data/exp_$XID/run.log"
 CLOSE_OUT="$(bash "$WS/scripts/complete-exp.sh" "$XID" done "goal concluded after round 1" --commit "demo-repo@a1b2c3d")" || fail "complete failed"
 assert_output_contains "$CLOSE_OUT" "reopen-exp.sh $XID"
 DONE_MANUAL="$(ls "$WS"/exp/done/exp_"$XID"-*.md)"
 [ -f "$DONE_MANUAL" ] || fail "manual not in done/"
-assert_contains "$WS/exp/index.md" "| $XID | latency goal | 完成 |"
+assert_contains "$WS/exp/index.md" "| $XID | latency goal | done |"
 
-# --- reopen: done→doing with the previous conclusion preserved in 日志 --------
+# --- reopen: done→doing with the previous conclusion preserved in Log ----------
 REOPEN_OUT="$(bash "$WS/scripts/reopen-exp.sh" "$XID" "late follow-up round")" || fail "reopen failed"
 DOING2="$(ls "$WS"/exp/doing/exp_"$XID"-*.md)"
 [ -f "$DOING2" ] || fail "manual not back in doing/"
 [ ! -f "$WS/exp/done/exp_$XID-latency-goal.md" ] || fail "done/ manual still present"
-assert_contains "$DOING2" "> 状态: doing"
-assert_contains "$DOING2" "重开"
+assert_contains "$DOING2" "> Status: doing"
+assert_contains "$DOING2" "reopened"
 assert_contains "$DOING2" "goal concluded after round 1"
 assert_output_contains "$REOPEN_OUT" "exp_$XID → doing"
-# entry view: Doing row with today's date; the completed row left 最近完成
+# entry view: Doing row with today's date; the completed row left Recently done
 assert_contains "$WS/exp.md" "exp/doing/exp_$XID-"
 TODAY="$(date +%F)"
 assert_contains "$WS/exp.md" "| $XID | latency goal | $TODAY |"
-sed -n '/^## 最近完成/,$p' "$WS/exp.md" | grep -q "^| $XID |" \
-  && fail "最近完成 still holds the reopened row"
-# index: state doing, completion snapshot cleared (完成日期/结果), link→doing
+sed -n '/^## Recently done/,$p' "$WS/exp.md" | grep -q "^| $XID |" \
+  && fail "Recently done still holds the reopened row"
+# index: state doing, completion snapshot cleared (completed date / result), link→doing
 assert_contains "$WS/exp/index.md" "| $XID | latency goal | doing |"
 assert_contains "$WS/exp/index.md" "exp/doing/exp_$XID-"
 awk -F'|' -v id="$XID" '
   $0 ~ ("^\\| *" id " *\\|") { c10=$10; c11=$11; gsub(/^ +| +$/, "", c10); gsub(/^ +| +$/, "", c11); print (c10=="" && c11=="") ? "cleared" : "left<" c10 "|" c11 ">"; exit }
-' "$WS/exp/index.md" | grep -q cleared || fail "完成日期/结果 not cleared on reopen"
+' "$WS/exp/index.md" | grep -q cleared || fail "completed date / result not cleared on reopen"
 # second reopen refusal (already doing again)
 assert_fails bash "$WS/scripts/reopen-exp.sh" "$XID"
 
@@ -84,7 +84,7 @@ assert_fails bash "$WS/scripts/reopen-exp.sh" "$XID"
 printf 'lr sweep\n' > "$WS/exp/exp_spec/exp_$XID/run2-lr-sweep.yaml"
 sed -i_tmp2 "s|goal concluded after round 1|goal concluded: round 2 confirmed the sweep|" "$DOING2" && rm -f "${DOING2}_tmp2"
 CLOSE2="$(bash "$WS/scripts/complete-exp.sh" "$XID" done "goal concluded: round 2 confirmed the sweep" --commit "demo-repo@b2c3d4e")" || fail "re-close failed"
-assert_contains "$WS/exp/index.md" "| $XID | latency goal | 完成 |"
+assert_contains "$WS/exp/index.md" "| $XID | latency goal | done |"
 assert_contains "$WS/exp/index.md" "run1-baseline.yaml"
 assert_contains "$WS/exp/index.md" "run2-lr-sweep.yaml"
 assert_contains "$WS/exp/index.md" "demo-repo@b2c3d4e"

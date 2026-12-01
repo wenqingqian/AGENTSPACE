@@ -1,7 +1,7 @@
-# Iterations 全量索引
+# Iterations — full index
 
-> 自项目创建以来的所有 iteration, 由 scripts/ 维护, 请勿手工编辑。
-> 一个 iteration 必属且仅属一个 plan。入口视图(iterations.md)截断的历史在此完整保留。
+> Every iteration since project creation, maintained by scripts/ — do not edit by hand.
+> An iteration belongs to exactly one plan. History truncated from the entry view (iterations.md) is kept here in full.
 
-| ID | Plan | 内容 | 状态 | 开始日期 | 完成日期 | 结果 | 链接 |
+| ID | Plan | Summary | Status | Started | Completed | Result | Link |
 | --- | --- | --- | --- | --- | --- | --- | --- |

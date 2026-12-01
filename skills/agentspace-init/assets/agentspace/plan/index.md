@@ -1,13 +1,13 @@
-# Plans 全量索引
+# Plans full index
 
-> 自项目创建以来的所有 plan, 由 scripts/ 维护, 请勿手工编辑。
-> 状态: todo / 完成 / 失败 / 放弃。入口视图(plan.md)截断的历史在此完整保留。
-> 基准计划(base plan)单独计数(id 形如 base:NNNN), 登记在下方 Base 节; 状态: 待审核 / 生效 / 被取代 / 废弃, 校验列为激活时钉定的文件 sha256 前 12 位 — 生效后的 base plan 文件不可变, 校验不符即损坏。
+> Every plan since project creation, maintained by scripts/ — do not edit by hand.
+> Status: todo / done / failed / abandoned. History truncated from the entry view (plan.md) is kept here in full.
+> Base plans (direction anchors) are counted separately (ids look like base:NNNN) and registered in the Base section below; states: pending review / active / superseded / retired. The checksum column holds the first 12 hex digits of the file's sha256 pinned at activation — an activated base plan file is immutable, and a checksum mismatch means corruption.
 
-| ID | 计划 | 状态 | 基准 | 创建日期 | 完成日期 | 结果 | 链接 |
+| ID | Plan | Status | Base | Created | Completed | Result | Link |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-## Base 基准计划
+## Base plans
 
-| ID | 方向 | 状态 | 创建日期 | 审核日期 | 校验 | 备注 | 链接 |
+| ID | Direction | Status | Created | Reviewed | Checksum | Notes | Link |
 | --- | --- | --- | --- | --- | --- | --- | --- |

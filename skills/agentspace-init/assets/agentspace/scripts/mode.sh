@@ -36,6 +36,8 @@ set_mode() {
   fi
   as_lock
   tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
+  # The 项目简介 spelling is legacy input (a pre-v1.7.2 AGENTS.md that an update
+  # has not synced yet): it is matched as an anchor, never emitted.
   want="$want" awk '
     /^## agentspace mode[[:space:]]*$/ {
       print "## agentspace mode"; print ENVIRON["want"]
@@ -75,9 +77,9 @@ case "${1:-}" in
     m="$(as_mode)"
     echo "mode: $m"
     if [ "$m" = "standalone" ]; then
-      echo "standalone rules: 外部依赖必须集成(物理位于 AGENTSPACE/ 内)或白名单; 小文件豁免须用户显式确认; 完整规则可 cue(/agentspace-mode 无参)"
+      echo "standalone rules: external dependencies must be integrated (physically inside AGENTSPACE/) or whitelisted; a small-file exemption needs explicit user confirmation; full rules: /agentspace-mode with no argument"
     else
-      echo "hybrid: 允许外部数据/脚本(现状); 白名单仅 standalone 生效"
+      echo "hybrid: external data/scripts are allowed (current state); the whitelist only takes effect in standalone"
     fi
     ;;
   --hybrid) set_mode hybrid ;;
@@ -88,7 +90,7 @@ case "${1:-}" in
       echo "whitelist ($n entries):"
       grep -v '^#' "$WHITELIST" | grep -v '^[[:space:]]*$' || true
     else
-      echo "whitelist: (无)"
+      echo "whitelist: (none)"
     fi
     ;;
   --allow)

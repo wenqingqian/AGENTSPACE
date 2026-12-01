@@ -39,7 +39,7 @@ DOUT="$(bash "$WS/scripts/doctor.sh" 2>&1)" && fail "doctor green on mismatch" |
 printf '%s' "$DOUT" | grep -q "section ≠ dir position" || fail "mismatch not reported"
 DOUT2="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
 printf '%s' "$DOUT2" | grep -q "moved Todo → Doing" || fail "row not reconciled"
-sed -n '/^## Doing/,/^## 最近完成/p' "$WS/exp.md" | grep -q "^| $XID |" || fail "row not in Doing after --fix"
+sed -n '/^## Doing/,/^## Recently done (last 10)/p' "$WS/exp.md" | grep -q "^| $XID |" || fail "row not in Doing after --fix"
 
 # --- orphan Todo row (no manual anywhere) → --fix removes ---
 python3 - "$WS/exp.md" <<'EOF'
@@ -82,10 +82,10 @@ rm -rf "$WS/exp/exp_data/exp_9003"
 
 # --- status.sh exp slots ---
 STOUT="$(bash "$WS/scripts/status.sh" 2>/dev/null || true)"
-printf '%s' "$STOUT" | grep -q "exp 0 待跑 / 1 在跑" || fail "status exp counts missing"
+printf '%s' "$STOUT" | grep -q "exp 0 todo / 1 doing" || fail "status exp counts missing"
 printf '%s' "$STOUT" | grep -q "exp $(printf '%04d' $((10#$XID + 1)))" || fail "status next exp id missing"
 printf '%s' "$STOUT" | grep -q "\- $XD — doctor checks exp" || fail "status Doing row missing"
-printf '%s' "$STOUT" | grep -q "实验登记: doctor checks exp" || fail "status exp event missing"
+printf '%s' "$STOUT" | grep -q "exp registered: doctor checks exp" || fail "status exp event missing"
 
 # cleanup + green
 git -C "$WS" add -A >/dev/null 2>&1

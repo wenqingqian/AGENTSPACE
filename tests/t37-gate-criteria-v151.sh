@@ -21,9 +21,9 @@ fill_results() {  # <file> <content> — replace the guidance comment, KEEP the 
 import sys
 p, txt = sys.argv[1], sys.argv[2]
 s = open(p).read()
-s = s.replace("<!-- 完成时填写: 一句话结论 + 关键证据(iteration 引用 / 文件链接)。\n     有可迁移教训时, 同步记录 notes/ -->", txt)
-s = s.replace("<!-- 指标 / 结论; 关闭 iteration 前必填 -->", txt)
-s = s.replace("<!-- 一句话结论; 关闭 exp 前必填 -->", txt)
+s = s.replace("<!-- Fill in when done: one-line conclusion + key evidence (iteration reference / file link).\n     When a lesson transfers, record it under notes/ too -->", txt)
+s = s.replace("<!-- metrics / conclusion; required before closing the iteration -->", txt)
+s = s.replace("<!-- one-line conclusion; required before closing the exp -->", txt)
 open(p, "w").write(s)
 EOF
 }
@@ -45,12 +45,12 @@ RX="$WS/iterations/iteration_$IIDX/readme.md"
 python3 - "$RX" <<'EOF'
 import sys
 p = sys.argv[1]
-s = open(p).read().replace("<!-- 指标 / 结论; 关闭 iteration 前必填 -->", "指标: latency -30% <!-- evidence inline -->")
+s = open(p).read().replace("<!-- metrics / conclusion; required before closing the iteration -->", "metric: latency -30% <!-- evidence inline -->")
 open(p, "w").write(s)
 EOF
 bash "$WS/scripts/close-iteration.sh" "$IIDX" "inline comment close" || fail "as_section_filled discarded a line with an inline comment"
 
-# close-iteration: comments-only 结果 refuses; filled-with-comments passes
+# close-iteration: a comments-only Result refuses; filled-with-comments passes
 OUT="$(bash "$WS/scripts/new-iteration.sh" "$ID" "close gate probe")"
 IID="$(printf '%s' "$OUT" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
 README="$WS/iterations/iteration_$IID/readme.md"
@@ -83,13 +83,13 @@ assert_output_contains "$OUT" "commit -m \"plan: open $ID2\""
 
 OUT="$(bash "$WS/scripts/new-iteration.sh" "$ID2" "hint and notice probe")"
 IID2="$(printf '%s' "$OUT" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
-assert_output_contains "$OUT" "appended 相关迭代 → "
+assert_output_contains "$OUT" "appended Related iterations → "
 assert_output_contains "$OUT" "re-read that file before further edits"
 assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
 # the append keeps exactly one blank line between content and the next heading
 PDOC="$(ls "$WS"/plan/todo/"$ID2"*.md)"
 awk '
-  $0 == "## 结果" { seen=1; if (prev !~ /^$/) exit 1; exit 0 }
+  $0 == "## Result" { seen=1; if (prev !~ /^$/) exit 1; exit 0 }
   { prev=$0 }
   END { if (!seen) exit 1 }
 ' "$PDOC" || fail "appended entry butts against the next heading (no blank line)"
@@ -108,11 +108,11 @@ fill_results "$R3" "指标: ok"
 python3 - "$R3" <<'EOF'
 import sys
 p = sys.argv[1]
-s = open(p).read().replace("> 状态: 进行中", "> 状态: 已完成")
+s = open(p).read().replace("> Status: in progress", "> Status: done")
 open(p, "w").write(s)
 EOF
 OUT="$(bash "$WS/scripts/close-iteration.sh" "$IID3" "x" 2>&1 || true)"
-assert_output_contains "$OUT" "状态: 进行中"
+assert_output_contains "$OUT" "Status: in progress"
 
 DOC2="$(ls "$WS"/plan/todo/"$ID2"*.md)"
 fill_results "$DOC2" "结论: hint probe done"
@@ -177,6 +177,6 @@ HK="$WS/handoff/handoff_t37_keep.md"
 printf 'KEEP-MARKER-888\n' >> "$HK"
 OUT="$(bash "$WS/scripts/handoff.sh" --consume --keep --name "t37 keep")"
 assert_output_contains "$OUT" "KEEP-MARKER-888"
-grep -q "状态: kept" "$HK" || fail "--keep marker missing"
+grep -q "Status: kept" "$HK" || fail "--keep marker missing"
 
 echo "t37: all assertions passed"

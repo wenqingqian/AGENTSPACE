@@ -55,7 +55,7 @@ ws, it1, it2 = sys.argv[1], sys.argv[2], sys.argv[3]
 for it in (it1, it2):
     p = f"{ws}/iterations/{it}/readme.md"
     t = open(p).read()
-    t = re.sub(r"<!-- 会话续接块:.*?-->", "干到哪: 泳道实施中; 下一步: 验收后 CAS 合回。", t, flags=re.S)
+    t = re.sub(r"<!-- session-resume block:.*?-->", "干到哪: 泳道实施中; 下一步: 验收后 CAS 合回。", t, flags=re.S)
     open(p, "w").write(t)
 EOF
 mc
@@ -146,7 +146,7 @@ mc
 OUT="$(bash "$WS/scripts/status.sh")"
 ROWB="$(printf '%s\n' "$OUT" | grep '^- repoB ' || true)"
 [ -n "$ROWB" ] || fail "repoB main row missing from status"
-printf '%s' "$ROWB" | grep -q "泳道: $BR1@" || fail "repoB row missing plan-one lane annotation"
+printf '%s' "$ROWB" | grep -q "lane: $BR1@" || fail "repoB row missing plan-one lane annotation"
 printf '%s' "$ROWB" | grep -q "$BR2@" || fail "repoB row missing plan-two lane annotation"
 [ "$(printf '%s\n' "$OUT" | grep -cE '^- [^(]*\([^)]*worktrees/')" -eq 0 ] || fail "collapsed lanes must not keep own table rows"
 assert_output_contains "$OUT" "$HN1"
@@ -154,9 +154,9 @@ assert_output_contains "$OUT" "$HN3"
 
 # --- doctor mid-flow: truly green (lanes registered, handoffs consistent, [15] armed but clean) ---
 OUT="$(bash "$WS/scripts/doctor.sh")" || fail "doctor must be green mid-flow: $OUT"
-assert_output_not_contains "$OUT" "worktree 未登记"
-assert_output_not_contains "$OUT" "连字符形"
-assert_output_not_contains "$OUT" "主线窗口含 merge commit"
+assert_output_not_contains "$OUT" "fixed-location worktree not registered"
+assert_output_not_contains "$OUT" "dash-form lane id"
+assert_output_not_contains "$OUT" "the mainline window holds a merge commit"
 
 # --- cleanup: worktrees, registry rows, branches (-D; squash never ancestors), handoffs, lock, iterations ---
 for w in "$P1/repoA" "$P1/repoB" "$P2/repoB" "$P2/repoC"; do
@@ -178,7 +178,7 @@ for it, res in ((it1, "两仓库 CAS 合回; 泳道期 handoff 并发/锁目录/
                 (it2, "交叉组吸收后 CAS 合回; repoB 双泳道注解与去重正确")):
     p = f"{ws}/iterations/{it}/readme.md"
     t = open(p).read()
-    t = t.replace("<!-- 指标 / 结论; 关闭 iteration 前必填 -->", res)
+    t = t.replace("<!-- metrics / conclusion; required before closing the iteration -->", res)
     open(p, "w").write(t)
 EOF
 bash "$WS/scripts/close-iteration.sh" "$P1" "cross a done: two-repo CAS, handoffs clean" >/dev/null

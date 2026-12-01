@@ -140,7 +140,7 @@ fi
 # A release that moves or retires a path carries a mapping table
 # (DEVELOPMENT.md rule 8); a retired-path contract that parses to zero tokens is
 # a dead check, and silence here is how a release ships unverified.
-if [ "$N_RETIRED" -eq 0 ] && grep -q '^[[:space:]]*|[[:space:]]*旧路径[[:space:]]*|' "$CL" 2>/dev/null; then
+if [ "$N_RETIRED" -eq 0 ] && grep -qE '^[[:space:]]*\|[[:space:]]*(旧路径|Old path)[[:space:]]*\|' "$CL" 2>/dev/null; then
   bad "changelog carries a path mapping table but its \"Retired paths:\" line parsed to zero tokens — the reference census would not run"
 fi
 echo "  retired paths: $N_RETIRED token(s) feeding the reference checks"
@@ -150,10 +150,10 @@ echo "  retired paths: $N_RETIRED token(s) feeding the reference checks"
 # AGENTS.md sync runs BEFORE them: a path rewrite that came first would turn
 # old managed lines into "workspace additions" that survive the sync, so a
 # changelog must place its sync line ahead of its verb lines.
-VERB_LINES="$(grep -E '^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|prune) ' "$CL" 2>/dev/null | sed 's/^[[:space:]]*//' || true)"
+VERB_LINES="$(grep -E '^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|rename-schema|prune)([[:space:]]|$)' "$CL" 2>/dev/null | sed 's/^[[:space:]]*//' || true)"
 SYNC_AT="$(awk '/^[[:space:]]*bash .*sync-agents-md --baseline/ { print NR; exit }' "$CL")"
 if [ "$HAS_SYNC" = yes ] && [ -n "$VERB_LINES" ]; then
-  VERB_AT="$(awk '/^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|prune) / { print NR; exit }' "$CL")"
+  VERB_AT="$(awk '/^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|rename-schema|prune)([[:space:]]|$)/ { print NR; exit }' "$CL")"
   if [ -n "$SYNC_AT" ] && [ -n "$VERB_AT" ] && [ "$SYNC_AT" -gt "$VERB_AT" ]; then
     bad "changelog places its AGENTS.md sync line (line $SYNC_AT) after a mechanical verb (line $VERB_AT) — the sync must come first (DEVELOPMENT.md rule 7)"
   fi
@@ -444,7 +444,7 @@ run_path() {
   fi
 
   # 6) mechanical verbs from the changelog
-  echo "== 6/9 changelog mechanical verbs (seed / relocate / rewrite-path / retire-module / prune) =="
+  echo "== 6/9 changelog mechanical verbs (seed / relocate / rewrite-path / retire-module / rename-schema / prune) =="
   if [ -n "$VERB_LINES" ]; then
     while IFS= read -r line; do
       [ -n "$line" ] || continue
@@ -545,9 +545,9 @@ run_path() {
 
   # ---- record lines ----
   if [ "$N_VERBS" -gt 0 ]; then
-    rec_verbs="Mechanical verbs: PASS ($N_VERBS relocate/rewrite-path/prune line(s) executed in the sandbox)"
+    rec_verbs="Mechanical verbs: PASS ($N_VERBS mechanical verb line(s) executed in the sandbox)"
   else
-    rec_verbs="Mechanical verbs: N/A (no relocate/rewrite-path/prune line in this changelog)"
+    rec_verbs="Mechanical verbs: N/A (no mechanical verb line in this changelog)"
   fi
   if [ "$SYNC_MODE" = changelog ]; then
     rec_sync="AGENTS.md sync: PASS (update-assets.sh sync-agents-md with the baselines of the changelog's sync line:${BASE_NAMES})"
@@ -595,7 +595,7 @@ fi
 RECORD_FILE="$VER_DIR/rehearsal.md"
 if [ "$PASS" -eq 1 ]; then
   if [ "$HAS_8B" = yes ]; then
-    RESULT_LINE="PENDING-8B — agent 按 changelog 在保留的沙箱执行 8b 并验证后, 将本行改为 PASS"
+    RESULT_LINE="PENDING-8B — the agent runs 8b in the kept sandbox per the changelog and verifies it, then changes this line to PASS"
   else
     RESULT_LINE="PASS"
   fi
@@ -612,7 +612,7 @@ if [ "$PASS" -eq 1 ]; then
   echo "== record written: ${RECORD_FILE#$ROOT/}"
   if [ "$HAS_8B" = yes ]; then
     KEEP=1
-    echo "== rehearsal PASS (→ v$NEW); 8b 待 agent 执行:"
+    echo "== rehearsal PASS (→ v$NEW); 8b pending agent execution:"
     echo "   sandbox kept at: $FULL_WS"
     echo "   execute the AGENTS.md text op per the changelog, then flip"
     echo "   'Result: PENDING-8B' to 'Result: PASS' in ${RECORD_FILE#$ROOT/}"

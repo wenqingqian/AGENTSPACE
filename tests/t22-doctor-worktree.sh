@@ -29,21 +29,21 @@ git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "ignore worktr
 git -C "$SB" worktree add "$SB/worktrees/0001/host" -b "$BR1" main >/dev/null 2>&1 \
   || fail "worktree add failed"
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_contains "$OUT" "worktree 未登记"
+assert_output_contains "$OUT" "fixed-location worktree not registered"
 assert_output_contains "$OUT" "worktrees/0001/host"
 
 # --- 2) registered lane → warning gone; status collapses the lane ---
 bash "$WS/scripts/repos.sh" --add worktrees/0001/host >/dev/null
 mc
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
-assert_output_not_contains "$OUT" "worktree 未登记"
+assert_output_not_contains "$OUT" "fixed-location worktree not registered"
 OUT="$(bash "$WS/scripts/status.sh" 9.9.9)"
-assert_output_contains "$OUT" "泳道: $BR1@worktrees/0001/host"
+assert_output_contains "$OUT" "lane: $BR1@worktrees/0001/host"
 # the lane must NOT get its own row (table) or block (recent commits)
 printf '%s\n' "$OUT" | grep -F -- "- host ($SB/worktrees/0001/host)" \
-  && fail "lane got its own 关键代码仓库 row" || true
+  && fail "lane got its own Key code repos row" || true
 printf '%s\n' "$OUT" | grep -F -- "#### host ($SB/worktrees/0001/host)" \
-  && fail "lane got its own 代码提交 block" || true
+  && fail "lane got its own Code commits block" || true
 
 # --- 3) anchor worktree carve-out: _anchor-* is NOT a registration target ---
 git -C "$SB" worktree add --detach "$SB/worktrees/_anchor-x/host" HEAD >/dev/null 2>&1 \
@@ -55,14 +55,14 @@ assert_output_not_contains "$OUT" "_anchor-x"
 bash "$WS/scripts/repos.sh" --remove . >/dev/null   # registry: {lane} only
 mc
 OUT="$(bash "$WS/scripts/status.sh" 9.9.9)"
-assert_output_contains "$OUT" "泳道检出 — 其主检出未登记"
+assert_output_contains "$OUT" "lane checkout — its main checkout is unregistered"
 printf '%s\n' "$OUT" | grep -F -- "- host ($SB/worktrees/0001/host)" >/dev/null \
   || fail "unregistered-main lane lost its own row"
 # restore: host re-registered, lane collapses again
 bash "$WS/scripts/repos.sh" --add . >/dev/null
 mc
 OUT="$(bash "$WS/scripts/status.sh" 9.9.9)"
-assert_output_contains "$OUT" "泳道: $BR1@worktrees/0001/host"
+assert_output_contains "$OUT" "lane: $BR1@worktrees/0001/host"
 
 # --- 5) cleanup: remove worktrees, deregister lane, doctor green ---
 git -C "$SB" worktree remove "$SB/worktrees/_anchor-x/host" >/dev/null 2>&1
@@ -72,6 +72,6 @@ bash "$WS/scripts/repos.sh" --remove worktrees/0001/host >/dev/null
 mc
 OUT="$(bash "$WS/scripts/doctor.sh")" || fail "post-cleanup doctor must be green: $OUT"
 OUT="$(bash "$WS/scripts/status.sh" 9.9.9)"
-assert_output_not_contains "$OUT" "泳道"
+assert_output_not_contains "$OUT" "lane:"
 
 echo "t22 PASS: doctor [14] lane scan + status worktree dedupe + anchor carve-out"

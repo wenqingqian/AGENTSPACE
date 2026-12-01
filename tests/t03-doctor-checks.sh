@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # t03: doctor checks — green on a consistent workspace; red on: broken table
-# link [4], placeholder-constant drift [5], duplicated 结果 section [3] (F1
+# link [4], placeholder-constant drift [5], duplicated Result section [3] (F1
 # backstop). Each case uses a fresh sandbox.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -19,8 +19,8 @@ python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- |",
-              "| --- | --- | --- | --- |\n| 9999 | Broken | 2026-08-03 | [missing-file.md](missing-file.md) |", 1)
+s = s.replace("| --- | --- | --- | --- | --- |",
+              "| --- | --- | --- | --- | --- |\n| 9999 | Broken | - | 2026-08-03 | [missing-file.md](missing-file.md) |", 1)
 open(p, "w").write(s)
 EOF
 assert_fails bash "$WS/scripts/doctor.sh"
@@ -33,13 +33,13 @@ python3 - "$WS/templates/iteration-readme.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 指标 / 结论; 关闭 iteration 前必填 -->", "<!-- 已填写 -->")
+s = s.replace("<!-- metrics / conclusion; required before closing the iteration -->", "<!-- 已填写 -->")
 open(p, "w").write(s)
 EOF
 assert_fails bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
-# --- [3] F1 backstop: in-progress readme with duplicated 结果 section ---
+# --- [3] F1 backstop: in-progress readme with duplicated Result section ---
 SB="$(build_sandbox t03d)"
 WS="$SB/AGENTSPACE"
 OUT="$(bash "$WS/scripts/new-plan.sh" "dup section plan")"
@@ -47,19 +47,19 @@ PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
 OUT2="$(bash "$WS/scripts/new-iteration.sh" "$PID" "dup test")"
 IID="$(printf '%s' "$OUT2" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
 README="$WS/iterations/iteration_$IID/readme.md"
-# fill the resume block first — the duplicate-结果 warning (F1) must be the
+# fill the resume block first — the duplicate-Result warning (F1) must be the
 # only reason this fails, not the resume-freshness check
 python3 - "$README" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 会话续接块:.*?-->", "当前状态: 测试中; 下一步: 无", s, flags=re.S)
+s = re.sub(r"<!-- session-resume block:.*?-->", "当前状态: 测试中; 下一步: 无", s, flags=re.S)
 open(p, "w").write(s)
 EOF
-# duplicate the 结果 heading (v0.2.3-era template regression shape)
-sed -i '' '/^## 结果$/p' "$README"
+# duplicate the Result heading (v0.2.3-era template regression shape)
+sed -i '' '/^## Result$/p' "$README"
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$OUT" "duplicated '## 结果'"
+assert_output_contains "$OUT" "duplicated '## Result'"
 assert_output_not_contains "$OUT" "resume placeholder still present"
 rm -rf "$SB"
 
@@ -77,7 +77,7 @@ python3 - "$README" <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-s = re.sub(r"<!-- 会话续接块:.*?-->", "当前状态: 测试中; 下一步: 无", s, flags=re.S)
+s = re.sub(r"<!-- session-resume block:.*?-->", "当前状态: 测试中; 下一步: 无", s, flags=re.S)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1

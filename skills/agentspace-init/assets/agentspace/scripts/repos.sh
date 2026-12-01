@@ -22,7 +22,7 @@ FILE="$AS_ROOT/.agentspace-repos"
 
 if [ "$action" = "--list" ]; then
   if [ ! -f "$FILE" ] || ! grep -qvE '^(#.*|[[:space:]]*)$' "$FILE" 2>/dev/null; then
-    echo "(无登记仓库)"
+    echo "(no registered repositories)"
     exit 0
   fi
   grep -vE '^(#.*|[[:space:]]*)$' "$FILE"

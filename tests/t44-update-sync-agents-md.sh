@@ -422,7 +422,7 @@ install_w "$TMP/W-dup.md"
 sync_agents
 [ "$SYNC_RC" -eq 1 ] || fail "a duplicated user-owned heading must be refused"
 assert_output_contains "$SYNC_OUT" "more than once"
-assert_output_contains "$SYNC_OUT" "## 用户规则"
+assert_output_contains "$SYNC_OUT" "## User Rules"
 cmp -s "$TMP/W-dup.md" "$OUT_FILE" || fail "the refused sync changed AGENTS.md"
 
 # --- 7c. ~~~ fences: a "## " line inside stays content -----------------------
@@ -733,13 +733,13 @@ bash "$FAKE_UPD/update-assets.sh" "$SB" sync-agents-md --baseline "$TMP/B.md" --
 OWN_RC=0
 OWN_ERR="$(UL_PROJECT_ROOT="$SB" bash -c '
   . "$1/update-lib.sh"
-  ul_agents_own_lines "$2" "## 用户规则" /nonexistent-as-scratch "$3" "$4"
+  ul_agents_own_lines "$2" "## User Rules" /nonexistent-as-scratch "$3" "$4"
 ' _ "$FAKE_UPD" "$TMP/W.md" "$FAKE_ASSETS/AGENTS.md" "$TMP/B.md" 2>&1)" || OWN_RC=$?
 [ "$OWN_RC" -ne 0 ] || fail "a scratch mktemp failure must fail ul_agents_own_lines"
 assert_output_contains "$OWN_ERR" "ul_agents_own_lines"
 OWN_OUT="$(UL_PROJECT_ROOT="$SB" bash -c '
   . "$1/update-lib.sh"
-  ul_agents_own_lines "$2" "## 用户规则" "$5" "$3" "$4"
+  ul_agents_own_lines "$2" "## User Rules" "$5" "$3" "$4"
 ' _ "$FAKE_UPD" "$TMP/W.md" "$FAKE_ASSETS/AGENTS.md" "$TMP/B.md" "$TMP")"
 [ "$(printf '%s\n' "$OWN_OUT" | drop_edge_blanks)" = "- **[MUST] 本地规则**: 改动前先备份" ] \
   || fail "with a real scratch directory ul_agents_own_lines returned: $OWN_OUT"

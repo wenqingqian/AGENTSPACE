@@ -80,7 +80,7 @@ case "$ACTION" in
       nodate="${rest% | *}"; loc="${nodate##* | }"; desc="${nodate%% | *}"
       if [ -z "$name" ] || [ -z "$loc" ] || [[ "$name" == *'|'* ]] \
          || [[ "$loc" != handoff_*.md ]] || [[ "$date" != [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] ]]; then
-        echo "- (行格式异常: $line)"
+        echo "- (malformed row: $line)"
         continue
       fi
       echo "- $name | $desc | $loc | $date"
@@ -100,10 +100,10 @@ case "$ACTION" in
     if [ ! -f "$INDEX" ]; then
       tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
       cat > "$tmp" <<EOF
-# Handoff 索引
+# Handoff index
 
-> 一次性会话交接文件索引, 由 scripts/handoff.sh 维护, 请勿手工编辑。
-> 生成: /agentspace-handoff-produce; 消费: /agentspace-handoff-consume。
+> Index of one-shot session handoff files, maintained by scripts/handoff.sh — do not edit by hand.
+> Produce: /agentspace-handoff-produce; consume: /agentspace-handoff-consume.
 
 ## $SEC_HANDOFF
 
@@ -131,7 +131,7 @@ EOF
       as_die "failed to register handoff in $INDEX"
     fi
     echo "handoff produced → $HANDOFF_DIR/$LOC (indexed)"
-    echo "Next: fill the content sections (项目上下文/当前状态/本次会话/下一步/开放问题/引用)"
+    echo "Next: fill the content sections (Project context / Current state / This session / Next steps / Open questions / References)"
     ;;
 
   consume)
@@ -165,7 +165,7 @@ EOF
       # the append refreshes mtime, which also pushes staleness out.)
       # tmp+mv: atomic append (audit R8)
       tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-      { cat "$FILE" 2>/dev/null || true; printf '\n> 状态: kept(--keep, %s)\n' "$(as_today)"; } > "$tmp" \
+      { cat "$FILE" 2>/dev/null || true; printf '\n> Status: kept (--keep, %s)\n' "$(as_today)"; } > "$tmp" \
         && mv "$tmp" "$FILE"
       echo "handoff kept (--keep): $FILE (index row kept, marked)"
       exit 0

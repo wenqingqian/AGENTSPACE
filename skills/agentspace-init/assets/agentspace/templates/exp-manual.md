@@ -1,55 +1,55 @@
 # exp_{{ID}} {{TITLE}}
 
-> 状态: todo
-> 创建: {{DATE}}
-> 索引: 见 exp.md 与 exp/index.md (由 scripts/ 维护)
-> 配置: exp/exp_spec/exp_{{ID}}/ (由 new-exp.sh 预创建)
-> 数据: exp/exp_data/exp_{{ID}}/ (完整实验记录, 本机全量, 不入 git)
+> Status: todo
+> Created: {{DATE}}
+> Index: see exp.md and exp/index.md (maintained by scripts/)
+> Configs: exp/exp_spec/exp_{{ID}}/ (pre-created by new-exp.sh)
+> Data: exp/exp_data/exp_{{ID}}/ (full experiment record, local-only, never committed)
 
-## 实验问题与范围
+## Question and scope
 
-<!-- 要回答的问题(一句话) + 固定的测试范围(数据/模型/环境边界); 明确写出范围外的内容。
-     一个 exp = 一个大目标下的一组实验轮次: 本节写目标级的问题与范围, 各轮细节留在"轮次"节。
-     范围未固定前不开跑(agentspace-better-exp 对齐输出落本节)。 -->
+<!-- The question to answer (one sentence) + the fixed test scope (data/model/environment boundaries); state explicitly what is out of scope.
+     One exp = a group of experiment rounds under one big goal: this section holds the goal-level question and scope; per-round detail stays in the "Rounds" section.
+     Do not start running before the scope is fixed (the agentspace-better-exp alignment output lands in this section). -->
 
-## 假设与预期
+## Hypotheses and expectations
 
-<!-- 目标级预期结果 + 成功判据 + 证伪判据(开跑前写定); 终止条件与预算(时长/成本上限)。 -->
+<!-- Goal-level expected result + success criteria + falsification criteria (written before the first run); stop conditions and budget (time/cost ceiling). -->
 
-## 方案与配置
+## Design and configs
 
-<!-- 目标级方法概述: 基线与对照(公平性: 同数据/同环境/同口径, 单变量) / 迭代数与 warmup /
-     计时口径(只计核心目标, 无外部开销) / 随机种子与方差报告 / 指标定义(公式/单位/统计口径) /
-     复现命令。配置文件写入 exp/exp_spec/exp_{{ID}}/ 并逐个登记(文件名 + 一句话说明;
-     多轮实验建议按轮命名, 如 run1-baseline.yaml、run2-lr-sweep.yaml)。 -->
+<!-- Goal-level method summary: baseline and control (fairness: same data / same environment / same protocol, single variable) / number of iterations and warmup /
+     timing protocol (only the core goal, no external overhead) / random seeds and variance reporting / metric definitions (formula/unit/statistical protocol) /
+     reproduction commands. Config files go into exp/exp_spec/exp_{{ID}}/ and are registered one by one (file name + one-sentence description;
+     name them per round when there are several, e.g. run1-baseline.yaml, run2-lr-sweep.yaml). -->
 
-## 轮次
+## Rounds
 
-<!-- 一个 exp = 一个大目标: 后续小轮次(新参数轮/补测/增量结果)追加在本节, 不新开 exp、
-     无需再过登记确认(agent 报备即可); 归属不清(后续轮次还是新目标)问用户。
-     每轮一个三级标题, 按时间追加, 不改历史轮次:
-       ### run-1 ({{DATE}}) — 一句话本轮问题
-       - 变更: 相对上一轮改了什么(单变量); 首轮写主要设置
-       - 配置: 本轮配置文件名(exp/exp_spec/exp_{{ID}}/ 内)
-       - 结果: 一句话本轮结论
-       - 数据: exp/exp_data/exp_{{ID}}/ 下本轮产物(建议按轮建子目录 run1/)
-     目标级五轴设计对齐只在登记时做一次; 后续轮次做增量核对(改了什么、是否仍单变量)。 -->
+<!-- One exp = one big goal: later small rounds (new parameter round / re-measurement / incremental result) append to this section without opening a new exp,
+     and need no second enrollment confirmation (telling the agent is enough); when the attribution is unclear (follow-up round or new goal), ask the user.
+     One level-3 heading per round, appended in time order, historical rounds never modified:
+       ### run-1 ({{DATE}}) — one sentence for this round's question
+       - change: what changed relative to the previous round (single variable); the first round states the main settings
+       - config: this round's config file name (inside exp/exp_spec/exp_{{ID}}/)
+       - result: one sentence for this round's conclusion
+       - data: this round's artifacts under exp/exp_data/exp_{{ID}}/ (a per-round subdirectory run1/ is recommended)
+     The goal-level five-axis design alignment is done once at enrollment; later rounds do an incremental check (what changed, still single-variable). -->
 
-## 关联
+## Links
 
-<!-- 关联 plan / iteration(可无); 测试用的关键仓库 commit 点在关闭时经 --commit 落索引。 -->
+<!-- Linked plan / iteration (optional); the key repo commit points used for the test land in the index at close via --commit. -->
 
-## 结果
+## Result
 
-<!-- 一句话结论; 关闭 exp 前必填 -->
+<!-- one-line conclusion; required before closing the exp -->
 
-## data 产物清单
+## Data artifacts
 
-<!-- exp_data/exp_{{ID}}/ 下各文件是什么、怎么产生的(多轮按轮说明)。
-     exp_data 为本机全量记录(不入 git), 关联 iteration 的 data/ 产物复制一份至此;
-     持久结论走本节与 notes, 不依赖 exp_data 的可迁移性。 -->
+<!-- What each file under exp_data/exp_{{ID}}/ is and how it was produced (per round when there are several).
+     exp_data is the local-only full record (never committed); copy the linked iteration's data/ artifacts here;
+     durable conclusions go into this section and into notes, never relying on exp_data's transferability. -->
 
-## 日志
+## Log
 
-<!-- append-only: 每次工作追加一行, 不修改历史行。 -->
-- {{DATE}} 创建
+<!-- append-only: append one line per work session, never modify historical lines. -->
+- {{DATE}} created

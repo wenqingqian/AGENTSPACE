@@ -40,12 +40,12 @@ notes_insert_row() {
 }
 
 # Primary source ref (plan:NNNN / iteration_NNNN / exp_NNNN) of a note file, from its
-# "> 来源:" header line — first matching token wins, trailing context ignored.
+# "> Source:" header line — first matching token wins, trailing context ignored.
 # The numeric part is zero-pad-normalized (as_norm_id) so hand-written refs
 # like plan:1 match the padded index rows / iteration dir names in [7]/[8].
 note_primary_ref() {
   local ref
-  ref="$(grep -E '^> 来源:' "$1" 2>/dev/null | head -1 | grep -oE 'plan:[0-9]+|iteration_[0-9]+|exp_[0-9]+' | head -1 || true)"
+  ref="$(grep -E '^> Source:' "$1" 2>/dev/null | head -1 | grep -oE 'plan:[0-9]+|iteration_[0-9]+|exp_[0-9]+' | head -1 || true)"
   if [ -n "$ref" ]; then
     case "$ref" in
       plan:*)
@@ -90,7 +90,7 @@ if [ -e "$AS_ROOT/.git" ]; then  # -e covers git worktrees (.git as file), match
     [ -f "$AS_ROOT/.agentspace-parallel-workspace.txt" ] && \
       lanes="$(awk -F'|' '$1 == "PLAN" { s = s (s ? ", " : "") $2 ":" $3 } END { print s }' "$AS_ROOT/.agentspace-parallel-workspace.txt" 2>/dev/null || true)"
     if [ -n "$lanes" ]; then
-      warn "uncommitted changes ($dirty file(s)); run a milestone commit — 并行泳道活跃 ($lanes): 先归属再提交, 脏文件可能属于某条泳道的工作或 merge 窗口(merge 态归属持锁泳道)"
+      warn "uncommitted changes ($dirty file(s)); run a milestone commit — active parallel lanes ($lanes): attribute first, the dirty files may belong to a lane or a merge window (merge state belongs to the locking lane)"
     else
       warn "uncommitted changes ($dirty file(s)); run a milestone commit"
     fi
@@ -195,11 +195,11 @@ for d in "$AS_ROOT"/iterations/iteration_[0-9]*; do
       || warn "iterations.md missing in-progress $id"
     # Resume-block freshness — wrap-up protocol step ①
     grep -Fq "$RESUME_PH_ITER" "$d/readme.md" \
-      && warn "iteration_$id: 当前状态 · 下一步 not updated (resume placeholder still present)"
+      && warn "iteration_$id: Current state · next steps not updated (resume placeholder still present)"
     # F1 backstop (audit): v0.2.3-era readmes may carry duplicated sections —
-    # a duplicated 结果 section with a leftover placeholder would block close.
-    dup="$(grep -c '^## 结果$' "$d/readme.md" 2>/dev/null || true)"
-    [ "${dup:-0}" -le 1 ] || warn "iteration_$id: duplicated '## 结果' section (${dup}×, v0.2.3-era template) — a leftover placeholder in the duplicate blocks closing; ask the user before cleaning"
+    # a duplicated Result section with a leftover placeholder would block close.
+    dup="$(grep -c '^## Result$' "$d/readme.md" 2>/dev/null || true)"
+    [ "${dup:-0}" -le 1 ] || warn "iteration_$id: duplicated '## Result' section (${dup}x, v0.2.3-era template) — a leftover placeholder in the duplicate blocks closing; ask the user before cleaning"
   fi
 done
 
@@ -274,7 +274,7 @@ for d in "$AS_ROOT"/iterations/iteration_[0-9]*; do
   if [[ "$rd_plan" =~ ^[0-9]+$ ]]; then
     rd_plan="$(as_norm_id "$rd_plan")"
   fi
-  # entry table row (进行中 / 最近完成) declares the plan: "| ID | plan:NNNN | ..."
+  # entry table row (In progress / Recently done) declares the plan: "| ID | plan:NNNN | ..."
   tb_plan="$(as_row_cell "$AS_ROOT/iterations.md" "$id" 3 | grep -o 'plan:[0-9][0-9]*' | cut -d: -f2 | head -1 || true)"
   if [ -n "$tb_plan" ] && [ "$tb_plan" != "$rd_plan" ]; then
     warn "iteration_$id: readme says plan:$rd_plan but iterations.md row says plan:$tb_plan (mismatch)"
@@ -294,29 +294,29 @@ for f in "$AS_ROOT"/notes/*.md; do
     :
   elif [ "$FIX" -eq 1 ]; then
     topic="$(grep -E '^# ' "$f" | head -1 | sed 's/^# *//' || true)"
-    date="$(grep -E '^> 创建:' "$f" | head -1 | sed 's/^> 创建:[[:space:]]*//' || true)"
+    date="$(grep -E '^> Created:' "$f" | head -1 | sed 's/^> Created:[[:space:]]*//' || true)"
     if notes_insert_row "| $(as_cell "$topic") |  |  | $ref | $(as_cell "$date") | [notes/$slug](notes/$slug) |"; then
       ok "notes.md: inserted row for $slug"
     fi
   else
-    warn "notes.md missing row for $slug (add a row with 来源/日期/链接)"
+    warn "notes.md missing a row for $slug (add a row with Source/Date/Link)"
   fi
   if [ -z "$ref" ]; then
-    warn "notes/$slug: 来源 missing or malformed (need plan:NNNN / iteration_NNNN / exp_NNNN)"
+    warn "notes/$slug: Source missing or malformed (need plan:NNNN / iteration_NNNN / exp_NNNN)"
   else
     case "$ref" in
       plan:*)
         pid="${ref#plan:}"
         grep -q "^| *$pid *|" "$AS_ROOT/plan/index.md" \
-          || warn "notes/$slug: 来源 $ref not found in plan/index.md" ;;
+          || warn "notes/$slug: Source $ref not found in plan/index.md" ;;
       iteration_*)
         iid="${ref#iteration_}"
         [ -d "$AS_ROOT/iterations/iteration_$iid" ] \
-          || warn "notes/$slug: 来源 $ref target dir not found" ;;
+          || warn "notes/$slug: Source $ref target dir not found" ;;
       exp_*)
         eid="${ref#exp_}"
         grep -q "^| *$eid *|" "$AS_ROOT/exp/index.md" \
-          || warn "notes/$slug: 来源 $ref not found in exp/index.md" ;;
+          || warn "notes/$slug: Source $ref not found in exp/index.md" ;;
     esac
   fi
 done
@@ -341,7 +341,7 @@ for f in "$AS_ROOT"/notes/*.md; do
     iteration_*)
       # v0.2.12 promised existing notes are NOT retrofitted — only notes
       # created on/after the discipline's adoption date must back-link
-      created="$(grep -E '^> 创建:' "$f" 2>/dev/null | head -1 | sed 's/^> 创建:[[:space:]]*//' || true)"
+      created="$(grep -E '^> Created:' "$f" 2>/dev/null | head -1 | sed 's/^> Created:[[:space:]]*//' || true)"
       if [ -n "$created" ] && [ "$created" \< "2026-08-04" ]; then
         continue  # pre-discipline note — exempt
       fi
@@ -355,7 +355,7 @@ for f in "$AS_ROOT"/notes/*.md; do
       # || true absorbs the head-1 SIGPIPE case; no -q means grep never exits early.
       link="$(grep -o ']([^)]*)' "$f" | sed 's/^](//; s/)$//; s/#.*$//' \
                | grep -E "(^|/)$ref/readme\.md$" | head -1 || true)"
-      [ -z "$link" ] && warn "notes/$(basename "$f"): 来源 $ref but no back-link to $ref/readme.md in 详情 (v0.2.12 discipline)" ;;
+      [ -z "$link" ] && warn "notes/$(basename "$f"): Source $ref but no back-link to $ref/readme.md in Details (v0.2.12 discipline)" ;;
   esac
 done
 
@@ -457,7 +457,7 @@ if [ -d "$HO_DIR" ]; then
   # line-wise iteration — find output must not be word-split (a space anywhere
   # in the workspace path would fragment it) or glob-expanded.
   # find -mtime +N = strictly more than N whole days; +$((STALE_DAYS-1)) ⇒
-  # STALE_DAYS 天以上(默认 7), so the check and the messages agree exactly.
+  # STALE_DAYS days or more (default 7), so the check and the messages agree exactly.
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     loc="$(basename "$f")"
@@ -467,7 +467,7 @@ if [ -d "$HO_DIR" ]; then
     fi
     # --keep'd snapshots are intentionally preserved (marker written by
     # handoff.sh consume --keep) — not abandoned, so not stale
-    if grep -Fq '> 状态: kept(--keep,' "$f" 2>/dev/null; then
+    if grep -Fq '> Status: kept (--keep,' "$f" 2>/dev/null; then
       continue
     fi
     info="$(printf '%s\n' "$indexed" | grep -F "$loc"$'\t' | head -1 || true)"
@@ -480,9 +480,9 @@ if [ -d "$HO_DIR" ]; then
       desc="${rest%%$'\t'*}"; rest="${rest#*$'\t'}"
       date="$rest"
     fi
-    # first non-empty, non-comment line under ## 下一步 (comment blocks may be
+    # first non-empty, non-comment line under ## Next steps (comment blocks may be
     # multi-line — same state machine as status.sh)
-    todo="$(awk '/^## 下一步[[:space:]]*$/ {in_todo=1; next}
+    todo="$(awk '/^## Next steps[[:space:]]*$/ {in_todo=1; next}
                  in_todo && /^## / {exit}
                  in_todo && /^<!--/ { if ($0 !~ /-->/) inc=1; next }
                  inc && /-->/ { inc=0; next }
@@ -490,7 +490,7 @@ if [ -d "$HO_DIR" ]; then
                  in_todo && /^[[:space:]]*$/ { next }
                  in_todo { print; exit }' "$f" 2>/dev/null || true)"
     [ -n "$todo" ] || todo="—"
-    warn "stale handoff $name ($date, $loc): $desc — 下一步: $todo (consume it, or decide to keep/delete — doctor only reports)"
+    warn "stale handoff $name ($date, $loc): $desc — Next steps: $todo (consume it, or decide to keep/delete — doctor only reports)"
   done <<< "$(find "$HO_DIR" -maxdepth 1 -type f -name 'handoff_*.md' -mtime "+$((STALE_DAYS - 1))" 2>/dev/null || true)"
 fi
 
@@ -507,7 +507,7 @@ if [ -f "$AS_ROOT/register.md" ]; then
   mods="$(awk -F'|' -v sec="## $SEC_REGISTERED" '
     $0 ~ ("^" sec "[[:space:]]*$") { in_sec=1; next }
     /^## / { in_sec=0 }
-    in_sec && /^\| / && !/^\| *模块 *\|/ && !/^\|[ :|-]+\|$/ {
+    in_sec && /^\| / && !/^\| *Module *\|/ && !/^\|[ :|-]+\|$/ {
       c=$2; gsub(/^ +| +$/, "", c); print c
     }
   ' "$AS_ROOT/register.md" 2>/dev/null || true)"
@@ -544,9 +544,9 @@ echo "[13] standalone external refs"
 if [ "$(as_mode)" = "standalone" ]; then
   while IFS= read -r ref; do
     [ -n "$ref" ] || continue
-    # 登记仓库是工作对象而非外部依赖 — 豁免白名单语义(v0.6.0)
+    # A registered repo is a work target, not an external dependency — whitelist semantics are waived (v0.6.0)
     if cov="$(as_repo_covered "$ref")"; then
-      printf '  [ok] 登记仓库 %s 内(豁免白名单语义): %s\n' "$cov" "$ref"
+      printf '  [ok] inside registered repo %s (whitelist semantics waived): %s\n' "$cov" "$ref"
       continue
     fi
     if as_whitelisted "$ref"; then
@@ -556,16 +556,16 @@ if [ "$(as_mode)" = "standalone" ]; then
     if [ -e "$ref" ]; then
       sz="$(as_ref_size_bytes "$ref")"
       if [ "${sz:-0}" -ge "$WHITELIST_LARGE_BYTES" ]; then
-        warn "外部大文件引用未白名单: $ref (≥1G — 自动豁免路径: doctor --fix 或切换 standalone 时自动)"
+        warn "external large-file reference not whitelisted: $ref (>=1G — the auto-exempt path: doctor --fix or switching to standalone)"
         if [ "$FIX" -eq 1 ]; then
           add_whitelist_entry "$ref" >/dev/null
-          ok "大文件引用已自动白名单: $ref"
+          ok "large-file reference auto-whitelisted: $ref"
         fi
       else
-        warn "外部引用未白名单: $ref (<1G — 必须集成到 AGENTSPACE/ 或用户显式豁免; --fix 不自动处理)"
+        warn "external reference not whitelisted: $ref (<1G — integrate it into AGENTSPACE/ or get an explicit user exemption; --fix does not handle it)"
       fi
     else
-      warn "外部引用目标不存在: $ref (引用失效)"
+      warn "external reference target missing: $ref (broken reference)"
     fi
   done <<< "$(as_external_refs || true)"
   if [ -f "$AS_ROOT/.agentspace-whitelist" ]; then
@@ -579,19 +579,19 @@ if [ "$(as_mode)" = "standalone" ]; then
         *) target="$(cd -P "$AS_ROOT/.." 2>/dev/null && pwd -P || echo "$AS_ROOT/..")/$entry" ;;
       esac
       if [ ! -e "$target" ]; then
-        warn "白名单条目失效(目标不存在): $entry (换机器后外部盘未挂载? 不自动删除)"
+        warn "whitelist entry is stale (target missing): $entry (external disk unmounted after a machine move? not auto-removed)"
       elif [ -d "$target" ] || [ -f "$target" ]; then
         sz="$(as_ref_size_bytes "$target")"
         if [ "${sz:-0}" -lt "$WHITELIST_LARGE_BYTES" ]; then
-          # 提示不计数: 用户显式豁免的小文件是合法状态, 不应让 doctor 恒红 —
-          # 该条目的"用户显式确认"属性由流程纪律保证, doctor 只做提醒
-          printf '  [note] 白名单小文件条目(需用户显式确认): %s\n' "$entry"
+          # note only: an explicitly exempted small file is a legal state, doctor must not stay red —
+          # the "explicit user confirmation" property is guaranteed by process discipline; doctor only reminds
+          printf '  [note] small-file whitelist entry (needs explicit user confirmation): %s\n' "$entry"
         fi
       fi
     done < "$AS_ROOT/.agentspace-whitelist"
   fi
 else
-  echo "  (hybrid — 检查不启用)"
+  echo "  (hybrid — check disabled)"
 fi
 
 # ---- 14. key code-repo registry consistency ----
@@ -602,11 +602,11 @@ fi
 # workspace's own repo excluded). A nested repo inside a REGISTERED repo is
 # skipped only when the parent tracks it as a gitlink (a real submodule is
 # the parent's affair); a standalone nested repo still gets the hot warning —
-# that is exactly the "近期更新但未登记" case. The hot scan arms only once
+# that is exactly the "recently updated but unregistered" case. The hot scan arms only once
 # the registry has at least one row: an empty registry means key-repo
 # management was never opted into (init/update both ask, user may decline),
 # and a red-forever nudge would only teach ignoring red — the soft hint for
-# the empty case lives in status.sh's 代码提交 fallback line. All repairs
+# the empty case lives in status.sh's code-commit fallback line. All repairs
 # here are tier-2 (user-confirmed): registry rows via repos.sh, shield writes
 # touch a host file, so --fix never auto-repairs anything in [14].
 echo "[14] key repo registry"
@@ -614,28 +614,28 @@ repos_snapshot="$(as_repos)"
 while IFS= read -r repo; do
   [ -n "$repo" ] || continue
   if [ ! -d "$repo" ]; then
-    warn "登记仓库路径不存在: $repo (仓库被移动/删除? — 用户确认后 repos.sh --remove)"
+    warn "registered repo path missing: $repo (moved/deleted? — after user confirmation, repos.sh --remove)"
     continue
   fi
   top="$(git -C "$repo" rev-parse --show-toplevel 2>/dev/null || true)"
   if [ -z "$top" ]; then
-    warn "登记仓库不再是 git 仓库: $repo (.git 丢失 — 确认后 repos.sh --remove 或恢复)"
+    warn "registered repo is no longer a git repository: $repo (.git missing — after confirmation, repos.sh --remove or restore)"
     continue
   fi
   topp="$(cd -P "$top" 2>/dev/null && pwd -P || true)"
   if [ -n "$topp" ] && [ "$topp" != "$repo" ]; then
-    warn "登记仓库 toplevel 漂移: 登记 $repo, 实际 $topp (确认后 --remove/--add 纠正)"
+    warn "registered repo toplevel drift: registered $repo, actual $topp (fix with --remove/--add after confirmation)"
   fi
   # nested form: this repo contains the workspace
   case "$AS_ROOT" in
     "$repo"/*)
       rel="${AS_ROOT#"$repo"/}"
       if ! git -C "$repo" check-ignore -q -- "$rel" 2>/dev/null; then
-        warn "盾牌缺失: $repo 未豁免 $rel (.gitignore 或 .git/info/exclude 任一即可 — 补写须用户同意, doctor 不动宿主文件)"
+        warn "missing shield: $repo does not exempt $rel (either .gitignore or .git/info/exclude works — adding it needs user consent, doctor never edits host files)"
       fi
       leak="$(git -C "$repo" ls-files -- "$rel" 2>/dev/null | head -3 || true)"
       if [ -n "$leak" ]; then
-        warn "工作区内容已被登记仓库跟踪: $repo → $rel (git ls-files 命中, 可能含 gitlink; 清理方式由用户决定)"
+        warn "workspace content is tracked by a registered repo: $repo → $rel (git ls-files hit, possibly a gitlink; the user decides how to clean it)"
       fi
       ;;
   esac
@@ -678,10 +678,10 @@ while IFS= read -r gd; do
   [ "$reg" -eq 1 ] && continue
   hot="$(git -C "$rd" log -1 --since="$COMMIT_HOT_DAYS days ago" --format=%h 2>/dev/null || true)"
   [ -n "$hot" ] || continue
-  warn "近期活跃但未登记的 git 仓库: $rd (近 $COMMIT_HOT_DAYS 天有提交 — 若是关键代码仓库, 用户确认后 repos.sh --add)"
+  warn "recently active but unregistered git repo: $rd (commits within $COMMIT_HOT_DAYS days — if it is a key code repo, repos.sh --add after user confirmation)"
 done < <(find "$base" -maxdepth 2 -name .git 2>/dev/null || true)
 else
-  echo "  (登记处为空 — 热仓库扫描未启用; init/update 会询问登记, 软提示见 status 代码提交区)"
+  echo "  (registry empty — hot-repo scan disabled; init/update ask for registration, the soft hint is in status code commits)"
 fi
 
 # Conventional-lane scan (agentspace-parallel): every git checkout under the
@@ -706,7 +706,7 @@ if [ -d "$base/worktrees" ]; then
       [ "$rd" = "$row" ] && { reg=1; break; }
     done <<< "$repos_snapshot"
     [ "$reg" -eq 1 ] && continue
-    warn "固定位置的 worktree 未登记: $rd (worktrees/<plan-id>/<repo>/ 内的检出必须登记, 否则 commit 门不识别 — 用户确认后 repos.sh --add; 锚 worktree 请置于 _anchor-<name>/ 下)"
+    warn "fixed-location worktree not registered: $rd (a checkout under worktrees/<plan-id>/<repo>/ must be registered or the commit gate does not see it — repos.sh --add after user confirmation; anchor worktrees belong under _anchor-<name>/)"
   done < <(find "$base/worktrees" -mindepth 3 -maxdepth 3 -name .git 2>/dev/null || true)
 fi
 
@@ -748,27 +748,27 @@ while IFS= read -r repo; do
     msg="$(git -C "$repo" log -1 --format=%B "$sha" 2>/dev/null || true)"
     mhit="$(printf '%s' "$msg" | grep -inE "$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE|$COMMIT_BAN_EXP_RE|$COMMIT_BAN_BASE_RE" 2>/dev/null | head -1 || true)"
     if [ -n "$mhit" ]; then
-      warn "$repo @$sha: commit message 含工作区记账引用 — \"${mhit#*:}\" (已落历史, 只报告: 处置由用户决定)"
+      warn "$repo @$sha: commit message carries a workspace bookkeeping reference — \"${mhit#*:}\" (already in history, report only: the user decides)"
     fi
     if [ "$par" -eq 1 ]; then
       dhit="$(printf '%s' "$msg" | grep -inE "$COMMIT_BAN_PLAN_DASH_RE" 2>/dev/null | head -1 || true)"
       if [ -n "$dhit" ]; then
-        warn "$repo @$sha: commit message 含连字符形泳道标识 — \"${dhit#*:}\" (plan-NNNN 是分支名, 不属 commit 文本; 只报告)"
+        warn "$repo @$sha: commit message carries a dash-form lane id — \"${dhit#*:}\" (plan-NNNN is a branch name, not commit text; report only)"
       fi
       if [ "$is_main_wt" -eq 1 ]; then
         npar="$(git -C "$repo" rev-list --parents -n 1 "$sha" 2>/dev/null | awk '{print NF-1}')"
         if [ "${npar:-0}" -gt 1 ]; then
-          warn "$repo @$sha: 主线窗口含 merge commit (${npar} parents) — squash 纪律: 每个被接受的 merge 恰一个 PR 名 commit (agentspace-parallel §8.1; 只报告)"
+          warn "$repo @$sha: the mainline window holds a merge commit (${npar} parents) — squash discipline: one PR-named commit per accepted merge (agentspace-parallel §8.1; report only)"
         fi
       fi
     fi
     if as_msg_title_blank "$msg"; then
-      warn "$repo @$sha: commit 标题为空或纯空白 (已落历史, 只报告: 处置由用户决定)"
+      warn "$repo @$sha: empty or blank commit title (already in history, report only: the user decides)"
     fi
     # content ban: added lines of the commit's own patch (same matcher as the
     # gate; deletions/binary/pure-rename never match). First hit per commit.
     if ! git -C "$repo" cat-file -e "$sha^{commit}" 2>/dev/null; then
-      printf '  [note] %s @%s: commit 对象不可读 — 内容扫描跳过\n' "$repo" "$sha"
+      printf '  [note] %s @%s: commit object unreadable — content scan skipped\n' "$repo" "$sha"
       chits=""
     else
     chits="$(git -C "$repo" -c diff.noprefix=false -c diff.mnemonicprefix=false show --no-ext-diff -M -U0 --diff-filter=ACMRT --format= "$sha" 2>/dev/null \
@@ -777,10 +777,10 @@ while IFS= read -r repo; do
     if [ -n "$chit" ]; then
       cpath="${chit%%$'\t'*}"; crest="${chit#*$'\t'}"
       clin="${crest%%$'\t'*}"; cex="${crest#*$'\t'}"
-      warn "$repo @$sha: commit 新增内容(代码/注释)含记账引用 — $cpath:$clin \"$cex\" (已落历史, 只报告: 处置由用户决定)"
+      warn "$repo @$sha: added commit content (code/comment) carries a bookkeeping reference — $cpath:$clin \"$cex\" (already in history, report only: the user decides)"
     fi
     printf '%s\n' "$chits" | grep -Fq $'\t-budget\t' && \
-      printf '  [note] %s @%s: 内容扫描达新增行预算 — 截断\n' "$repo" "$sha"
+      printf '  [note] %s @%s: content scan hit the added-line budget — truncated\n' "$repo" "$sha"
     fi
     npaths=0; paths=""
     while IFS= read -r -d '' p; do
@@ -788,24 +788,24 @@ while IFS= read -r repo; do
       npaths=$((npaths + 1)); paths="$paths$p"$'\n'
       top="${p%%/*}"; pb="$(basename "$p")"
       case "$top" in
-        AGENTSPACE) warn "$repo @$sha: commit 触碰工作区路径 $p" ;;
+        AGENTSPACE) warn "$repo @$sha: commit touches a workspace path $p" ;;
       esac
       case "$pb" in
-        events.out.tfevents.*) warn "$repo @$sha: commit 含实验输出特征 $p (tensorboard 事件文件)" ;;
+        events.out.tfevents.*) warn "$repo @$sha: commit carries an experiment-output signature $p (tensorboard event file)" ;;
       esac
       for d in $COMMIT_SIG_DIRS; do
-        [ "$top" = "$d" ] && { warn "$repo @$sha: commit 含实验输出目录 $d/ ($p)"; break; }
+        [ "$top" = "$d" ] && { warn "$repo @$sha: commit carries an experiment-output dir $d/ ($p)"; break; }
       done
     done < <(git -C "$repo" show -M --name-only -z --format= --diff-filter=ACMRT "$sha" 2>/dev/null || true)
     if [ "$npaths" -gt "$COMMIT_SIZE_CHECK_MAX" ]; then
-      printf '  [note] %s @%s: commit 触碰 %s 个路径(> %s) — 超大文件尺寸检查跳过\n' "$repo" "$sha" "$npaths" "$COMMIT_SIZE_CHECK_MAX"
+      printf '  [note] %s @%s: commit touches %s paths (> %s) — the oversize-file check is skipped\n' "$repo" "$sha" "$npaths" "$COMMIT_SIZE_CHECK_MAX"
     else
       while IFS= read -r p; do
         [ -n "$p" ] || continue
         sz="$(git -C "$repo" cat-file -s "$sha:$p" 2>/dev/null || printf '0')"
         case "$sz" in ''|*[!0-9]*) sz=0 ;; esac
         if [ "$sz" -ge "$COMMIT_BLOCK_BYTES" ]; then
-          warn "$repo @$sha: commit 含超大文件 $p ($((sz / 1048576))MB ≥ $((COMMIT_BLOCK_BYTES / 1048576))MB)"
+          warn "$repo @$sha: commit carries an oversize file $p ($((sz / 1048576))MB >= $((COMMIT_BLOCK_BYTES / 1048576))MB)"
         fi
       done <<< "$paths"
     fi
@@ -825,7 +825,7 @@ done < <(as_repos)
 echo "[16] exp consistency"
 if [ -f "$AS_ROOT/exp/index.md" ] || [ -d "$AS_ROOT/exp" ]; then
   # forward: manual files → tables. Open manuals must appear in the entry view
-  # IN THE MATCHING SECTION (section-bounded: a 最近完成 row does not count —
+  # IN THE MATCHING SECTION (section-bounded: a Recently done row does not count —
   # a completed row while the manual sits in todo/doing is an anomaly the rows
   # loop below reports from its side).
   for d in todo doing done; do
@@ -937,15 +937,15 @@ fi
 #   repair is asymmetric: an orphan ROW (no file) is removed under --fix (same
 #   data-loss-free pattern as [2]/[3]); an orphan FILE is report-only — a row
 #   cannot be rebuilt from the filename alone.
-# - The entry view (plan.md Base section) mirrors only open states (待审核 /
-#   生效); --fix reconciles it against the index both ways (view rows are
+# - The entry view (plan.md Base section) mirrors only open states (pending review /
+#   active); --fix reconciles it against the index both ways (view rows are
 #   deterministically rebuildable from index cells).
-# - Immutability is the load-bearing check: every row carrying a 校验 cell
+# - Immutability is the load-bearing check: every row carrying a Checksum cell
 #   (pinned by activate-base-plan.sh) must still hash to it. A mismatch is
 #   report-only EVEN under --fix — a frozen anchor that changed is corruption
 #   the user alone adjudicates, never something the scripts rewrite back.
-# - Derived-plan links (regular rows' 基准 cell): a missing target is always
-#   reported; a non-生效 target is reported only while the derived plan is
+# - Derived-plan links (regular rows' Base cell): a missing target is always
+#   reported; a non-active target is reported only while the derived plan is
 #   open (todo) — a replaced/voided anchor with open derived plans is exactly
 #   the direction decision the user must make.
 echo "[17] base plan consistency"
@@ -990,8 +990,8 @@ if [ -d "$AS_ROOT/plan/base" ] || grep -q '^| *base:' "$AS_ROOT/plan/index.md" 2
       fi
       continue
     fi
-    [ "$state" = "生效" ] && [ -z "$hash" ] \
-      && warn "$key is 生效 but carries no activation checksum (activation crash window — discuss with the user, do not hand-edit)"
+    [ "$state" = "active" ] && [ -z "$hash" ] \
+      && warn "$key is active but carries no activation checksum (activation crash window — discuss with the user, do not hand-edit)"
   done
   # entry view ↔ index open states (reconcile under --fix)
   view_keys="$(awk -F'|' -v sec="$SEC_BASE" '
@@ -1011,7 +1011,7 @@ if [ -d "$AS_ROOT/plan/base" ] || grep -q '^| *base:' "$AS_ROOT/plan/index.md" 2
       else
         warn "plan.md Base row $key has no plan/index.md Base row (orphan row)"
       fi
-    elif [ "$state" != "待审核" ] && [ "$state" != "生效" ]; then
+    elif [ "$state" != "pending review" ] && [ "$state" != "active" ]; then
       if [ "$FIX" -eq 1 ]; then
         before="$(wc -l < "$AS_ROOT/plan.md")"
         as_remove_row "$AS_ROOT/plan.md" "$key"
@@ -1026,7 +1026,7 @@ if [ -d "$AS_ROOT/plan/base" ] || grep -q '^| *base:' "$AS_ROOT/plan/index.md" 2
   for id in $base_ids; do
     key="base:$id"
     st="$(_base_state "$id")"; state="${st%%$'\t'*}"
-    [ "$state" = "待审核" ] || [ "$state" = "生效" ] || continue
+    [ "$state" = "pending review" ] || [ "$state" = "active" ] || continue
     awk -F'|' -v sec="## $SEC_BASE" -v id="$key" '
       $0 ~ ("^" sec "[[:space:]]*$") { f=1; next }
       /^## / { f=0 }
@@ -1046,7 +1046,7 @@ if [ -d "$AS_ROOT/plan/base" ] || grep -q '^| *base:' "$AS_ROOT/plan/index.md" 2
       warn "plan.md Base section missing open $key (run --fix to re-add from the index)"
     fi
   done
-  # immutability: rows carrying a 校验 cell must still hash to it (report-only
+  # immutability: rows carrying a Checksum cell must still hash to it (report-only
   # under --fix as well — a frozen anchor is never rewritten by the scripts)
   if command -v python3 >/dev/null 2>&1; then
     pin_rows="$(sed "s/\\\\|/$_ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$_ESC" '
@@ -1067,7 +1067,7 @@ if [ -d "$AS_ROOT/plan/base" ] || grep -q '^| *base:' "$AS_ROOT/plan/index.md" 2
   else
     printf '  [note] python3 not found — base plan checksum verification skipped\n'
   fi
-  # derived-plan links: 基准 cells in regular index rows (escape-aware read)
+  # derived-plan links: Base cells in regular index rows (escape-aware read)
   link_rows="$(sed "s/\\\\|/$_ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$_ESC" '
     /^\| [0-9]/ {
       gsub(/^ +| +$/, "", $2)
@@ -1082,14 +1082,14 @@ if [ -d "$AS_ROOT/plan/base" ] || grep -q '^| *base:' "$AS_ROOT/plan/index.md" 2
       tok="$(printf '%s' "$tok" | sed 's/^ *//; s/ *$//')"
       case "$tok" in
         base:*) ;;
-        *) warn "plan:$pid 基准 cell token \"$tok\" malformed (expected base:NNNN)" ; continue ;;
+        *) warn "plan:$pid Base cell token \"$tok\" malformed (expected base:NNNN)" ; continue ;;
       esac
       bid="${tok#base:}"
       grep -q "^| *base:$bid *|" "$AS_ROOT/plan/index.md" 2>/dev/null \
-        || { warn "plan:$pid 基准 links $tok but no such Base row exists"; continue; }
+        || { warn "plan:$pid Base links $tok but no such Base row exists"; continue; }
       [ "$pstate" = "todo" ] || continue
       tstate="$(_base_state "$bid")"; tstate="${tstate%%$'\t'*}"
-      [ "$tstate" = "生效" ] || warn "plan:$pid derives from $tok which is \"$tstate\" — the anchor was retired/awaiting review while the plan is open; the user decides the direction (report-only)"
+      [ "$tstate" = "active" ] || warn "plan:$pid derives from $tok which is \"$tstate\" — the anchor was retired/awaiting review while the plan is open; the user decides the direction (report-only)"
     done
   done <<< "$link_rows"
 fi
@@ -1126,7 +1126,7 @@ for d in "$AS_ROOT"/iterations/iteration_*/data; do
     n=$((n + 1))
   done
   if [ "$n" -gt 0 ]; then
-    hint "$(basename "$(dirname "$d")")/data/ holds $n loose file(s) and no runs/; one run one directory under data/runs/r<N>/ (see the readme 运行记录)"
+    hint "$(basename "$(dirname "$d")")/data/ holds $n loose file(s) and no runs/; one run one directory under data/runs/r<N>/ (see the readme Run log)"
   fi
 done
 

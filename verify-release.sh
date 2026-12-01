@@ -215,12 +215,15 @@ for d in dirs:
         issues.append(f"[3] {d}: CHANGELOG has no '### [Tag]' change blocks")
     if "**Migration" not in cl:
         issues.append(f"[3] {d}: CHANGELOG has no '**Migration' guidance")
-    # Chinese-language policy (DEVELOPMENT.md: CHANGELOG.md is Chinese;
-    # historical English archives are not retro-fitted — the consistently
-    # Chinese era starts at v0.4.1). Robust heuristic: the ## Summary section
-    # must carry CJK characters.
-    if vkey(d[1:]) >= (0, 4, 1):
-        sec = re.search(r"## Summary\n(.*?)(?:\n## |\Z)", cl, re.S)
+    # Changelog language (DEVELOPMENT.md): Chinese through v1.7.3 (the
+    # historical archives are not retro-fitted; the consistently Chinese era
+    # starts at v0.4.1), English from v1.7.4 on. Robust heuristic per era:
+    # the ## Summary section must carry CJK before v1.7.4 and none after it.
+    sec = re.search(r"## Summary\n(.*?)(?:\n## |\Z)", cl, re.S)
+    if vkey(d[1:]) >= (1, 7, 4):
+        if not sec or re.search(r"[\u4e00-\u9fff]", sec.group(1)):
+            issues.append(f"[3] {d}: Summary section carries CJK characters (CHANGELOG.md must be English per DEVELOPMENT.md since v1.7.4)")
+    elif vkey(d[1:]) >= (0, 4, 1):
         if not sec or not re.search(r"[\u4e00-\u9fff]", sec.group(1)):
             issues.append(f"[3] {d}: Summary section has no CJK characters (CHANGELOG.md must be Chinese per DEVELOPMENT.md)")
 
@@ -512,7 +515,7 @@ echo "[10] README release history"
 if [ -n "$LATEST" ]; then
   for f in README.md README.zh-CN.md; do
     if ! grep -Fq "| v${LATEST#v} |" "$ROOT/$f"; then
-      echo "  [issue] $f Release History 缺 v${LATEST#v} 行(手动维护, 需随发版同步)"
+      echo "  [issue] $f Release History is missing the v${LATEST#v} row (maintained by hand, keep it in sync with releases)"
       issues=$((issues+1))
     fi
   done
@@ -530,7 +533,7 @@ if [ -n "$LATEST" ]; then
   if [ -f "$REH" ] && grep -q '^Result: PASS' "$REH" 2>/dev/null; then
     echo "  rehearsal record present (v${LATEST#v})"
   else
-    echo "  [issue] v${LATEST#v} 缺 PASS 演练留痕 — 新增 changelog 必须先演练: bash rehearse-update.sh <old-ref> ${LATEST#v}"
+    echo "  [issue] v${LATEST#v} has no PASS rehearsal record — rehearse a new changelog first: bash rehearse-update.sh <old-ref> ${LATEST#v}"
     issues=$((issues+1))
   fi
 fi

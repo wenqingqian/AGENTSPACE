@@ -1,18 +1,18 @@
 # {{NAME}}
 
-> 用途: {{PURPOSE}}
-> 注册: {{DATE}} (见 register.md)
-> 本文件是 {{NAME}}/ 的入口索引; 内容文件按需读取。
+> Purpose: {{PURPOSE}}
+> Registered: {{DATE}} (see register.md)
+> This file is the entry index of {{NAME}}/; read the content files as needed.
 
-## 这是什么 / 何时使用
+## What this is / when to use
 
 <!-- what is / when to use -->
 
-## 如何更新
+## How to update
 
-<!-- how to update: 谁来维护、维护什么 -->
+<!-- how to update: who maintains it, what they maintain -->
 
-## 索引
+## Index
 
-| 条目 | 说明 | 链接 |
+| Item | Description | Link |
 | --- | --- | --- |

@@ -38,7 +38,7 @@ description: Experiment-report writing guidance for AGENTSPACE workspaces — fi
 ## 2. Prose
 
 - **Chinese base, English by community default** — the test for keeping a term in English is whether the field's community uses that term by default, never membership in a fixed whitelist (no list covers the vocabulary correctly). A passing term (e.g. throughput, top-1 accuracy) stays English; a term the community already expresses in Chinese is written in Chinese. Coin neither awkward Chinese compounds nor invented English.
-- **No ambiguous shorthand** — single characters like 门 (gate) or 臂 (arm / expert path) carry no meaning out of context; replace with the full common description or the English term itself.
+- **No ambiguous shorthand** — a bare single character used as shorthand (one standing for gate, another for arm / expert path) carries no meaning out of context; replace with the full common description or the English term itself.
 - **Completeness over compression** — do not compress into ambiguity; a longer clear sentence beats a shorter cryptic one. Brevity comes from cutting what does not matter, never from cryptic wording.
 - **Self-containment (core rule)** — the reader cannot see your memory or context: every symbol, acronym, condition and abbreviation is defined at first use; every claim carries its evidence (figure or table number plus the data path under exp_data); assumptions stated; negative and inconclusive results reported, not buried.
 
@@ -52,4 +52,4 @@ description: Experiment-report writing guidance for AGENTSPACE workspaces — fi
 ## 4. Where reports live
 
 - The full report with figures lives in exp_data/exp_NNNN/report.md — local-only like the rest of exp_data.
-- Its executive summary mirrors into the exp manual's 结果 section as self-contained text: no relative figure links (they are dead for any reader without the local data); local-only pointers are labeled as such (e.g. "图见本机 exp_data/.../report.md").
+- Its executive summary mirrors into the exp manual's Result section as self-contained text: no relative figure links (they are dead for any reader without the local data); local-only pointers are labeled as such (e.g. "figure: see exp_data/.../report.md on this machine").

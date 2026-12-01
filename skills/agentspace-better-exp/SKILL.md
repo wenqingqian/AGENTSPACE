@@ -12,7 +12,7 @@ description: Experiment-design interrogation for AGENTSPACE workspaces (x-grilli
 1. **Post-consent only** — this skill activates after the user opted into recording the experiment through the agentspace-exp trigger (explicit /agentspace-exp request, or accepted your one-time offer). Never activate to make the offer itself; never enroll correctness-verification runs.
 2. **One question at a time** — wait for each answer before the next; every question carries your recommended answer (the interviewer is never a blank interrogator).
 3. **Facts vs decisions** — anything readable from the environment (repo state, existing configs, the env.md environment, utils tools when enabled, prior notes/iterations) is looked up, never asked. Only genuine decisions go to the user.
-4. **No launch before consensus** — the experiment is neither registered nor run until the user confirms shared understanding; the manual's 实验问题与范围 and 假设与预期 sections are the written proof of that consensus.
+4. **No launch before consensus** — the experiment is neither registered nor run until the user confirms shared understanding; the manual's "Question and scope" and "Hypotheses and expectations" sections are the written proof of that consensus.
 5. **Coverage before depth** — every axis in §1 is touched at least once; an axis is skipped only when the user explicitly says it does not apply.
 
 ## 1. The five axes
@@ -50,7 +50,7 @@ Walk the axes in order — earlier answers unlock later questions. For each axis
 ### Axis 5 — Reproducibility and stopping
 
 - Exact commands recorded in the manual; tested key-repo commits recorded as points (repo@sha via complete-exp.sh --commit at close).
-- Success and falsification criteria written BEFORE launch (假设与预期); budget and abort conditions (runtime/cost ceiling, "stop when X").
+- Success and falsification criteria written BEFORE launch (Hypotheses and expectations); budget and abort conditions (runtime/cost ceiling, "stop when X").
 - Pilot run — a tiny end-to-end run before the full budget burns (catches pipeline bugs, sizes the real runtime).
 - Probing questions — "What result would make you abandon this direction entirely — and is that written down?"; "What is the largest run you can afford to lose to a crash?"
 
@@ -58,7 +58,7 @@ Walk the axes in order — earlier answers unlock later questions. For each axis
 
 Distill the confirmed answers into the exp manual (templates/exp-manual.md):
 
-- 实验问题与范围 ← Axis 1; 假设与预期 ← Axis 5 (criteria + budget); 方案与配置 ← Axes 2–3, with every config file in exp/exp_spec/exp_NNNN/ registered under a one-line description.
+- Question and scope ← Axis 1; Hypotheses and expectations ← Axis 5 (criteria + budget); Design and configs ← Axes 2–3, with every config file in exp/exp_spec/exp_NNNN/ registered under a one-line description.
 
 Then register — `scripts/new-exp.sh "title" [--plan NNNN] [--iteration NNNN]` (title slug contract same as plans — lowercase english words, digits, single hyphens). Launch and close follow the workspace AGENTS.md Modules: exp.
 

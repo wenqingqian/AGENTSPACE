@@ -8,7 +8,7 @@
 #   never touched).
 #   --base links the plan to one or more base plans (direction anchors): each
 #   id must exist in the plan/index.md Base section; the link lands in the
-#   基准 column of plan.md Todo and plan/index.md.
+#   Base column of plan.md Todo and plan/index.md.
 #   --claim NNNN reserves a SPECIFIC id instead of taking the next free one —
 #   the id must be unused (no todo/done file, no index row); check and create
 #   run inside the same lock, so two parallel lanes announcing the same id

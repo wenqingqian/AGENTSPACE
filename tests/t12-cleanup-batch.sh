@@ -51,12 +51,12 @@ mc
 printf 'host change for diff\n' >> "$SB/AGENTS.md"
 git -C "$SB" add -A >/dev/null 2>&1
 git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "test: host change" >/dev/null 2>&1
-# fill the 结果 section (close gate — content, comments may stay) and close
+# fill the Result section (close gate — content, comments may stay) and close
 python3 - "$WS/iterations/iteration_$ITER/readme.md" <<'PYEOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- 指标 / 结论; 关闭 iteration 前必填 -->", "指标: diff collected")
+s = s.replace("<!-- metrics / conclusion; required before closing the iteration -->", "metric: diff collected")
 open(p, "w").write(s)
 PYEOF
 OUT="$(bash "$CLOSE" "$ITER" "diff collected automatically" 2>&1)"

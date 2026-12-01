@@ -1,11 +1,11 @@
-# Utils 复用工具
+# Utils reusable tools
 
-> 频繁使用的辅助工具(做图 / 机器状态查询 / 运行状态查询 / 日志分析等); 按需模块: 由 `scripts/optional-module.sh enable utils` 创建。
-> 原则: **复用而非重写** — 需要工具时先查本表; 新工具写完后登记。
-> 本索引由 agent 直接维护; 脚本本体在 utils/ 下。
+> Frequently used helper tools (plotting / machine state queries / run state queries / log analysis …); on-demand module: created by `scripts/optional-module.sh enable utils`.
+> Principle: **reuse, do not rewrite** — look this table up first when you need a tool; register a new one once it is written.
+> The agent maintains this index directly; the scripts themselves live under utils/.
 
-## 工具清单
+## Tool inventory
 
-<!-- 登记示例: | plot-loss | 画训练曲线 | 迭代关闭后出图 | python utils/plot-loss.py data/loss.log | [utils/plot-loss.py](utils/plot-loss.py) | -->
-| 工具 | 用途 | 何时使用 | 用法 | 链接 |
+<!-- example row: | plot-loss | plots the training curve | after an iteration closes | python utils/plot-loss.py data/loss.log | [utils/plot-loss.py](utils/plot-loss.py) | -->
+| Tool | Purpose | When to use | Usage | Link |
 | --- | --- | --- | --- | --- |

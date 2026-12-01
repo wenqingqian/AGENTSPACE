@@ -17,19 +17,19 @@ The mode's source of truth is the `## agentspace mode` block in `AGENTSPACE/AGEN
 
 1. MUST run the hard script `bash AGENTSPACE/scripts/mode.sh` with the parsed arguments (no args = query; `--hybrid` / `--standalone` = switch; `--allow <path>` / `--deny <path>` / `--list` = whitelist).
 2. **No arguments** → present the script output (current mode + one-line cue). If the mode is standalone, additionally cue the Standalone Rules verbatim (below).
-3. **Natural-language whitelist request** (e.g. "这个文件夹内容/这个脚本保持独立, 不需要放入 agentspace") → MUST confirm the exact path(s) with the user first; for small files the exemption requires EXPLICIT user confirmation (the agent never self-decides small-file exemptions). Then run `mode.sh --allow <path>` per confirmed path.
+3. **Natural-language whitelist request** (e.g. "this folder's contents / this script stay independent — no need to put them into agentspace") → MUST confirm the exact path(s) with the user first; for small files the exemption requires EXPLICIT user confirmation (the agent never self-decides small-file exemptions). Then run `mode.sh --allow <path>` per confirmed path.
 4. **`--standalone` switch** → the script rewrites the mode block, auto-whitelists large external refs (≥ 1G, copy-unrealistic), and runs doctor.sh. Present the report; do NOT auto-resolve the remaining small-file violations — each needs a user decision (integrate or exempt). After presenting, make the milestone commit (`git -C AGENTSPACE add -- AGENTS.md .agentspace-whitelist && git -C AGENTSPACE commit -m "mode: <summary>"` — the switch itself does not commit; doctor [0] stays red until then).
 5. **`--hybrid` switch** → the script only switches the block, no cleanup.
 
 ## Standalone Rules (cue text — verbatim)
 
-- 工作区运行所依赖的内容(数据/脚本/配置/产物)必须物理位于 `AGENTSPACE/` 内; git 跟踪不算判据(data/ 本就全 gitignore)。
-- 外部依赖只有两条合法路径: **集成**(复制进 `AGENTSPACE/`)或**白名单豁免**(`.agentspace-whitelist`)。
-- 大文件(≥1G)外部引用自动豁免(doctor --fix / 切换 standalone 时自动)。
-- 小文件外部引用默认必须集成; 豁免必须用户显式确认, agent 不得自行豁免。
-- 白名单条目: 相对项目根或绝对路径; 文件或目录(目录条目覆盖其下); 由 `scripts/mode.sh` 维护(原子写)。
-- 已登记关键代码仓库(`.agentspace-repos`)是工作**对象**, 不是外部依赖 — 天然豁免白名单语义(doctor [13] 对登记仓库内的引用不报违规)。
-- 违规发现与修复以 doctor [13] 为准(minor 面: 软连接 + 登记来源列; major 面: 全量路径扫描, 由 /agentspace-doctor --major 执行)。
+- Everything the workspace runs on (data / scripts / configs / artifacts) must physically live inside `AGENTSPACE/`; git tracking does not count (data/ is gitignored in full).
+- An external dependency has only two legitimate paths: **integrate** (copy into `AGENTSPACE/`) or a **whitelist exemption** (`.agentspace-whitelist`).
+- Large files (≥1G) referenced externally are exempt automatically (on doctor --fix / when switching to standalone).
+- Small-file external refs must be integrated by default; an exemption requires explicit user confirmation — the agent never exempts on its own.
+- Whitelist entries: project-root-relative or absolute path; file or directory (a directory entry covers everything under it); maintained by `scripts/mode.sh` (atomic write).
+- A registered key code repo (`.agentspace-repos`) is a work **object**, not an external dependency — inherently outside the whitelist semantics (doctor [13] reports no violation for refs inside a registered repo).
+- Detection and repair of violations follow doctor [13] (minor: symlinks + registry-source column; major: full path scan, run via /agentspace-doctor --major).
 
 ## Notes
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Retire a base plan: mark it 被取代 (superseded, optionally naming the
-# successor) or 废弃 (voided) in the plan/index.md Base row and drop it from
+# Retire a base plan: mark it superseded (optionally naming the
+# successor) or retired (voided) in the plan/index.md Base row and drop it from
 # the plan.md Base view. The FILE is never touched — retired base plans stay
 # in plan/base/ as immutable history.
 # Usage: retire-base-plan.sh <id> <replaced|voided> "reason" [--by NNNN]
 #   Retiring is user-driven only: the agent reports an unimplementable or
 #   incorrect base plan and the USER decides the direction change. --by (the
-#   successor) must already be 生效 — activate the successor first.
+#   successor) must already be active — activate the successor first.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
@@ -24,8 +24,8 @@ while [ $# -gt 0 ]; do
 done
 
 case "$STATUS_ARG" in
-  replaced) STATUS_CN="被取代" ;;
-  voided)   STATUS_CN="废弃" ;;
+  replaced) STATUS_CN="superseded" ;;
+  voided)   STATUS_CN="retired" ;;
   *) as_die "Status must be replaced|voided" ;;
 esac
 [ -n "$REASON" ] || as_die "Usage: retire-base-plan.sh <id> <replaced|voided> \"reason\" [--by NNNN]"
@@ -33,12 +33,12 @@ esac
 STATE="$(as_row_cell "$AS_ROOT/plan/index.md" "$KEY" 4)"
 [ -n "$STATE" ] || as_die "$KEY not found in plan/index.md Base section"
 case "$STATUS_CN:$STATE" in
-  被取代:生效) ;;
-  废弃:生效|废弃:待审核) ;;
-  *) as_die "$KEY state is \"$STATE\" — only a 生效 (or, for 废弃, 待审核) base plan can be retired" ;;
+  superseded:active) ;;
+  retired:active|"retired:pending review") ;;
+  *) as_die "$KEY state is \"$STATE\" — only an active (or, for retired, a pending-review) base plan can be retired" ;;
 esac
-if [ "$STATUS_CN" = "被取代" ] && [ -z "$BY_ARG" ]; then
-  as_die "被取代 requires --by <successor id> (the new base plan that supersedes this one)"
+if [ "$STATUS_CN" = "superseded" ] && [ -z "$BY_ARG" ]; then
+  as_die "superseded requires --by <successor id> (the new base plan that supersedes this one)"
 fi
 
 NOTE_CELL="$(as_cell "$REASON")"
@@ -46,8 +46,8 @@ if [ -n "$BY_ARG" ]; then
   BY_ID="$(as_norm_id "$BY_ARG")"
   [ "$BY_ID" != "$ID" ] || as_die "--by must name a DIFFERENT base plan (a successor cannot be itself)"
   BY_STATE="$(as_row_cell "$AS_ROOT/plan/index.md" "base:$BY_ID" 4)"
-  [ "$BY_STATE" = "生效" ] \
-    || as_die "base:$BY_ID is \"$BY_STATE\" — the successor must already be 生效 (activate it first)"
+  [ "$BY_STATE" = "active" ] \
+    || as_die "base:$BY_ID is \"$BY_STATE\" — the successor must already be active (activate it first)"
   NOTE_CELL="$NOTE_CELL → base:$BY_ID"
 fi
 

@@ -31,23 +31,23 @@ export LC_ALL=C
 # ---- Table section headings / status marker constants ----
 # These MUST match the actual markdown headings in deployed workspace files.
 readonly SEC_TODO="Todo"
-readonly SEC_DONE="Done (最近 10 条)"
-readonly SEC_PROGRESS="进行中"
-readonly SEC_RECENT="最近完成 (10 条)"
-readonly SEC_RELATED="相关迭代"
-readonly SEC_REGISTERED="已注册模块"
+readonly SEC_DONE="Done (last 10)"
+readonly SEC_PROGRESS="In progress"
+readonly SEC_RECENT="Recently done (last 10)"
+readonly SEC_RELATED="Related iterations"
+readonly SEC_REGISTERED="Registered modules"
 readonly SEC_HANDOFF="Handoffs"
 readonly SEC_EXP_DOING="Doing"
 # Base plans (direction anchors) live in plan/base/ and register in the Base
 # section of plan.md + plan/index.md — same section name in both files.
-readonly SEC_BASE="Base 基准计划"
-readonly STATUS_TODO="> 状态: todo"
-readonly STATUS_PROGRESS="> 状态: 进行中"
-readonly STATUS_EXP_DOING="> 状态: doing"
+readonly SEC_BASE="Base plans"
+readonly STATUS_TODO="> Status: todo"
+readonly STATUS_PROGRESS="> Status: in progress"
+readonly STATUS_EXP_DOING="> Status: doing"
 # Staleness threshold for handoff [11] / status summary (days unconsumed
-# before a handoff is flagged 过时). Single source — doctor.sh and status.sh
+# before a handoff is flagged stale). Single source — doctor.sh and status.sh
 # both use it (find -mtime +$((STALE_DAYS-1)) = strictly more than STALE_DAYS-1
-# whole days = 7 天以上).
+# whole days = 7 days or more).
 readonly STALE_DAYS="7"
 # Large-file threshold for the standalone whitelist (bytes): external refs at
 # or above this size are auto-whitelisted (copying them is unrealistic — e.g.
@@ -78,17 +78,23 @@ readonly AS_LOCK_STALE_HOURS
 # Fill-state gates do NOT key on these since v1.5.1: a filled section keeps its
 # guidance comments, so gates test section content via as_section_filled. The
 # constants remain as the doctor [5] template-drift anchors.
-# Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: iteration-readme.md "结果"
-readonly RESULT_PH_ITER="<!-- 指标 / 结论; 关闭 iteration 前必填 -->"
-# Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: plan.md "结果" (first line of 2-line comment)
-readonly RESULT_PH_PLAN="<!-- 完成时填写: 一句话结论"
-# Warning: doctor flags in-progress readmes while present. Template: iteration-readme.md "当前状态 · 下一步"
-readonly RESUME_PH_ITER="<!-- 会话续接块:"
-# Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: exp-manual.md "结果"
-readonly RESULT_PH_EXP="<!-- 一句话结论; 关闭 exp 前必填 -->"
+# Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: iteration-readme.md "Result"
+readonly RESULT_PH_ITER="<!-- metrics / conclusion; required before closing the iteration -->"
+# Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: plan.md "Result" (first line of 2-line comment)
+readonly RESULT_PH_PLAN="<!-- Fill in when done: one-line conclusion"
+# Warning: doctor flags in-progress readmes while present. Template: iteration-readme.md "Current state · next steps"
+readonly RESUME_PH_ITER="<!-- session-resume block:"
+# Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: exp-manual.md "Result"
+readonly RESULT_PH_EXP="<!-- one-line conclusion; required before closing the exp -->"
 # Gate: activate-base-plan refuses while present — a base plan cannot be
-# frozen as an empty skeleton. Template: base-plan.md "方向" section.
-readonly BASE_PH_DIR="<!-- 方向: 这个基准锚定什么方向"
+# frozen as an empty skeleton. Template: base-plan.md "Direction" section.
+readonly BASE_PH_DIR="<!-- Direction: what direction this baseline anchors"
+# The same placeholder as a pre-v1.7.4 draft carries it. plan/base/ is never
+# rewritten by the schema migration (active files are immutable), so a draft
+# created before that release keeps the old spelling; the activation gate must
+# still refuse it. Matched, never emitted (plain variable: the constants
+# contract covers the shipped schema only).
+BASE_PH_DIR_LEGACY="<!-- 方向: 这个基准锚定什么方向"
 
 as_die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
@@ -160,7 +166,7 @@ as_whitelist_norm() {
 
 # as_whitelisted <abs-path>: canonicalize the path (resolves symlinked
 # prefixes like /tmp → /private/tmp; dangling refs keep their raw spelling so
-# doctor can report "目标不存在"), normalize project-internal paths to
+# doctor can report "target missing"), normalize project-internal paths to
 # project-root-relative, then match entries (equal or dir-prefix).
 as_whitelisted() {
   local p="$1" base entry
@@ -191,8 +197,8 @@ as_whitelisted() {
 add_whitelist_entry() {
   local entry="$1" tmp base covered
   [ -n "$entry" ] || return 1
-  # 输入规范化: /tmp 拼写 → /private/tmp, 与 as_whitelisted/as_external_refs 一致 —
-  # 否则条目以未规范化拼写入库, 匹配时永不命中
+  # Input normalization: /tmp spelling → /private/tmp, same as as_whitelisted/as_external_refs —
+  # otherwise the entry is stored under an unnormalized spelling and can never match
   if [ -e "$entry" ]; then
     local canon
     canon="$(cd -P "$(dirname "$entry")" 2>/dev/null && pwd -P)/$(basename "$entry")" || canon="$entry"
@@ -203,7 +209,7 @@ add_whitelist_entry() {
     "$base"/*) entry="${entry#"$base"/}" ;;
   esac
   entry="$(as_whitelist_norm "$entry")"
-  # 目录条目已覆盖 → 明说, 不加(精确行查重保持静默幂等)
+  # a directory entry already covers it → say so, don't add (exact-line dedupe stays silently idempotent)
   covered="$(as_whitelist_covering "$entry")"
   if [ -n "$covered" ] && [ "$covered" != "$entry" ]; then
     printf '  already covered by whitelist entry: %s\n' "$covered"
@@ -229,7 +235,7 @@ add_whitelist_entry() {
 remove_whitelist_entry() {
   local entry="$1" tmp base before after
   [ -n "$entry" ] || return 1
-  # 输入规范化(同上) — deny 拼写与 allow 不一致时也能命中
+  # input normalization (as above) — a deny spelling that differs from allow still matches
   if [ -e "$entry" ]; then
     local canon
     canon="$(cd -P "$(dirname "$entry")" 2>/dev/null && pwd -P)/$(basename "$entry")" || canon="$entry"
@@ -293,8 +299,8 @@ as_ref_size_bytes() {
 
 # External references (standalone scan, minor face): symlinks under the
 # workspace resolving OUTSIDE AS_ROOT, plus absolute path tokens in the
-# registration tables' designated columns (data.md 来源/链接, utils.md
-# 用法/链接, register.md 入口). Outputs canonicalized absolute paths
+# registration tables' designated columns (data.md source/link, utils.md
+# usage/link, register.md entry). Outputs canonicalized absolute paths
 # (symlinked prefixes like /tmp → /private/tmp resolved; dangling refs keep
 # their raw spelling), internal paths dropped, deduped. The major face
 # (whole-file path grep) lives in the /agentspace-doctor --major skill flow.
@@ -322,7 +328,7 @@ as_external_refs() {
       [ -f "$AS_ROOT/$f" ] || continue
       sed "s/\\\\|/$esc/g" "$AS_ROOT/$f" 2>/dev/null | ROOT="$AS_ROOT" awk -v esc="$esc" -v fname="$f" '
         function scan(s) {
-          gsub(/[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^ )]+/, "", s)   # URL 方案整体摘除(下载自 https://… 不当作路径)
+          gsub(/[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^ )]+/, "", s)   # URL scheme stripped whole (a downloaded-from https://… is not a path)
           while (match(s, /(^|[ \/([:space:]])(\/[^ )]+)/)) {
             t = substr(s, RSTART + 1, RLENGTH - 1)
             gsub(/[)\]>,;:]$/, "", t)
@@ -333,17 +339,17 @@ as_external_refs() {
         /^\| / {
           gsub(esc, "\\|", $0)
           n = split($0, a, "|")
-          # split 含前导空: a[1]=""; data.md 数据列: 名称=a[2] 说明=a[3] 来源=a[4] 链接=a[5]
+          # split keeps the leading empty field: a[1]=""; data.md data columns: dataset=a[2] description=a[3] source=a[4] link=a[5]
           if (fname == "data.md") scan(a[4] " " a[5])
-          else if (fname == "utils.md") scan(a[5] " " a[6])   # 用法=a[5] 链接=a[6]
-          else if (fname == "register.md") scan(a[4])         # 入口=a[4]
+          else if (fname == "utils.md") scan(a[5] " " a[6])   # usage=a[5] link=a[6]
+          else if (fname == "register.md") scan(a[4])         # entry=a[4]
         }
       '
     done
   } 2>/dev/null | while IFS= read -r p; do
     # shared post-filter: canonicalize existing paths (resolves symlinked
     # prefixes), drop internal ones, keep dangling refs raw (doctor reports
-    # them as 目标不存在)
+    # them as target missing)
     if [ -e "$p" ]; then
       local canon
       canon="$(cd -P "$(dirname "$p")" 2>/dev/null && pwd -P)/$(basename "$p")" || canon="$p"
@@ -362,17 +368,17 @@ as_external_refs() {
 # normalized at write time. `#` comments. Written ONLY by scripts/repos.sh;
 # consumed by commit-check.sh (gate), doctor.sh ([14]/[15]) and status.sh.
 # Message AND content ban — canonical bookkeeping-id forms only (the workspace
-# idiom, AGENTS.md 相互引用 rule): canonical ids are as_norm_id %04d zero-padded, so
+# idiom, AGENTS.md cross-reference rule): canonical ids are as_norm_id %04d zero-padded, so
 # the leading 0 anchors the match and spares natural text like
 # "test plan: 3 phases" and year mentions like "roadmap plan: 2026". Ids past
-# 0999 (no leading zero) and non-canonical variants (plan_0013, 迭代 3) are the
+# 0999 (no leading zero) and non-canonical variants (plan_0013, "iteration 3") are the
 # agent semantic layer's job, not the script's. Since v0.6.4 the SAME pair
 # bans ids on ADDED diff lines (code comments, string literals) — an id that
 # may not be said in the message may not be smuggled in through content;
 # both sides share as_diff_added_hits so they cannot drift. Single source for
 # commit-check.sh and doctor [15] — the pre-commit gate and the ex-post audit
-# must never drift apart. [15] 为报告型子集: 只查硬阻断规则, message 与 content
-# 各报首个命中行; WARN 级(数据扩展名/输出目录)属 agent 语义层, 不在事后扫描内。
+# must never drift apart. [15] is the report-only subset: only the hard block rules,
+# message and content each report their first hit line; WARN level (data extensions / output dirs) belongs to the agent semantic layer and is not part of this ex-post scan.
 readonly COMMIT_BAN_PLAN_RE="plan:[[:space:]]*0[0-9]{3,}"
 readonly COMMIT_BAN_ITER_RE="iteration_0[0-9]{3,}"
 # exp ids are the canonical exp_0NNN form (same leading-0 anchor); no exp candidate
@@ -429,7 +435,7 @@ readonly COMMIT_SIZE_CHECK_MAX="2000"     # doctor [15]: per-commit path cap —
 readonly COMMIT_EXCERPT_CAP="80"          # content hit report: excerpt chars kept per line
 readonly COMMIT_FILE_HITS_CAP="5"         # gate: content hits listed per file, then one "+N more" tail
 readonly COMMIT_AUDIT_LINE_MAX="100000"   # doctor [15]: added-lines budget per commit — content scan truncates past it (cost bound)
-readonly STATUS_REPO_COMMITS="3"          # status 代码提交: commits shown per repo
+readonly STATUS_REPO_COMMITS="3"          # status code commits: commits shown per repo
 # Blank-title check — the one deterministic commit-text quality rule: a title
 # that says nothing (empty or whitespace-only first line) is never legitimate.
 # Everything else about commit-text quality (convention conformance, relevance
@@ -857,7 +863,7 @@ as_remove_row() {
 # Rows outside the section are never touched — the same id may legitimately
 # appear in several sections (e.g. a plan id in Todo and in Done).
 # The heading is matched LITERALLY (regex metachars escaped): a section name
-# like `最近完成 (10 条)` would otherwise be compiled as grouping parens and
+# like `Recently done (last 10)` would otherwise be compiled as grouping parens and
 # silently never match, leaving the row in place.
 # Usage: as_remove_row_section <file> <section> <id>
 as_remove_row_section() {

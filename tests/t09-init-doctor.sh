@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # t09: init self-check — /agentspace-init runs doctor.sh at the end and reports
-# "初始化一致性" on a fresh, green workspace (v0.3.1).
+# "init consistency" on a fresh, green workspace (v0.3.1).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -12,7 +12,7 @@ rc=$?
 set -e
 [ "$rc" -eq 0 ] || fail "init exited $rc"
 assert_output_contains "$OUT" "== Self-check (doctor) =="
-assert_output_contains "$OUT" "初始化一致性 ✓"
+assert_output_contains "$OUT" "init consistency ✓"
 rm -rf "$SB"
 
 echo "PASS t09"

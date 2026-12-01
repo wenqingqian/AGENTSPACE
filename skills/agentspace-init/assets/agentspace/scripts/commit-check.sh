@@ -75,14 +75,14 @@ while IFS= read -r -d '' p; do
   top="${p%%/*}"; base="$(basename "$p")"; reasons=""
   # workspace content never belongs in a code repo (nested form)
   case "$top" in
-    AGENTSPACE) reasons="${reasons}工作区路径混入代码仓库; " ;;
+    AGENTSPACE) reasons="${reasons}workspace path leaked into a code repo; " ;;
   esac
   # experiment-output signatures: tfevents basename / wandb / mlruns / lightning_logs
   case "$base" in
-    events.out.tfevents.*) reasons="${reasons}实验输出特征(tensorboard 事件文件); " ;;
+    events.out.tfevents.*) reasons="${reasons}experiment-output signature (tensorboard event file); " ;;
   esac
   for d in $COMMIT_SIG_DIRS; do
-    [ "$top" = "$d" ] && { reasons="${reasons}实验输出特征(顶层目录 $d/); "; break; }
+    [ "$top" = "$d" ] && { reasons="${reasons}experiment-output signature (top-level dir $d/); "; break; }
   done
   if [ -n "$reasons" ]; then
     blocks=$((blocks + 1)); block_lines="${block_lines}  - $p — ${reasons%; }"$'\n'
@@ -93,7 +93,7 @@ while IFS= read -r -d '' p; do
   case "$sz" in ''|*[!0-9]*) sz=0 ;; esac
   if [ "$sz" -ge "$COMMIT_BLOCK_BYTES" ]; then
     blocks=$((blocks + 1))
-    block_lines="${block_lines}  - $p ($((sz / 1048576))MB) — 单文件 ≥ $((COMMIT_BLOCK_BYTES / 1048576))MB"$'\n'
+    block_lines="${block_lines}  - $p ($((sz / 1048576))MB) — single file ≥ $((COMMIT_BLOCK_BYTES / 1048576))MB"$'\n'
     continue
   fi
   # warn level: data/model extensions ≥100KB, top-level output dirs
@@ -101,11 +101,11 @@ while IFS= read -r -d '' p; do
   ext="$(printf '%s' "${base##*.}" | tr 'A-Z' 'a-z')"
   if [ "$ext" != "$base" ] && [ "$sz" -ge "$COMMIT_WARN_BYTES" ]; then
     for e in $COMMIT_DATA_EXTS; do
-      [ "$ext" = "$e" ] && { w="数据/模型扩展名 ≥$((COMMIT_WARN_BYTES / 1024))KB — 确认非实验产物泄漏(测试夹具合法)"; break; }
+      [ "$ext" = "$e" ] && { w="data/model extension ≥$((COMMIT_WARN_BYTES / 1024))KB — check it is not a leaked experiment artifact (test fixtures are legitimate)"; break; }
     done
   fi
   for d in $COMMIT_OUT_DIRS; do
-    [ "$top" = "$d" ] && { w="${w:+$w; }顶层输出目录 $d/ — 确认非程序写死输出的产物"; break; }
+    [ "$top" = "$d" ] && { w="${w:+$w; }top-level output dir $d/ — check it is not hardcoded program output"; break; }
   done
   if [ -n "$w" ]; then
     warns=$((warns + 1)); warn_lines="${warn_lines}  - $p — $w"$'\n'
@@ -125,9 +125,9 @@ if [ -n "$MSG" ]; then
   hit="$(printf '%s' "$MSG" | grep -inE "$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE|$COMMIT_BAN_EXP_RE|$COMMIT_BAN_BASE_RE" 2>/dev/null || true)"
   if [ -n "$hit" ]; then
     blocks=$((blocks + 1))
-    block_lines="${block_lines}  - message: 含工作区记账引用(plan:NNNN / base:NNNN / iteration_NNNN / exp_NNNN) — 归属信息由 iteration readme 的宿主 SHA 记录承担, commit message 不得出现:"$'\n'
+    block_lines="${block_lines}  - message: carries a workspace bookkeeping reference (plan:NNNN / base:NNNN / iteration_NNNN / exp_NNNN) — attribution lives in the iteration readme host SHA; a commit message must not carry:"$'\n'
     while IFS= read -r h; do
-      block_lines="${block_lines}      第 ${h%%:*} 行: ${h#*:}"$'\n'
+      block_lines="${block_lines}      line ${h%%:*}: ${h#*:}"$'\n'
     done <<< "$hit"
   fi
   # ---- draft message: wide-net candidates (report-only — never block) ----
@@ -149,7 +149,7 @@ fi
 # ---- draft message: blank title (deterministic quality rule, single source lib.sh) ----
 if as_msg_title_blank "$MSG"; then
   blocks=$((blocks + 1))
-  block_lines="${block_lines}  - message: 标题为空或纯空白 — 标题(第一行)必须是一句话的代码改动描述"$'\n'
+  block_lines="${block_lines}  - message: empty or blank title — the title (first line) must be a one-line description of the code change"$'\n'
 fi
 
 # ---- staged diff content: bookkeeping-id ban on ADDED lines (code + comments) ----
@@ -176,7 +176,7 @@ content_cands="$(AS_BAN_RE="$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE|$COMMIT_BAN_
 rm -f "$_d"
 if [ -n "$content_hits" ]; then
   blocks=$((blocks + 1))
-  block_lines="${block_lines}  - content: 新增行(代码/注释)含工作区记账引用(plan:NNNN / base:NNNN / iteration_NNNN / exp_NNNN) — 代码与注释描述改动本身, 归属由 iteration readme 的宿主 SHA 承担:"$'\n'
+  block_lines="${block_lines}  - content: an added line (code/comment) carries a workspace bookkeeping reference (plan:NNNN / base:NNNN / iteration_NNNN / exp_NNNN) — code and comments describe the change itself, attribution lives in the iteration readme host SHA:"$'\n'
   while IFS=$'\t' read -r hp hl hx; do
     [ -n "$hp" ] || continue
     if [ "$hl" = "-more" ]; then
@@ -193,7 +193,7 @@ if [ -n "$msg_cands" ]; then
   while IFS= read -r c; do
     [ -n "$c" ] || continue
     cands=$((cands + 1))
-    cand_lines="${cand_lines}  - message 第 ${c%%:*} 行: ${c#*:}"$'\n'
+    cand_lines="${cand_lines}  - message line ${c%%:*}: ${c#*:}"$'\n'
   done <<< "$msg_cands"
 fi
 if [ -n "$content_cands" ]; then
@@ -209,19 +209,19 @@ if [ -n "$content_cands" ]; then
 fi
 
 echo "== commit-check: $REPO =="
-echo "暂存: $staged 个文件"
+echo "staged: $staged file(s)"
 if [ "$blocks" -gt 0 ]; then
   echo; echo "BLOCK ($blocks):"
   printf '%s' "$block_lines"
 fi
 if [ "$warns" -gt 0 ]; then
-  echo; echo "WARN ($warns) — 不阻断, 但必须展示给用户并由 agent 结合仓库上下文判断:"
+  echo; echo "WARN ($warns) — non-blocking, but must be shown to the user and judged by the agent in repo context:"
   printf '%s' "$warn_lines"
 fi
 if [ "$cands" -gt 0 ]; then
-  echo; echo "CANDIDATES ($cands) — candidates for agent adjudication (报告层, 永不影响 exit code):"
+  echo; echo "CANDIDATES ($cands) — candidates for agent adjudication (report layer, never changes the exit code):"
   printf '%s' "$cand_lines"
-  echo "  → agent 语义层必须对以上每个候选逐条显式裁决; 裁决结论(放行/否决)与理由由 agent 向用户陈述 — 脚本不代替判定。放行必须给出理由; 否决则改写文本后重新过门。"
+  echo "  -> the agent must adjudicate every candidate above explicitly; state each decision (allow/deny) and its reason to the user — the script does not judge. An allow needs a reason; a deny rewrites the text and re-enters the gate."
 fi
 # Empty staging is a workflow error, not a pass — but only once the message
 # scans have had their voice: with a blocked message the BLOCKED verdict below
@@ -234,13 +234,13 @@ fi
 
 echo
 if [ "$blocks" -gt 0 ]; then
-  echo "== BLOCKED: $blocks 项阻断 — 修复后重新过门; 门无放行阀门 =="
+  echo "== BLOCKED: $blocks blocking item(s) — fix and re-enter the gate; the gate has no bypass =="
   exit 1
 fi
 if [ "$cands" -gt 0 ]; then
-  echo "== PASS ($warns 项提醒; $cands 个候选已列上方 — 由 agent 裁决, 不阻断) =="
+  echo "== PASS ($warns warning(s); $cands candidate(s) listed above — agent adjudication, non-blocking) =="
 else
-  echo "== PASS ($warns 项提醒) =="
+  echo "== PASS ($warns warning(s)) =="
 fi
 
 # --commit mode: the ONLY writer path, reached strictly after a full PASS —

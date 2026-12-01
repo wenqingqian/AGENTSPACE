@@ -16,6 +16,8 @@ set -euo pipefail
 #   retire-module <name>               remove a module that holds nothing; a module
 #                                      with content is kept and registered as a
 #                                      workspace module instead (idempotent)
+#   rename-schema                      rename structural schema (headings / columns /
+#                                      status words / placeholders) to the English contracts
 #   prune <recorded-version>           delete managed files the newest archive no longer declares
 #   rollback <tag>                     return the ledger to the tagged pre-update state
 #
@@ -30,7 +32,7 @@ usage() {
   printf 'Usage: update-assets.sh <PROJECT_ROOT> <verb> [args] [--dry-run]\n' >&2
   printf 'Verbs: replace | expand-light | sync-agents-md --baseline <file> [--baseline <file>...]\n' >&2
   printf '       seed <rel> | relocate <src> <dst> | rewrite-path <old> <new>\n' >&2
-  printf '       retire-module <name> | prune <recorded-version> | rollback <tag>\n' >&2
+  printf '       retire-module <name> | rename-schema | prune <recorded-version> | rollback <tag>\n' >&2
   exit 3
 }
 
@@ -690,7 +692,7 @@ cmd_seed() {
 # file and directory stay and the module is registered as a workspace module
 # in register.md, so no path becomes unreachable. Idempotent: an absent module
 # is "already gone", a registered one "already registered".
-# The one plugin-authored example line register.md ships ("> 示例: …") is
+# The one plugin-authored example line register.md ships ("> Example: …") is
 # inherited by every workspace (replace never installs register.md) and no
 # update owns it. When the module it names is retired, the line must not keep
 # the reference: refresh it to the asset's current wording. Only that line is
@@ -701,11 +703,11 @@ refresh_register_example() {
   local name="$1" line tmp
   [ -f "$WS/register.md" ] || return 0
   [ -f "$ASSETS/register.md" ] || return 0
-  line="$(awk '/^[[:space:]]*>[[:space:]]*示例:/ { print; exit }' "$ASSETS/register.md")"
+  line="$(awk '/^[[:space:]]*>[[:space:]]*(Example|示例):/ { print; exit }' "$ASSETS/register.md")"
   [ -n "$line" ] || return 0
   tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")" || as_die "mktemp failed under $AS_TMPDIR"
   NAME="$name" NEWLINE="$line" awk '
-    /^[[:space:]]*>[[:space:]]*示例:/ {
+    /^[[:space:]]*>[[:space:]]*(Example|示例):/ {
       if (index($0, ENVIRON["NAME"] ".md") > 0 || index($0, ENVIRON["NAME"] "/") > 0) {
         print ENVIRON["NEWLINE"]; hit = 1; next
       }
@@ -758,7 +760,7 @@ cmd_retire_module() {
     fi
     today="$(as_today)"
     as_insert_row "$WS/register.md" "$SEC_REGISTERED" \
-      "| $name | $(as_cell "迁移保留的模块(发布方不再内置)") | $link | $today |"
+      "| $name | $(as_cell "module kept by migration (no longer shipped by the plugin)") | $link | $today |"
     add_changed register.md
     printf 'kept %s (holds content: %s row(s), %s path(s); registered as a workspace module)\n' "$name" "$rows" "$npaths"
     return 0
@@ -903,6 +905,307 @@ cmd_rewrite_path() {
   return 0
 }
 
+# Rename the structural schema (section headings, table headers, status cells
+# and lines, placeholder comments) to the English contracts. Only the exact
+# strings below are touched: the mapping is the data contract, not a text
+# translation, so user prose and user-written values stay byte-identical.
+# scripts/ and plan/base/ are never rewritten (plan/base is immutable); a
+# second run prints `nothing`. Usage: rename-schema
+cmd_rename_schema() {
+  local rel f tmp map n total=0 files tdir cnt
+  ul_ledger_own_repo || as_die "rename-schema: ledger has no git repository of its own"
+  # a preview must not need the workspace lock: temp files live in the ambient
+  # TMPDIR; only a real write uses AS_TMPDIR (same filesystem as the ledger)
+  if [ "$DRY" -eq 1 ]; then tdir="${TMPDIR:-/tmp}"; else tdir="$AS_TMPDIR"; fi
+  map="$(mktemp "$tdir/as-schema.XXXXXX")" || as_die "rename-schema: mktemp failed"
+  cat > "$map" <<'AS_SCHEMA_MAP'
+H	Done (最近 10 条)	Done (last 10)
+H	进行中	In progress
+H	最近完成 (10 条)	Recently done (last 10)
+H	相关迭代	Related iterations
+H	已注册模块	Registered modules
+H	Base 基准计划	Base plans
+H	实验环境	Experiment environment
+H	数据清单	Data inventory
+H	工具清单	Tool inventory
+H	实验问题与范围	Question and scope
+H	假设与预期	Hypotheses and expectations
+H	方案与配置	Design and configs
+H	轮次	Rounds
+H	关联	Links
+H	结果	Result
+H	data 产物清单	Data artifacts
+H	日志	Log
+H	项目上下文	Project context
+H	当前状态 · 下一步	Current state · next steps
+H	当前状态	Current state
+H	本次会话	This session
+H	下一步	Next steps
+H	开放问题	Open questions
+H	引用	References
+H	目标	Goal
+H	代码变更 (diff)	Code changes (diff)
+H	相关实验	Related experiments
+H	环境	Environment
+H	运行记录	Run log
+H	这是什么 / 何时使用	What this is / when to use
+H	如何更新	How to update
+H	索引	Index
+H	结论	Conclusion
+H	详情	Details
+H	背景	Background
+H	改动面声明	Change surface
+H	方案与步骤	Approach and steps
+H	方向	Direction
+H	约束	Constraints
+H	边界	Boundaries
+H	用户审核记录	User review record
+L	> 状态: todo	> Status: todo
+L	> 状态: 进行中	> Status: in progress
+L	> 状态: doing	> Status: doing
+L	| ID | 计划 | 基准 | 创建日期 | 链接 |	| ID | Plan | Base | Created | Link |
+L	| ID | 计划 | 状态 | 结果 | 完成日期 | 链接 |	| ID | Plan | Status | Result | Completed | Link |
+L	| ID | 方向 | 状态 | 创建日期 | 链接 |	| ID | Direction | Status | Created | Link |
+L	| ID | Plan | 内容 | 开始日期 | 链接 |	| ID | Plan | Summary | Started | Link |
+L	| ID | Plan | 内容 | 结果 | 完成日期 | 链接 |	| ID | Plan | Summary | Result | Completed | Link |
+L	| ID | Plan | 内容 | 状态 | 开始日期 | 完成日期 | 结果 | 链接 |	| ID | Plan | Summary | Status | Started | Completed | Result | Link |
+L	| ID | 实验 | 创建日期 | 链接 |	| ID | Experiment | Created | Link |
+L	| ID | 实验 | 开始日期 | 链接 |	| ID | Experiment | Started | Link |
+L	| ID | 实验 | 状态 | 结果 | 完成日期 | 链接 |	| ID | Experiment | Status | Result | Completed | Link |
+L	| ID | 实验 | 状态 | 关联 plan | 关联 iteration | 关键 commits | 配置 | 创建日期 | 完成日期 | 结果 | 链接 |	| ID | Experiment | Status | Plan | Iteration | Key commits | Configs | Created | Completed | Result | Link |
+L	| 项 | 值 |	| Item | Value |
+L	| 主题 | 标签 | 一句话结论 | 来源 | 日期 | 链接 |	| Topic | Tags | Takeaway | Source | Date | Link |
+L	| 模块 | 用途 | 入口 | 注册日期 |	| Module | Purpose | Entry | Registered |
+L	| 名称 | 说明 | 来源 | 链接 |	| Name | Description | Source | Link |
+L	| 工具 | 用途 | 何时使用 | 用法 | 链接 |	| Tool | Purpose | When to use | Usage | Link |
+L	| 条目 | 说明 | 链接 |	| Item | Description | Link |
+L	| 轮次 | 参数 / 配置 | 结果 | 运行目录 |	| Round | Parameters / configs | Result | Run dir |
+L	<!-- 指标 / 结论; 关闭 iteration 前必填 -->	<!-- metrics / conclusion; required before closing the iteration -->
+L	<!-- 一句话结论; 关闭 exp 前必填 -->	<!-- one-line conclusion; required before closing the exp -->
+P	<!-- 会话续接块:	<!-- session-resume block:
+P	<!-- 完成时填写: 一句话结论	<!-- Fill in when done: one-line conclusion
+P	<!-- 方向: 这个基准锚定什么方向	<!-- Direction: what direction this baseline anchors
+P	> 创建:	> Created:
+P	> 宿主起始 commit:	> host start commit:
+P	> 宿主结束 commit:	> host end commit:
+P	> 标签:	> Tags:
+P	> 来源:	> Source:
+P	> 示例:	> Example:
+C	完成	done
+C	已完成	done
+C	失败	failed
+C	放弃	abandoned
+C	被取代	superseded
+C	废弃	retired
+C	生效	active
+C	待审核	pending review
+L	> 本文件是入口视图, 由 scripts/ 维护(new-plan.sh / complete-plan.sh / new-base-plan.sh / activate-base-plan.sh / retire-base-plan.sh), 请勿手工编辑。	> This file is an entry view maintained by scripts/ (new-plan.sh / complete-plan.sh / new-base-plan.sh / activate-base-plan.sh / retire-base-plan.sh) — do not edit it by hand.
+L	> 完整历史见 [plan/index.md](plan/index.md); 单个计划内容在 plan/todo|done/ 下, 基准计划(base plan)在 plan/base/ 下, 按需读取。	> Full history: [plan/index.md](plan/index.md); individual plans live under plan/todo|done/, base plans under plan/base/ — read them on demand.
+L	| ID | 计划 | 基准 | 创建日期 | 链接 |	| ID | Plan | Base | Created | Link |
+L	## Done (最近 10 条)	## Done (last 10)
+L	| ID | 计划 | 状态 | 结果 | 完成日期 | 链接 |	| ID | Plan | Status | Result | Completed | Link |
+L	## Base 基准计划	## Base plans
+L	> 方向锚点: 待审核 / 生效; 退役(被取代/废弃)只留全量索引。生效后的文件不可变 — 修改即损坏(doctor 报出)。	> Direction anchors: pending review / active; a retired plan (superseded/retired) keeps only its full-index row. Once active a file is immutable — editing it is damage (doctor reports it).
+L	| ID | 方向 | 状态 | 创建日期 | 链接 |	| ID | Direction | Status | Created | Link |
+L	> 本文件是入口视图, 由 scripts/ 维护(new-iteration.sh / close-iteration.sh), 请勿手工编辑。	> This file is an entry view maintained by scripts/ (new-iteration.sh / close-iteration.sh) — do not edit it by hand.
+L	> 完整历史见 [iterations/index.md](iterations/index.md); 每轮详情在 iterations/iteration_NNNN/readme.md。	> Full history: [iterations/index.md](iterations/index.md); each round's details live in iterations/iteration_NNNN/readme.md.
+L	> 最新一轮: [iterations/latest](iterations/latest)	> Latest round: [iterations/latest](iterations/latest)
+L	## 进行中	## In progress
+L	| ID | Plan | 内容 | 开始日期 | 链接 |	| ID | Plan | Summary | Started | Link |
+L	## 最近完成 (10 条)	## Recently done (last 10)
+L	| ID | Plan | 内容 | 结果 | 完成日期 | 链接 |	| ID | Plan | Summary | Result | Completed | Link |
+L	> 本文件是入口视图, 由 scripts/ 维护(new-exp.sh / start-exp.sh / complete-exp.sh), 请勿手工编辑。	> This file is an entry view maintained by scripts/ (new-exp.sh / start-exp.sh / complete-exp.sh) — do not edit it by hand.
+L	> 完整历史见 [exp/index.md](exp/index.md); 单个实验手册在 exp/todo|doing|done/ 下, 按需读取。	> Full history: [exp/index.md](exp/index.md); individual experiment manuals live under exp/todo|doing|done/ — read them on demand.
+L	> exp 只在用户显式要求走 /agentspace-exp、或 agent 同一会话内最多提议一次并经用户确认后登记(见 AGENTS.md Modules: exp 节)。	> An exp is enrolled only when the user explicitly asks for /agentspace-exp, or when the agent proposes it at most once per session and the user confirms (see AGENTS.md Modules: exp).
+L	| ID | 实验 | 创建日期 | 链接 |	| ID | Experiment | Created | Link |
+L	| ID | 实验 | 开始日期 | 链接 |	| ID | Experiment | Started | Link |
+L	| ID | 实验 | 状态 | 结果 | 完成日期 | 链接 |	| ID | Experiment | Status | Result | Completed | Link |
+L	# Env 实验环境	# Env — experiment environment
+L	> 本文件是**实验环境的唯一事实来源**, 由 agent 直接维护。	> This file is the **single source of truth for the experiment environment**, maintained by the agent directly.
+L	> 环境变化(换容器 / 换 conda / 换机器 / 升级依赖)必须当天更新本文件。	> An environment change (new container / new conda env / new machine / dependency upgrade) is recorded here the same day.
+L	> 测试脚本属于代码仓库(与代码一起版本化), 不在这里索引。	> Test scripts belong to code repositories (versioned with the code) and are not indexed here.
+L	## 实验环境	## Experiment environment
+L	| 项 | 值 |	| Item | Value |
+L	| 容器/镜像 | <!-- 如 registry.xxx/team/img:tag --> |	| Container/image | <!-- e.g. registry.xxx/team/img:tag --> |
+L	| conda 环境 | <!-- 如 py310-torch2.3 --> |	| conda env | <!-- e.g. py310-torch2.3 --> |
+L	| GPU/机器 | <!-- 如 8xA100, 机器名/集群 --> |	| GPU/machine | <!-- e.g. 8xA100, machine name/cluster --> |
+L	| 关键依赖 | <!-- 版本约束, 如 torch==2.3.0 --> |	| Key dependencies | <!-- version constraints, e.g. torch==2.3.0 --> |
+L	| 其他 | <!-- 环境变量/挂载/网络等 --> |	| Other | <!-- env vars / mounts / network --> |
+L	# Notes 持久知识库	# Notes — persistent knowledge base
+L	> 跨 plan/iteration 可迁移的结论与踩坑记录。本索引由 agent 直接维护。	> Transferable conclusions and pitfalls across plans/iterations. The agent maintains this index directly.
+L	> 写入规则: **每条笔记必须带"来源"**(plan:NNNN / iteration_NNNN), 否则不予记录。	> Write rule: **every note carries its source** (plan:NNNN / iteration_NNNN), otherwise it is not recorded.
+L	> 触发时机: plan 完成产出可迁移教训时; 发现坑时立即记录。	> Trigger: when a plan completes and yields transferable lessons; record a pitfall as soon as it turns up.
+L	> 笔记本体在 notes/ 下(模板 templates/note.md), 按需读取。	> Note bodies live under notes/ (template: templates/note.md) — read them on demand.
+L	| 主题 | 标签 | 一句话结论 | 来源 | 日期 | 链接 |	| Topic | Tags | Takeaway | Source | Date | Link |
+L	# Register 模块注册表	# Register — module registry
+L	> 按需扩展模块的登记处。注册新模块前**必须先与用户确认**, 然后用 `scripts/register-module.sh <name> "用途"` 注册(迁移保留模块的登记由 /agentspace-update 自动完成)。	> Registry of on-demand extension modules. Registering a new module **needs explicit user confirmation**; use `scripts/register-module.sh <name> "purpose"` (migration-kept modules are registered automatically by /agentspace-update).
+L	> 每个模块 = `<name>.md`(入口索引) + `<name>/`(内容), 模板 templates/module-entry.md。	> Every module = `<name>.md` (entry index) + `<name>/` (content); template: templates/module-entry.md.
+L	> 示例: <module>.md + <module>/ 存放该模块的入口索引与内容。	> Example: <module>.md + <module>/ holds the module's entry index and content.
+L	## 已注册模块	## Registered modules
+L	| 模块 | 用途 | 入口 | 注册日期 |	| Module | Purpose | Entry | Registered |
+L	# Iterations 全量索引	# Iterations — full index
+L	> 自项目创建以来的所有 iteration, 由 scripts/ 维护, 请勿手工编辑。	> Every iteration since project creation, maintained by scripts/ — do not edit by hand.
+L	> 一个 iteration 必属且仅属一个 plan。入口视图(iterations.md)截断的历史在此完整保留。	> An iteration belongs to exactly one plan. History truncated from the entry view (iterations.md) is kept here in full.
+L	| ID | Plan | 内容 | 状态 | 开始日期 | 完成日期 | 结果 | 链接 |	| ID | Plan | Summary | Status | Started | Completed | Result | Link |
+L	# Experiments 全量索引	# Experiments — full index
+L	> 自项目创建以来的所有 exp, 由 scripts/ 维护, 请勿手工编辑。	> Every exp since project creation, maintained by scripts/ — do not edit by hand.
+L	> exp 独立于 plan/iteration, 可无关联(关联列为 - 时)。入口视图(exp.md)截断的历史在此完整保留。	> An exp is independent of plans/iterations (the link columns show - when none). History truncated from the entry view (exp.md) is kept here in full.
+L	> 关键 commits = 测试用仓库的 commit 点(repo@sha, 关闭时落定); 配置 = exp/exp_spec/exp_NNNN/ 内的配置文件名(关闭时快照)。	> Key commits = commit points in test repos (repo@sha, fixed at closure); Configs = config file names under exp/exp_spec/exp_NNNN/ (snapshot at closure).
+L	| ID | 实验 | 状态 | 关联 plan | 关联 iteration | 关键 commits | 配置 | 创建日期 | 完成日期 | 结果 | 链接 |	| ID | Experiment | Status | Plan | Iteration | Key commits | Configs | Created | Completed | Result | Link |
+L	# Handoff 索引	# Handoff index
+L	> 一次性会话交接文件索引, 由 scripts/handoff.sh 维护, 请勿手工编辑。	> Index of one-shot session handoff files, maintained by scripts/handoff.sh, do not edit by hand.
+L	> 生成: /agentspace-handoff-produce; 消费: /agentspace-handoff-consume。	> Produce: /agentspace-handoff-produce; consume: /agentspace-handoff-consume.
+P	> 状态: 完成 (	> Status: done (
+P	> 状态: 已完成 (	> Status: done (
+P	> 状态: 失败 (	> Status: failed (
+P	> 状态: 放弃 (	> Status: abandoned (
+P	> 状态: kept(--keep,	> Status: kept (--keep,
+L	> 按需扩展模块的登记处。注册新模块前**必须先与用户确认**, 然后用 `scripts/register-module.sh <name> "用途"` 注册。	> Registry of on-demand extension modules. Registering a new module **needs explicit user confirmation**; use `scripts/register-module.sh <name> "purpose"` (migration-kept modules are registered automatically by /agentspace-update).
+L	> 示例: examples.md + examples/ 存放固定测试配置。	> Example: <module>.md + <module>/ holds the module's entry index and content.
+L	> 示例: <module>.md + <module>/ 存放该模块的入口索引与内容。	> Example: <module>.md + <module>/ holds the module's entry index and content.
+L	> 自项目创建以来的所有 plan, 由 scripts/ 维护, 请勿手工编辑。	> Every plan since project creation, maintained by scripts/ — do not edit by hand.
+L	> 状态: todo / 完成 / 失败 / 放弃。入口视图(plan.md)截断的历史在此完整保留。	> Status: todo / done / failed / abandoned. History truncated from the entry view (plan.md) is kept here in full.
+L	> 基准计划(base plan)单独计数(id 形如 base:NNNN), 登记在下方 Base 节; 状态: 待审核 / 生效 / 被取代 / 废弃, 校验列为激活时钉定的文件 sha256 前 12 位 — 生效后的 base plan 文件不可变, 校验不符即损坏。	> Base plans (direction anchors) are counted separately (ids look like base:NNNN) and registered in the Base section below; states: pending review / active / superseded / retired. The checksum column holds the first 12 hex digits of the file's sha256 pinned at activation — an activated base plan file is immutable, and a checksum mismatch means corruption.
+L	| ID | 计划 | 状态 | 基准 | 创建日期 | 完成日期 | 结果 | 链接 |	| ID | Plan | Status | Base | Created | Completed | Result | Link |
+L	| ID | 方向 | 状态 | 创建日期 | 审核日期 | 校验 | 备注 | 链接 |	| ID | Direction | Status | Created | Reviewed | Checksum | Notes | Link |
+L	# Plans 全量索引	# Plans full index
+L	# Data 公用数据	# Data shared datasets
+L	> 本文件是 data/ 的入口, 记录项目中可复用的公用数据(按需模块: 由 `scripts/optional-module.sh enable data` 创建)。	> This file is the entry of data/, recording the project's reusable shared data (on-demand module: created by `scripts/optional-module.sh enable data`).
+L	> data/ 存放训练集、模型权重、预处理数据等; 也可以是对其他位置的软连接。	> data/ holds training sets, model weights, preprocessed data and the like; an entry may also be a symlink to another location.
+L	> data/ 全部不入 git(已 gitignore)。	> Nothing under data/ is committed (already gitignored).
+L	<!-- 登记示例: | cifar10 | 10 类图像分类训练集 | 下载自官网 / 软连接到 /data/shared | [软连接](data/cifar10) | -->	<!-- example row: | cifar10 | 10-class image classification training set | downloaded from the official site / symlinked to /data/shared | [symlink](data/cifar10) | -->
+L	# Utils 复用工具	# Utils reusable tools
+L	> 频繁使用的辅助工具(做图 / 机器状态查询 / 运行状态查询 / 日志分析等); 按需模块: 由 `scripts/optional-module.sh enable utils` 创建。	> Frequently used helper tools (plotting / machine state queries / run state queries / log analysis …); on-demand module: created by `scripts/optional-module.sh enable utils`.
+L	> 原则: **复用而非重写** — 需要工具时先查本表; 新工具写完后登记。	> Principle: **reuse, do not rewrite** — look this table up first when you need a tool; register a new one once it is written.
+L	> 本索引由 agent 直接维护; 脚本本体在 utils/ 下。	> The agent maintains this index directly; the scripts themselves live under utils/.
+L	<!-- 登记示例: | plot-loss | 画训练曲线 | 迭代关闭后出图 | python utils/plot-loss.py data/loss.log | [utils/plot-loss.py](utils/plot-loss.py) | -->	<!-- example row: | plot-loss | plots the training curve | after an iteration closes | python utils/plot-loss.py data/loss.log | [utils/plot-loss.py](utils/plot-loss.py) | -->
+H	当前状态 · 下步	Current state · next steps
+H	当前状态·下一步	Current state · next steps
+H	当前状态·下步	Current state · next steps
+AS_SCHEMA_MAP
+  # NUL-delimited: with the default core.quotePath git C-quotes non-ASCII
+  # paths, and every quoted path silently fails the file test below (the
+  # historical plan/iteration documents are exactly those paths).
+  while IFS= read -r -d '' rel; do
+    [ -n "$rel" ] || continue
+    case "$rel" in scripts/*|templates/*|plan/base/*) continue ;; esac
+    f="$WS/$rel"
+    [ -f "$f" ] || continue
+    # never write through a symlink: replace's rule, same reason (the link
+    # itself would be destroyed and an external file rewritten)
+    if [ -L "$f" ]; then printf 'skipped symlink %s\n' "$rel"; continue; fi
+    if ul_is_binary "$f"; then continue; fi
+    tmp="/dev/null"; cnt="$tdir/as-count.$$"
+    if [ "$DRY" -eq 0 ]; then tmp="$(mktemp "$tdir/tmp.XXXXXXXX")" || as_die "rename-schema: mktemp failed"; fi
+    n=0
+    MAPFILE="$map" COUNTFILE="$cnt" FILE="$f" awk '
+      BEGIN {
+        FS = "\t"
+        while ((getline m < ENVIRON["MAPFILE"]) > 0) {
+          if (m == "" || substr(m, 1, 1) == "#") continue
+          nf = split(m, a, "\t")
+          if (nf < 3) continue
+          k = a[1]; o = a[2]; nw = a[3]
+          if (k == "H") { ho[++nh] = "## " o; hn[nh] = "## " nw }
+          else if (k == "L") { lo[++nl] = o; ln[nl] = nw }
+          else if (k == "P") { po[++np] = o; pn[np] = nw }
+          else if (k == "C") { co[++nc] = o; cn[nc] = nw }
+        }
+        close(ENVIRON["MAPFILE"])
+        # every target heading the file already has: renaming onto one would
+        # duplicate the section (the old and the new spelling side by side)
+        while ((getline l < ENVIRON["FILE"]) > 0) {
+          if (substr(l, length(l), 1) == "\r") l = substr(l, 1, length(l) - 1)
+          if (l ~ /^## /) have[l] = 1
+        }
+        close(ENVIRON["FILE"])
+      }
+      {
+        line = $0; cr = ""
+        if (substr(line, length(line), 1) == "\r") { cr = "\r"; line = substr(line, 1, length(line) - 1) }
+        # A fenced code block or an HTML comment is user content: a heading-shaped
+        # line inside one is an example, never a section to rename. Track both.
+        if (line ~ /^[ \t]{0,3}(```|~~~)/) {
+          fence = !fence
+          print line cr
+          next
+        }
+        if (fence) { print line cr; next }
+        if (comment) {
+          if (index(line, "-->") > 0) comment = 0
+          print line cr
+          next
+        }
+        if (index(line, "<!--") > 0 && index(line, "-->") == 0) {
+          # the opener itself may be a placeholder the scripts look for: run
+          # the prefix pass before entering the comment
+          for (i = 1; i <= np; i++) {
+            if (index(line, po[i]) == 1) { line = pn[i] substr(line, length(po[i]) + 1); break }
+          }
+          comment = 1; print line cr; next
+        }
+        changed = 0
+        base = line; sub(/[ \t]+$/, "", base)
+        for (i = 1; i <= nh; i++) {
+          if (base == ho[i]) {
+            if (hn[i] in have) { dup = hn[i] } else { line = hn[i]; changed = 1 }
+            break
+          }
+        }
+        if (dup != "") { print "skipped duplicate target heading: " dup > "/dev/stderr"; dup = "" }
+        if (!changed) {
+          for (i = 1; i <= nl; i++) { if (line == lo[i]) { line = ln[i]; changed = 1; break } }
+        }
+        if (!changed) {
+          for (i = 1; i <= np; i++) {
+            if (index(line, po[i]) == 1) { line = pn[i] substr(line, length(po[i]) + 1); changed = 1; break }
+          }
+        }
+        # Status cells are ledger bookkeeping only: a user table row that happens
+        # to carry one of these words is content, not a schema value.
+        if (!changed && line ~ /^\| *([0-9][0-9][0-9][0-9]|base:[0-9][0-9][0-9][0-9]) *\|/) {
+          for (i = 1; i <= nc; i++) {
+            pat = "| " co[i] " |"; rep = "| " cn[i] " "
+            if (index(line, pat) > 0) {
+              out = ""; rest = line
+              while ((p = index(rest, pat)) > 0) {
+                out = out substr(rest, 1, p - 1) rep
+                rest = substr(rest, p + length(pat) - 1)
+              }
+              line = out rest; changed = 1
+            }
+          }
+        }
+        if (changed) { hits++ }
+        print line cr
+      }
+      END { print hits + 0 > ENVIRON["COUNTFILE"]; exit (hits > 0 ? 0 : 1) }
+    ' "$f" > "$tmp" || n=$?
+    case "$n" in
+      0) ;;
+      1) [ "$tmp" = /dev/null ] || rm -f "$tmp"; rm -f "$cnt"; continue ;;
+      *) [ "$tmp" = /dev/null ] || rm -f "$tmp"; rm -f "$cnt"; as_die "rename-schema: cannot rewrite $rel" ;;
+    esac
+    if [ "$n" -eq 0 ]; then
+      count="$(cat "$cnt" 2>/dev/null || true)"
+      total=$((total + ${count:-0}))
+      if [ "$DRY" -eq 1 ]; then
+        printf 'DRY-RUN renamed %s (%s line(s))\n' "$rel" "${count:-0}"
+      else
+        as_atomic_write "$f" "$tmp"
+        printf 'renamed %s (%s line(s))\n' "$rel" "${count:-0}"
+      fi
+      add_changed "$rel"
+    else
+      rm -f "$tmp"
+    fi
+    rm -f "$cnt"
+  done < <(git -C "$WS" -c core.quotePath=false ls-files -z --cached --others --exclude-standard -- '*.md' 2>/dev/null || true)
+  rm -f "$map"
+  if [ "$total" -eq 0 ]; then printf 'nothing\n'; fi
+  return 0
+}
+
 cmd_prune() {
   local rec="$1" old_arch newest new_arch rel old_keys new_keys
   ul_ver_valid "$rec" || as_die "prune: recorded version must be N.N.N, got: $rec"
@@ -944,6 +1247,9 @@ case "$VERB" in
   seed|retire-module)
     [ "${#ARGS[@]}" -eq 1 ] || usage
     ;;
+  rename-schema)
+    [ "${#ARGS[@]}" -eq 0 ] || usage
+    ;;
   relocate|rewrite-path)
     [ "${#ARGS[@]}" -eq 2 ] || usage
     ;;
@@ -972,6 +1278,7 @@ case "$VERB" in
   relocate) cmd_relocate "${ARGS[0]}" "${ARGS[1]}" ;;
   rewrite-path) cmd_rewrite_path "${ARGS[0]}" "${ARGS[1]}" ;;
   retire-module) cmd_retire_module "${ARGS[0]}" ;;
+  rename-schema) cmd_rename_schema ;;
   prune) cmd_prune "${ARGS[0]}" ;;
   rollback) cmd_rollback "${ARGS[0]}" ;;
 esac

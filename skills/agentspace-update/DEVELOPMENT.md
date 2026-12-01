@@ -80,7 +80,7 @@ The changelog is the update agent's ONLY source of migration guidance. It MUST b
 4. **Structure tree updates** — for new modules, include the exact line to add to the Layout code block in AGENTS.md
 5. **Handled by update flow** — if a change is automatically handled by step 8a (scripts/templates/.gitignore replacement from assets), state this explicitly. The agent doesn't need to do manual work for these changes.
 6. **Focused, commit-grade prose (v1.4.0)** — changelog entries obey the agentspace-code-clean commit-text rules: each Summary bullet is ONE line naming the change plus its effect, stated only in diff-provable facts; each **Why** is one sentence of motivation; never restate **What**, never narrate the editing session. The one exception: a Migration's 8b text operations stay verbatim-complete — that is the execution contract, not narration. Detail lives in Migration ops, not in prose.
-7. **Idempotent by construction** — every 8b text operation states its precondition (an anchor that must match exactly once), its end state (the text that must be present afterwards) and how an already-applied state is recognised, so an operation read again after an interruption resolves to a no-op instead of a guess. Mechanical steps are stated as script verbs of `skills/agentspace-update/scripts/update-assets.sh` (`seed`, `relocate`, `rewrite-path`, `retire-module`, `prune`), never as hand-written shell. The changelog's sync line comes BEFORE its mechanical verb lines: a path rewrite that runs first turns the workspace's old managed lines into "additions" that survive the sync (the rehearsal refuses the reverse order). AGENTS.md is never migrated by hand-written text operations: every archive from v1.7.1 on carries its own two asset files, `versions/vX.Y.Z/agents-md-full.md` and `agents-md-light.md`, and a release that changes the asset `AGENTS.md` states one `sync-agents-md` line in its changelog naming the previous release's pair — one command line serves every workspace edition, light ones expanding to full included. The line is a command line of its own inside a code block, starting with `bash` (the rehearsal detects the sync by exactly that shape; prose that merely names the verb does not count):
+7. **Idempotent by construction** — every 8b text operation states its precondition (an anchor that must match exactly once), its end state (the text that must be present afterwards) and how an already-applied state is recognised, so an operation read again after an interruption resolves to a no-op instead of a guess. Mechanical steps are stated as script verbs of `skills/agentspace-update/scripts/update-assets.sh` (`seed`, `relocate`, `rewrite-path`, `retire-module`, `rename-schema`, `prune`), never as hand-written shell. The changelog's sync line comes BEFORE its mechanical verb lines: a path rewrite that runs first turns the workspace's old managed lines into "additions" that survive the sync (the rehearsal refuses the reverse order). AGENTS.md is never migrated by hand-written text operations: every archive from v1.7.1 on carries its own two asset files, `versions/vX.Y.Z/agents-md-full.md` and `agents-md-light.md`, and a release that changes the asset `AGENTS.md` states one `sync-agents-md` line in its changelog naming the previous release's pair — one command line serves every workspace edition, light ones expanding to full included. The line is a command line of its own inside a code block, starting with `bash` (the rehearsal detects the sync by exactly that shape; prose that merely names the verb does not count):
 
 ```bash
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-light.md"
@@ -190,13 +190,13 @@ Any mismatch means a rule exists in one language only — fix before release.
 
 | Content type | Language |
 |---|---|
-| Workspace entry files, views, indexes, templates and config comments (assets/) | Chinese |
+| Workspace entry files, views, indexes, templates and config comments (assets/) | English (since v1.7.4; a workspace initialized earlier migrates through the update flow) |
 | Workspace AGENTS.md (full and light) + the project-root AGENTS.md template | English (since v1.7.2; earlier workspaces migrate through the sync line) |
 | Plugin SKILL.md (all skills) | English (primary) + Chinese (.zh-CN.md) |
 | DEVELOPMENT.md | English |
 | README.md | English (primary) + Chinese (.zh-CN.md) |
-| CHANGELOG.md | Chinese (project working language; historical English archives are not retro-fitted) |
-| architecture.json | English keys; section headings as deployed (English for AGENTS.md, Chinese for tables and templates) |
+| CHANGELOG.md | English (since v1.7.4; historical Chinese archives are not retro-fitted) |
+| architecture.json | English keys; section headings exactly as deployed (English since v1.7.4) |
 
 ## Release Cadence (batching discipline)
 
@@ -217,7 +217,7 @@ Fixed gate sequence for every release (hard gates, agent-driven execution — th
 3. **Rehearse the update (MUST for every new changelog)**: `bash rehearse-update.sh <old-ref> <new-version>` — sandboxes built by the previous version's own init scripts (`git archive <old-ref>`): a full workspace and a light one, each marked up with a line in every user-owned and managed section, in the preamble and in a custom section; a sync line that omits the previous release's light asset fails the rehearsal; the new changelog's Migration instructions applied through the update scripts (preflight, 8a, AGENTS.md sync, verification; 8b text ops on other files agent-executed per the changelog), convergence verified (every marker line kept where the workspace wrote it / scripts byte-identical / doctor green / status renders). Writes the record `versions/vX.Y.Z/rehearsal.md`; a release with a new changelog but no PASSING record fails verify-release [11].
 4. `bash verify-release.sh` → [pass] (checks [0]-[18], incl. the rehearsal record, the realized-literal guard, the parallel-workspace gitignore contract, skill/command frontmatter YAML, the init-light asset contract, the AGENTS.md snapshot pair, the context budget and the shipped entry-file links).
 5. `bash self-test.sh` → all green (all `tests/t[0-9]*.sh`, incl. t13 full-chain replay and the plugin-manifest contract).
-6. code review pipeline (major + sub-1/sub-2 + merger + executor) — 发布走 code review.
+6. code review pipeline (major + sub-1/sub-2 + merger + executor) — the release goes through code review.
 7. Commit + push.
 8. Nested workspace dogfooding upgrade — real /agentspace-update flow as the skill defines it (preflight script → plan + confirmation → rollback tag → 8a script → 8b → 8c → verify script → doctor → manifest-only commit), post-commit doctor green.
 
