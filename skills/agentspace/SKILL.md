@@ -54,6 +54,8 @@ In the readme — keep "Current state · next steps" and "Log" current while wor
 
 **[MUST]** Experiment records go through the agentspace-exp skill only — the explicit `/agentspace-exp` command, or its one-time offer that the user accepts. One exp = one goal: follow-up rounds fold into the open exp, never a new exp per round; a closed goal is reopened first. Routine correctness-verification runs are not enrolled unless the user confirms.
 
+**[MUST] Correct historical errors on discovery** — if a record contradicts verified current facts (code/commit, `env.md`, current tables), fix or delete the wrong statement in this session and append `- <date> corrected: … (evidence: …)` to its Log/Related section (or a `> correction: …` line); then milestone-commit. Never rewrite an active `plan/base/` file or a plan-document statement without the user's confirmation — report them. No closing gate.
+
 ### Historical Search (results / which plan touched file Y)
 
 - Small scope: `grep -rn <keyword> plan iterations notes` (exclude `data/`).

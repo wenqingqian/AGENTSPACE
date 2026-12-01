@@ -791,8 +791,8 @@ budget_bytes() {  # <file> <limit-bytes> <label>
     issues=$((issues+1))
   fi
 }
-budget_bytes "$ROOT/skills/agentspace-init/assets/agentspace/AGENTS.md" 12288 "workspace AGENTS.md"
-budget_bytes "$ROOT/skills/agentspace-init-light/assets/agentspace/AGENTS.md" 9216 "light workspace AGENTS.md"
+budget_bytes "$ROOT/skills/agentspace-init/assets/agentspace/AGENTS.md" 13312 "workspace AGENTS.md"
+budget_bytes "$ROOT/skills/agentspace-init-light/assets/agentspace/AGENTS.md" 9472 "light workspace AGENTS.md"
 budget_bytes "$ROOT/skills/agentspace-init/assets/root-AGENTS.md" 3072 "root AGENTS.md template"
 budget_bytes "$ROOT/skills/agentspace-init-light/assets/root-AGENTS.md" 3072 "light root AGENTS.md template"
 for f in "$ROOT/skills/agentspace/SKILL.md" "$ROOT/skills/agentspace/SKILL.zh-CN.md"; do

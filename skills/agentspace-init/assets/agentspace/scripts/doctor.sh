@@ -1129,6 +1129,15 @@ for d in "$AS_ROOT"/iterations/iteration_*/data; do
     hint "$(basename "$(dirname "$d")")/data/ holds $n loose file(s) and no runs/; one run one directory under data/runs/r<N>/ (see the readme Run log)"
   fi
 done
+# History corrections carry their evidence: a `corrected:` line without an
+# `(evidence: …)` suffix is report-only here (never an issue or a gate).
+for f in "$AS_ROOT"/plan/done/*.md "$AS_ROOT"/plan/todo/*.md "$AS_ROOT"/iterations/iteration_*/readme.md "$AS_ROOT"/notes/*.md; do
+  [ -f "$f" ] || continue
+  bad="$(awk '/corrected:/ && !/evidence:/ { print NR; exit }' "$f" 2>/dev/null || true)"
+  if [ -n "$bad" ]; then
+    hint "$(basename "$f"): a corrected: line carries no (evidence: …) — name the verifying source"
+  fi
+done
 
 echo
 echo "== Done: $issues issues, $fixed auto-repaired =="

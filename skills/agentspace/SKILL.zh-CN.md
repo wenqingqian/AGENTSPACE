@@ -54,6 +54,8 @@ readme 约定 — 工作过程中保持"当前状态 · 下一步"与"日志"更
 
 **[MUST]** 实验记录一律经 agentspace-exp skill — 显式 `/agentspace-exp` 命令, 或用户接受其一次性提议。一个 exp = 一个大目标: 同一目标的后续轮次归并进行中 exp, 绝不一轮一个新 exp; 已关闭的先重开。开发收尾的正确性验证未经用户确认不登记。
 
+**[MUST] 发现历史错误当场修正** — 记录与可验证的当前事实(代码/commit、`env.md`、当前索引表)矛盾时, 在本会话内修正或删除错误表述, 并在其 Log/相关迭代节追加 `- <日期> corrected: … (evidence: …)`(无该节时用 `> correction: …` 行), 然后做里程碑提交。生效的 `plan/base/` 文件与 plan 文档正文未经用户确认不改写 — 报告给用户。不设关闭闸门。
+
 ### 历史检索(结果定位 / 哪个 plan 动过文件 Y)
 
 - 小范围: `grep -rn <关键词> plan iterations notes`(排除 `data/`)。
