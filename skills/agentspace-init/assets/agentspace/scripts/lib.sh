@@ -716,7 +716,7 @@ as_next_iteration_id() {
 
 # Next experiment index (scan exp/todo + exp/doing + exp/done manuals + tables).
 # Manual files carry the full exp_NNNN- prefix (the exp id also names
-# exp_data/exp_NNNN/ and examples/exp_spec/exp_NNNN/, so the id must be
+# exp_data/exp_NNNN/ and exp/exp_spec/exp_NNNN/, so the id must be
 # self-describing outside exp/); table ID columns stay bare numeric, matching
 # plan/iteration — as_row_ids reads them unchanged.
 as_next_exp_id() {
@@ -800,20 +800,43 @@ as_slug_of() {
   printf '%s\n' "$slug"
 }
 
-# Insert a row after the separator line of a "## SECTION" table (becomes first data row).
+# Insert a row after the separator line of a "## SECTION" table (becomes first
+# data row).
 # Usage: as_insert_row <file> <section> <row>
 # NOTE: the row travels via ENVIRON, not -v — awk -v would unescape the `\|`
-# cells produced by as_cell, silently corrupting escaped pipes.
+# cells produced by as_cell, silently corrupting escaped pipes. The heading is
+# matched the way as_remove_row_section matches it (trailing blanks and a CR
+# are shape, not content), and the inserted row keeps the file's line ending.
 as_insert_row() {
-  local file="$1" tmp
+  local file="$1" tmp rc=0
   tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-  ROW="$3" awk -v sec="## $2" '
-    $0 == sec { in_sec=1; print; next }
-    /^## / { in_sec=0 }
-    in_sec && /^\|[ :|-]+\|$/ && !inserted { print; print ENVIRON["ROW"]; inserted=1; next }
+  SEC="$2" ROW="$3" CR="$(printf '\r')" awk '
+    BEGIN {
+      sec = "## " ENVIRON["SEC"]
+      esec = sec; gsub(/[][\\.^$*+?(){}|]/, "\\\\&", esec)
+      cr = ENVIRON["CR"]
+    }
+    {
+      line = $0
+      if (cr != "" && substr(line, length(line)) == cr) line = substr(line, 1, length(line) - 1)
+    }
+    line ~ ("^" esec "[[:space:]]*$") { in_sec = 1; sec_seen = 1; crlf = ($0 != line); print; next }
+    line ~ /^## / { in_sec = 0 }
+    in_sec && line ~ /^\|[ :|-]+\|$/ && !inserted {
+      print
+      if (crlf) { printf "%s%s\n", ENVIRON["ROW"], cr } else { print ENVIRON["ROW"] }
+      inserted = 1; next
+    }
     { print }
-    END { if (!inserted) exit 3 }
-  ' "$file" > "$tmp" || { rm -f "$tmp"; as_die "Table section not found: ## $2 ($file)"; }
+    END { if (!inserted) exit (sec_seen ? 3 : 4) }
+  ' "$file" > "$tmp" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    rm -f "$tmp"
+    case "$rc" in
+      4) as_die "no \"## $2\" section in $file — the section was renamed or removed; restore it (templates/ register.md carries it) and re-run (nothing was written)" ;;
+      *) as_die "the \"## $2\" table in $file has no header separator row — repair the table and re-run (nothing was written)" ;;
+    esac
+  fi
   as_atomic_write "$file" "$tmp"
 }
 
@@ -854,6 +877,77 @@ as_remove_row_section() {
   ' "$file" > "$tmp" && as_atomic_write "$file" "$tmp"
 }
 
+# Delete the row whose SECOND column equals name, bounded to one "## SECTION".
+# Used by the module removal paths: a register.md row must not outlive the
+# module it describes (doctor [12] would report a module with neither half).
+# The name is matched after trimming blanks and a CR, so LF and CRLF tables
+# behave the same. Returns 0 when a row was removed, 1 when there was none
+# (nothing is written then), and dies when the file cannot be read/replaced.
+# Usage: as_remove_row_name <file> <section> <name>
+as_remove_row_name() {
+  local file="$1" tmp rc=0
+  [ -f "$file" ] || as_die "as_remove_row_name: missing file: $file"
+  tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")" || as_die "as_remove_row_name: mktemp failed"
+  SEC="$2" NAME="$3" CR="$(printf '\r')" awk '
+    BEGIN {
+      sec = "## " ENVIRON["SEC"]; esec = sec
+      gsub(/[][\\.^$*+?(){}|]/, "\\\\&", esec)
+      cr = ENVIRON["CR"]; want = ENVIRON["NAME"]
+    }
+    {
+      line = $0
+      if (cr != "" && substr(line, length(line)) == cr) line = substr(line, 1, length(line) - 1)
+      if (line ~ ("^" esec "[[:space:]]*$")) { in_sec = 1; print; next }
+      if (line ~ /^## /) in_sec = 0
+      if (in_sec && line ~ /^ *\|/) {
+        n = split(line, c, "|")
+        cell = (n >= 2 ? c[2] : "")
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", cell)
+        if (cell == want) { removed = 1; next }
+      }
+      print
+    }
+    END { exit (removed ? 0 : 1) }
+  ' "$file" > "$tmp" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    rm -f "$tmp"
+    [ "$rc" -eq 1 ] && return 1
+    as_die "as_remove_row_name: cannot rewrite $file"
+  fi
+  as_atomic_write "$file" "$tmp"
+}
+
+# Is NAME registered in the "## SECTION" table (second column equals name)?
+# Scoped to the section like doctor [12]: the same token may legitimately be a
+# cell in another table, and scanning the whole file would silently skip a
+# registration. CR is trimmed, so an LF and a CRLF ledger answer the same.
+# Returns 0 when registered, 1 when not; dies when the file cannot be read.
+# Usage: as_module_registered <file> <name>
+as_module_registered() {
+  local file="$1" name="$2"
+  [ -f "$file" ] || as_die "as_module_registered: missing file: $file"
+  SEC="$SEC_REGISTERED" NAME="$name" CR="$(printf '\r')" awk '
+    BEGIN {
+      sec = "## " ENVIRON["SEC"]; esec = sec
+      gsub(/[][\\.^$*+?(){}|]/, "\\\\&", esec)
+      cr = ENVIRON["CR"]; want = ENVIRON["NAME"]
+    }
+    {
+      line = $0
+      if (cr != "" && substr(line, length(line)) == cr) line = substr(line, 1, length(line) - 1)
+      if (line ~ ("^" esec "[[:space:]]*$")) { in_sec = 1; next }
+      if (line ~ /^## /) in_sec = 0
+      if (in_sec && line ~ /^ *\|/) {
+        n = split(line, c, "|")
+        cell = (n >= 2 ? c[2] : "")
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", cell)
+        if (cell == want) { found = 1; exit }
+      }
+    }
+    END { exit (found ? 0 : 1) }
+  ' "$file"
+}
+
 # Keep only the first <keep> data rows in a section table.
 # Note: data rows matched by "| digit" prefix — designed for numeric-ID tables.
 # Usage: as_truncate_section <file> <section> <keep>
@@ -866,6 +960,77 @@ as_truncate_section() {
     in_sec && /^\| [0-9]/ { n++; if (n > keep) next }
     { print }
   ' "$file" > "$tmp" && as_atomic_write "$file" "$tmp"
+}
+
+# Paths a module directory holds, .gitkeep excluded. Every other entry counts —
+# a symlink to a dataset and an empty run directory are content, not "nothing".
+# Prints one path per line; no output means the directory holds nothing. A find
+# failure leaves the output incomplete and returns non-zero: callers must treat
+# that as "holds content", never as "empty".
+# Usage: as_module_paths <dir>
+as_module_paths() {
+  [ -d "$1" ] || return 0
+  find "$1" -mindepth 1 ! -name .gitkeep
+}
+
+# Number of content rows in the self-maintained tables of an entry file.
+# A table starts at its first "|" row (leading blanks allowed) and ends at the
+# first non-"|" line, so its first row is the header and its second the
+# separator: a second table in the same section (or under a "###" subheading)
+# never counts its header as data. CR is ignored. A row counts as content when
+# it keeps at least two non-empty cells after comment stripping — a template row
+# whose only text is the label beside a placeholder comment is not content yet.
+# Any other non-blank line (prose, a bullet, an unclosed comment) is content:
+# this predicate is the only guard before a removal, so it fails closed. A file
+# that cannot be read makes awk exit non-zero — callers must treat that as
+# "holds content", never as "empty".
+as_content_rows() {
+  [ -f "$1" ] || { printf '0\n'; return 0; }
+  awk -v cr="$(printf '\r')" '
+    function strip_comments(s,   c, t, e, out) {
+      out = ""
+      while (1) {
+        c = index(s, "<!--")
+        if (c == 0) { return out s }
+        t = substr(s, c + 4)
+        e = index(t, "-->")
+        if (e == 0) { return s }
+        out = out substr(s, 1, c - 1)
+        s = substr(t, e + 3)
+      }
+    }
+    function cells(s,   n, parts, i, c) {
+      n = split(s, parts, "|")
+      c = 0
+      for (i = 1; i <= n; i++) {
+        gsub(/^[ \t]+|[ \t]+$/, "", parts[i])
+        if (parts[i] != "") c++
+      }
+      return c
+    }
+    {
+      line = $0
+      if (cr != "" && substr(line, length(line)) == cr) line = substr(line, 1, length(line) - 1)
+      if (line ~ /^[ \t]*$/) { intable = 0; next }
+      if (line ~ /^[ \t]*#/) { intable = 0; next }
+      if (line ~ /^[ \t]*\|/) {
+        if (intable == 0) { intable = 1; hdr = 1; next }
+        if (hdr == 1) {
+          hdr = 0
+          if (line ~ /^[ \t]*\|[ :|-]+\|?[ \t]*$/) next
+          if (cells(strip_comments(line)) >= 2) rows++
+          next
+        }
+        if (cells(strip_comments(line)) >= 2) rows++
+        next
+      }
+      intable = 0
+      if (line ~ /^[ \t]*>/) next
+      if (strip_comments(line) ~ /^[ \t]*$/) next
+      prose = 1
+    }
+    END { if (prose) rows++; print rows + 0 }
+  ' "$1"
 }
 
 # Read the Nth |-delimited field of the row whose first column equals id

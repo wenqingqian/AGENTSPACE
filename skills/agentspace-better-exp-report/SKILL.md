@@ -47,7 +47,7 @@ description: Experiment-report writing guidance for AGENTSPACE workspaces — fi
 - Conclusion first — the answer to the experiment question in the first paragraph, evidence after.
 - Reading guidance per figure — one or two sentences before each figure telling the reader what to notice.
 - Conclusion tiers — data-supported conclusions and speculation clearly separated; speculation explicitly marked.
-- Provenance — every figure and table cites its data source (path under exp_data plus the config in examples/exp_spec); every figure is referenced from the text, never orphaned.
+- Provenance — every figure and table cites its data source (path under exp_data plus the config in exp/exp_spec); every figure is referenced from the text, never orphaned.
 
 ## 4. Where reports live
 

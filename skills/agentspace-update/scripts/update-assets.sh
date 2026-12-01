@@ -9,8 +9,13 @@ set -euo pipefail
 #   expand-light                       create the module files a light workspace is missing
 #   sync-agents-md --baseline <file>   rebuild AGENTS.md from the asset, keeping workspace-owned content
 #                                      (--baseline is repeatable: one per workspace edition the release ships)
+#   seed <rel>                         copy an asset entry file to the same path in the
+#                                      workspace when it is absent (idempotent)
 #   relocate <src> <dst>               move a path inside the ledger (idempotent)
 #   rewrite-path <old> <new>           replace a path token in tracked text files
+#   retire-module <name>               remove a module that holds nothing; a module
+#                                      with content is kept and registered as a
+#                                      workspace module instead (idempotent)
 #   prune <recorded-version>           delete managed files the newest archive no longer declares
 #   rollback <tag>                     return the ledger to the tagged pre-update state
 #
@@ -24,8 +29,8 @@ set -euo pipefail
 usage() {
   printf 'Usage: update-assets.sh <PROJECT_ROOT> <verb> [args] [--dry-run]\n' >&2
   printf 'Verbs: replace | expand-light | sync-agents-md --baseline <file> [--baseline <file>...]\n' >&2
-  printf '       relocate <src> <dst> | rewrite-path <old> <new>\n' >&2
-  printf '       prune <recorded-version> | rollback <tag>\n' >&2
+  printf '       seed <rel> | relocate <src> <dst> | rewrite-path <old> <new>\n' >&2
+  printf '       retire-module <name> | prune <recorded-version> | rollback <tag>\n' >&2
   exit 3
 }
 
@@ -175,7 +180,7 @@ cmd_expand_light() {
       add_changed "$1"
     fi
   }
-  for rel in iterations.md iterations/index.md exp.md exp/index.md data.md examples.md utils.md tests.md notes.md register.md handoff/index.md; do
+  for rel in iterations.md iterations/index.md exp.md exp/index.md env.md notes.md register.md handoff/index.md; do
     if [ -f "$WS/$rel" ]; then
       printf 'kept %s\n' "$rel"
       continue
@@ -189,7 +194,7 @@ cmd_expand_light() {
     fi
     exp_manifest "$rel"
   done
-  for dir in iterations exp/todo exp/doing exp/done data examples utils tests notes handoff; do
+  for dir in iterations exp/todo exp/doing exp/done handoff; do
     if [ -d "$WS/$dir" ]; then continue; fi
     if [ "$DRY" -eq 1 ]; then
       printf 'DRY-RUN created %s/\n' "$dir"
@@ -199,7 +204,7 @@ cmd_expand_light() {
     fi
     exp_manifest "$dir"
   done
-  for dir in exp/todo exp/doing exp/done examples utils tests notes; do
+  for dir in exp/todo exp/doing exp/done notes; do
     if [ -f "$WS/$dir/.gitkeep" ]; then continue; fi
     if [ "$DRY" -eq 1 ]; then
       printf 'DRY-RUN created %s/.gitkeep\n' "$dir"
@@ -654,8 +659,148 @@ cmd_sync_agents_md() {
   return 0
 }
 
+# Copy one asset entry file to the same relative path in the workspace when it
+# is absent. A content module a release adds starts from the shipped seed; an
+# existing file is the workspace's (it may hold user content) and is never
+# overwritten.
+cmd_seed() {
+  local rel="$1" dst
+  ul_rel_path_ok "$rel" || as_die "seed: path must be workspace-relative without '..': $rel"
+  case "$rel" in */*|.*) as_die "seed: only a top-level entry file is seeded (got $rel)" ;; esac
+  case "$rel" in scripts/*|templates/*) as_die "seed: $rel is a plugin-managed file — replace installs those" ;; esac
+  case "$rel" in AGENTS.md) as_die "seed: AGENTS.md is synced from the asset by sync-agents-md (baselines), never copied verbatim" ;; esac
+  [ -f "$ASSETS/$rel" ] || as_die "seed: no asset file at $rel"
+  dst="$WS/$rel"
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    printf 'already %s\n' "$rel"
+    return 0
+  fi
+  if [ "$DRY" -eq 1 ]; then
+    printf 'DRY-RUN created %s\n' "$rel"
+  else
+    install_asset "$ASSETS/$rel" "$dst" "$rel"
+    printf 'created %s\n' "$rel"
+  fi
+  add_changed "$rel"
+  return 0
+}
+
+# A built-in module a release retires (examples, tests, data, utils): an empty
+# module is removed; a module that holds content is the workspace's — its entry
+# file and directory stay and the module is registered as a workspace module
+# in register.md, so no path becomes unreachable. Idempotent: an absent module
+# is "already gone", a registered one "already registered".
+# The one plugin-authored example line register.md ships ("> 示例: …") is
+# inherited by every workspace (replace never installs register.md) and no
+# update owns it. When the module it names is retired, the line must not keep
+# the reference: refresh it to the asset's current wording. Only that line is
+# touched; every other line stays byte-identical. Returns 0 when nothing
+# matched, so a control module (the line names another module) is left alone.
+# Usage: refresh_register_example <name>
+refresh_register_example() {
+  local name="$1" line tmp
+  [ -f "$WS/register.md" ] || return 0
+  [ -f "$ASSETS/register.md" ] || return 0
+  line="$(awk '/^[[:space:]]*>[[:space:]]*示例:/ { print; exit }' "$ASSETS/register.md")"
+  [ -n "$line" ] || return 0
+  tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")" || as_die "mktemp failed under $AS_TMPDIR"
+  NAME="$name" NEWLINE="$line" awk '
+    /^[[:space:]]*>[[:space:]]*示例:/ {
+      if (index($0, ENVIRON["NAME"] ".md") > 0 || index($0, ENVIRON["NAME"] "/") > 0) {
+        print ENVIRON["NEWLINE"]; hit = 1; next
+      }
+    }
+    { print }
+    END { exit(hit ? 0 : 1) }
+  ' "$WS/register.md" > "$tmp" || { rm -f "$tmp"; return 0; }
+  as_atomic_write "$WS/register.md" "$tmp"
+  add_changed register.md
+  return 0
+}
+
+# A built-in module a release retires (examples, tests, data, utils): a module
+# that holds nothing is removed; a module that holds content is the workspace's
+# — its entry file and directory stay and the module is registered as a
+# workspace module in register.md, so no path becomes unreachable. "Holds
+# content" is decided on entries and table rows, and both predicates fail
+# closed: an unreadable entry file or directory refuses the removal. Idempotent:
+# an absent module is "already gone", a registered one "already registered".
+cmd_retire_module() {
+  local name="$1" entry dir rows=0 paths="" npaths=0 today link tracked="" t
+  [[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ ]] || as_die "retire-module: name must be lowercase alphanumeric/hyphen: $name"
+  entry="$WS/$name.md"
+  dir="$WS/$name"
+  if [ ! -e "$entry" ] && [ ! -e "$dir" ]; then
+    printf 'already gone %s\n' "$name"
+    return 0
+  fi
+  if [ -f "$entry" ]; then
+    if ! rows="$(as_content_rows "$entry")"; then
+      as_die "retire-module: cannot count the table rows of $entry — refusing to treat the module as empty"
+    fi
+  fi
+  if [ -d "$dir" ]; then
+    if ! paths="$(as_module_paths "$dir")"; then
+      as_die "retire-module: cannot list $dir — refusing to treat the module as empty"
+    fi
+    if [ -n "$paths" ]; then npaths="$(printf '%s\n' "$paths" | wc -l | tr -d ' ')"; fi
+  fi
+  if [ "$rows" -gt 0 ] || [ -n "$paths" ]; then
+    if as_module_registered "$WS/register.md" "$name"; then
+      printf 'kept %s (holds content: %s row(s), %s path(s); already registered)\n' "$name" "$rows" "$npaths"
+      return 0
+    fi
+    link="[$name.md]($name.md)"
+    if [ ! -f "$entry" ]; then link="-"; fi
+    if [ "$DRY" -eq 1 ]; then
+      printf 'DRY-RUN kept %s (holds content: %s row(s), %s path(s); would register in register.md)\n' "$name" "$rows" "$npaths"
+      return 0
+    fi
+    today="$(as_today)"
+    as_insert_row "$WS/register.md" "$SEC_REGISTERED" \
+      "| $name | $(as_cell "迁移保留的模块(发布方不再内置)") | $link | $today |"
+    add_changed register.md
+    printf 'kept %s (holds content: %s row(s), %s path(s); registered as a workspace module)\n' "$name" "$rows" "$npaths"
+    return 0
+  fi
+  tracked="$(git -C "$WS" ls-files -- "$name.md" "$name" 2>/dev/null || true)"
+  if [ "$DRY" -eq 1 ]; then
+    if as_module_registered "$WS/register.md" "$name"; then
+      printf 'DRY-RUN retired %s (would remove its register.md row)\n' "$name"
+    else
+      printf 'DRY-RUN retired %s\n' "$name"
+    fi
+  else
+    # the row goes before the files: a failed row removal deletes nothing, and
+    # a row never outlives the module it describes
+    if [ -f "$WS/register.md" ] && as_remove_row_name "$WS/register.md" "$SEC_REGISTERED" "$name"; then
+      add_changed register.md
+    fi
+    # the directory first: if it still holds an entry the emptiness check could
+    # not see, nothing is deleted and the entry file stays too
+    if [ -d "$dir" ]; then
+      rm -f "$dir/.gitkeep"
+      if ! rmdir "$dir" 2>/dev/null; then
+        as_die "retire-module: $dir still holds entries after the emptiness check — nothing was deleted; inspect it and retire it by hand"
+      fi
+    fi
+    rm -f "$entry" || as_die "retire-module: cannot remove $entry"
+    refresh_register_example "$name"
+    printf 'retired %s\n' "$name"
+  fi
+  # a removed directory is not a git path: stage the tracked files (their
+  # deletion), never the directory itself
+  if [ -n "$tracked" ]; then
+    while IFS= read -r t; do
+      [ -n "$t" ] || continue
+      add_changed "$t"
+    done <<< "$tracked"
+  fi
+  return 0
+}
+
 cmd_relocate() {
-  local src="$1" dst="$2" comps sp dp s_exists=0 d_exists=0
+  local src="$1" dst="$2" comps sp dp s_exists=0 d_exists=0 files="" moved="" f
   ul_rel_path_ok "$src" || as_die "relocate: source must be workspace-relative without '..': $src"
   ul_rel_path_ok "$dst" || as_die "relocate: destination must be workspace-relative without '..': $dst"
   comps="$(ul_symlink_components "$src")"
@@ -671,6 +816,13 @@ cmd_relocate() {
   if [ -e "$sp" ]; then s_exists=1; fi
   if [ -e "$dp" ]; then d_exists=1; fi
   if [ "$s_exists" -eq 1 ] && [ "$d_exists" -eq 0 ]; then
+    # the staging manifest names files, never directories: the tracked ones
+    # under the source travel to their new paths
+    files="$(git -C "$WS" ls-files -- "$src" 2>/dev/null || true)"
+    # read the destination list BEFORE the move: an untracked file under the
+    # source stops existing there after it, and only the tracked ones still
+    # appear via the index
+    moved="$(git -C "$WS" ls-files --cached --others --exclude-standard -- "$src" 2>/dev/null || true)"
     if [ "$DRY" -eq 1 ]; then
       printf 'DRY-RUN relocated %s -> %s\n' "$src" "$dst"
     else
@@ -678,8 +830,21 @@ cmd_relocate() {
       mv "$sp" "$dp" || as_die "relocate: move failed ($src -> $dst)"
       printf 'relocated %s -> %s\n' "$src" "$dst"
     fi
-    add_changed "$src"
-    add_changed "$dst"
+    if [ -n "$files" ]; then
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        add_changed "$f"
+      done <<< "$files"
+    fi
+    # files only, never the destination directory: a directory that is not a
+    # git path makes `git add` refuse the whole manifest, and an all-ignored
+    # source has nothing to stage at all
+    if [ -n "$moved" ]; then
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        add_changed "$dst${f#"$src"}"
+      done <<< "$moved"
+    fi
   elif [ "$s_exists" -eq 0 ] && [ "$d_exists" -eq 1 ]; then
     printf 'already %s\n' "$dst"
   elif [ "$s_exists" -eq 1 ] && [ "$d_exists" -eq 1 ]; then
@@ -691,7 +856,7 @@ cmd_relocate() {
 }
 
 cmd_rewrite_path() {
-  local old="$1" new="$2" rel n tmp _nonl
+  local old="$1" new="$2" rel n tmp _nonl hit=0
   [ -n "$old" ] || as_die "rewrite-path: empty path token"
   case "$old" in *$'\n'*|*$'\r'*) as_die "rewrite-path: path token must be a single line" ;; esac
   case "$new" in *$'\n'*|*$'\r'*) as_die "rewrite-path: replacement must be a single line" ;; esac
@@ -729,7 +894,12 @@ cmd_rewrite_path() {
       printf 'rewritten %s (%s)\n' "$rel" "$n"
     fi
     add_changed "$rel"
+    hit=$((hit + 1))
   done < <(git -C "$WS" ls-files -z --cached --others --exclude-standard 2>/dev/null)
+  # a verb line's result is one of CHANGED / already / nothing: saying nothing
+  # matched keeps a rehearsal reading the line's output from treating an
+  # already-clean workspace as a failed step
+  if [ "$hit" -eq 0 ]; then printf 'nothing\n'; fi
   return 0
 }
 
@@ -771,6 +941,9 @@ case "$VERB" in
     [ "${#ARGS[@]}" -eq 0 ] || usage
     [ "${#BASELINES[@]}" -gt 0 ] || usage
     ;;
+  seed|retire-module)
+    [ "${#ARGS[@]}" -eq 1 ] || usage
+    ;;
   relocate|rewrite-path)
     [ "${#ARGS[@]}" -eq 2 ] || usage
     ;;
@@ -795,8 +968,10 @@ case "$VERB" in
   replace) cmd_replace ;;
   expand-light) cmd_expand_light ;;
   sync-agents-md) cmd_sync_agents_md ;;
+  seed) cmd_seed "${ARGS[0]}" ;;
   relocate) cmd_relocate "${ARGS[0]}" "${ARGS[1]}" ;;
   rewrite-path) cmd_rewrite_path "${ARGS[0]}" "${ARGS[1]}" ;;
+  retire-module) cmd_retire_module "${ARGS[0]}" ;;
   prune) cmd_prune "${ARGS[0]}" ;;
   rollback) cmd_rollback "${ARGS[0]}" ;;
 esac

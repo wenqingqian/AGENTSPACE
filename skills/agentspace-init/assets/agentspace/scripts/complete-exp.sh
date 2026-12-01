@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Close an experiment: move manual doing|todo→done, move row into 最近完成
-# (truncate to 10), snapshot the config names from examples/exp_spec/exp_NNNN/
+# (truncate to 10), snapshot the config names from exp/exp_spec/exp_NNNN/
 # and the tested commit points into exp/index.md, rewrite the status line.
 # Usage: complete-exp.sh <id> <done|failed|abandoned> "result" [--commit "repo@sha[,repo@sha...]"]
 #   A manual still in exp/todo/ is accepted (small experiments may skip the
@@ -58,17 +58,17 @@ if ! as_section_filled "$SRC" "结果"; then
 fi
 
 # Gate: the config contract — every registered experiment carries its configs in
-# examples/exp_spec/exp_NNNN/; refusing to close on an empty dir is the MUST's
+# exp/exp_spec/exp_NNNN/; refusing to close on an empty dir is the MUST's
 # teeth (a one-line README in that dir satisfies it). Pre-guard the dir itself:
 # find on a missing dir dies non-zero under pipefail and would kill the script
 # BEFORE this crafted message — the missing-dir state is exactly doctor [16]'s
-# "missing examples/exp_spec" warning.
-SPEC_DIR="$AS_ROOT/examples/exp_spec/exp_$ID"
+# "missing exp/exp_spec" warning.
+SPEC_DIR="$AS_ROOT/exp/exp_spec/exp_$ID"
 if [ ! -d "$SPEC_DIR" ]; then
-  as_die "examples/exp_spec/exp_$ID/ does not exist — every registered exp must put its experiment configs there (re-run scenarios: restore the dir, or ask the user before recreating it)"
+  as_die "exp/exp_spec/exp_$ID/ does not exist — every registered exp must put its experiment configs there (re-run scenarios: restore the dir, or ask the user before recreating it)"
 fi
 CONFIGS="$(find "$SPEC_DIR" -maxdepth 1 -type f ! -name '.gitkeep' 2>/dev/null | while IFS= read -r c; do basename "$c"; done | paste -sd, -)"
-[ -n "$CONFIGS" ] || as_die "no configs in examples/exp_spec/exp_$ID/ — every registered exp must put its experiment configs there (add the config files, or at minimum a README describing the run settings)"
+[ -n "$CONFIGS" ] || as_die "no configs in exp/exp_spec/exp_$ID/ — every registered exp must put its experiment configs there (add the config files, or at minimum a README describing the run settings)"
 
 # Soft notice: exp_data is the canonical full record — an empty one is usually a
 # forgotten copy (analysis-only exps legitimately produce little; never a block).

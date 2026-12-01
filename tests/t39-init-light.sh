@@ -38,8 +38,8 @@ done
 for f in plan/todo/.gitkeep plan/done/.gitkeep plan/base/.gitkeep; do
   [ -f "$WS/$f" ] || fail "light workspace missing $f"
 done
-for f in iterations.md iterations/index.md exp.md exp/index.md data.md examples.md \
-         utils.md tests.md notes.md register.md handoff/index.md; do
+for f in iterations.md iterations/index.md exp.md exp/index.md env.md \
+         notes.md register.md handoff/index.md data.md utils.md; do
   [ ! -e "$WS/$f" ] || fail "light workspace must NOT contain $f"
 done
 for d in iterations exp data examples utils tests notes handoff; do
@@ -153,17 +153,19 @@ set -e
 [ "$rc" -eq 0 ] || fail "re-init must exit 0 (idempotent report)"
 assert_output_contains "$OUT" "already exists"
 
-# --- 10) mechanical light→full expansion copy converges (doctor green) --------
-mkdir -p "$WS/iterations" "$WS/handoff" "$WS/exp/todo" "$WS/exp/doing" "$WS/exp/done" \
-         "$WS/data" "$WS/examples" "$WS/utils" "$WS/tests" "$WS/notes"
-for f in iterations.md exp.md data.md examples.md utils.md tests.md notes.md register.md; do
-  cp "$FULL_ASSETS/$f" "$WS/$f"
-done
-cp "$FULL_ASSETS/iterations/index.md" "$WS/iterations/index.md"
-cp "$FULL_ASSETS/exp/index.md" "$WS/exp/index.md"
-cp "$FULL_ASSETS/handoff/index.md" "$WS/handoff/index.md"
-touch "$WS/exp/todo/.gitkeep" "$WS/exp/doing/.gitkeep" "$WS/exp/done/.gitkeep" \
-      "$WS/examples/.gitkeep" "$WS/utils/.gitkeep" "$WS/tests/.gitkeep" "$WS/notes/.gitkeep"
+# --- 10) the real light→full expansion converges (doctor green) --------------
+# The verb, not a hand copy: init and expand-light no longer create data/,
+# examples/, utils/ or tests/ (data/utils are on-demand, examples/tests were
+# retired in v1.7.3), so a hand-built fixture would not mirror the tool.
+git -C "$WS" tag pre-update-v1.7.2 HEAD
+OUT="$(bash "$REPO/skills/agentspace-update/scripts/update-assets.sh" "$SB/project" expand-light 2>&1)" \
+  || fail "expand-light failed: $OUT"
+assert_output_contains "$OUT" "created iterations.md"
+[ -f "$WS/iterations.md" ] && [ -f "$WS/exp.md" ] && [ -f "$WS/env.md" ] \
+  || fail "expand-light did not install the full module set"
+[ -d "$WS/exp/todo" ] && [ -d "$WS/handoff" ] || fail "expand-light did not create the full directories"
+[ ! -e "$WS/data" ] && [ ! -e "$WS/examples" ] && [ ! -e "$WS/tests" ] \
+  || fail "expand-light created a retired or on-demand module"
 git -C "$WS" add -A -- . && git -C "$WS" -c user.name=t -c user.email=t@t commit -qm "milestone: light-to-full expansion"
 # module scripts now pass their guard (entry files exist) — iterations flow works
 PLAN2="0002"

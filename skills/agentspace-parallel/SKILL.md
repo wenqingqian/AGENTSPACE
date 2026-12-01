@@ -64,7 +64,7 @@ A parallel session **assumes nothing** about the project. Read each row:
 | Workspace rules / mode | project-root `AGENTS.md` (or `AGENTSPACE/AGENTS.md`) | general constraints; confirm AGENTSPACE/ exists |
 | Registered repos | `AGENTSPACE/.agentspace-repos` + `scripts/repos.sh --list` | worktree candidate set; commit-gate scope |
 | Mainline branch per repo | `git -C <repo> branch --show-current` on each main checkout | branch baseline |
-| Verification assets | `AGENTSPACE/tests.md` (test-script index) | basis for §8.0 tiering; **a project may have no long gate** (unit tests only, or neither) |
+| Verification assets | `AGENTSPACE/env.md` (environment) and the code repos' test scripts | basis for §8.0 tiering; **a project may have no long gate** (unit tests only, or neither) |
 | Active plans / iterations + **change-surface declarations** | `plan.md` todo table + `iterations.md` in-progress table + each plan doc | input to §2's informational intersection scan (the §7a gap preview) |
 | Dependency wiring | each repo's env scripts (env.sh-style) and AGENTS.md | §3 step 2 redirection |
 | Scripts self-lock | `grep -n 'as_lock' AGENTSPACE/scripts/lib.sh` | §6.1 precondition; if absent, the ledger lock also covers script calls |
@@ -175,8 +175,8 @@ plugin), script calls also fall under §6.2's ledger lock.
 
 `.locks/ledger/` — while held, you may:
 
-1. **Read-modify-write shared index rows of content docs**: entry tables in notes.md / tests.md /
-   examples.md / utils.md / register etc. (concurrent appends lose rows). Creating a new content
+1. **Read-modify-write shared index rows of content docs**: entry tables in notes.md / env.md / data.md /
+   utils.md / register etc. (concurrent appends lose rows). Creating a new content
    doc body may happen outside the lock (unique filename — **prefix it with the plan/iteration
    id** so two sessions can never collide); its index row goes in under the lock.
 2. **AGENTSPACE git milestone commits**: the atomic window of `git add <explicit file list of THIS

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Consistency check: entry tables / full indexes ↔ filesystem.
 # Issues reported; tier-1 repairs (latest symlink, orphan table rows, missing
-# notes.md rows, dangling handoff index rows) applied with --fix only.
+# notes.md rows, dangling handoff index rows) applied with --fix only. Check
+# [18] is report-only: organization hints ([hint] lines) never change the exit
+# code and never block a wrap-up.
 # Semantic issues are always reported, never auto-fixed.
 # Usage: doctor.sh [--fix]
 set -euo pipefail
@@ -493,9 +495,13 @@ if [ -d "$HO_DIR" ]; then
 fi
 
 # ---- 12. register: module rows ↔ module files ----
-# register-module.sh contract: a registered module owns NAME.md + NAME/ in the
-# workspace root. Report-only — re-creating a module requires user
-# confirmation (register discipline), so doctor never auto-repairs here.
+# register-module.sh contract: a registered module owns NAME.md or NAME/ in the
+# workspace root — at least one of the two. A migration keeps a module whose
+# directory outlived its entry file (or the reverse) and registers it with
+# --adopt, which creates nothing; a module with neither half is a broken row.
+# The section itself must exist exactly once: an update inserts rows into it.
+# Report-only — re-creating a module requires user confirmation (register
+# discipline), so doctor never auto-repairs here.
 echo "[12] register consistency"
 if [ -f "$AS_ROOT/register.md" ]; then
   mods="$(awk -F'|' -v sec="## $SEC_REGISTERED" '
@@ -511,9 +517,16 @@ if [ -f "$AS_ROOT/register.md" ]; then
       warn "register.md malformed module name: \"$m\" (expected lowercase alphanumeric/hyphen)"
       continue
     fi
-    [ -f "$AS_ROOT/$m.md" ] || warn "register.md: module $m missing $m.md (register-module.sh contract: NAME.md + NAME/)"
-    [ -d "$AS_ROOT/$m/" ] || warn "register.md: module $m missing $m/ directory (register-module.sh contract: NAME.md + NAME/)"
+    if [ ! -f "$AS_ROOT/$m.md" ] && [ ! -d "$AS_ROOT/$m/" ]; then
+      warn "register.md: module $m has neither $m.md nor $m/ (register-module.sh contract: at least one of the two)"
+    fi
   done <<< "$mods"
+  n_sec="$(awk -v sec="## $SEC_REGISTERED" '$0 ~ ("^" sec "[[:space:]]*$") { n++ } END { print n + 0 }' "$AS_ROOT/register.md" 2>/dev/null || true)"
+  if [ "${n_sec:-0}" -eq 0 ]; then
+    warn "register.md: the \"## $SEC_REGISTERED\" section is missing — an update cannot register a module row into it (restore the heading from templates/register.md)"
+  elif [ "${n_sec:-0}" -gt 1 ]; then
+    warn "register.md: the \"## $SEC_REGISTERED\" section appears ${n_sec} times — an update would pick the first one"
+  fi
 fi
 
 # ---- 13. standalone external-dependency discipline ----
@@ -889,18 +902,18 @@ if [ -f "$AS_ROOT/exp/index.md" ] || [ -d "$AS_ROOT/exp" ]; then
     warn "exp/index.md row exp_$id has no manual in exp/todo|doing|done/"
   done
   # exp_spec (tracked): bidirectional
-  if [ -d "$AS_ROOT/examples/exp_spec" ]; then
-    for d in "$AS_ROOT"/examples/exp_spec/exp_[0-9]*; do
+  if [ -d "$AS_ROOT/exp/exp_spec" ]; then
+    for d in "$AS_ROOT"/exp/exp_spec/exp_[0-9]*; do
       [ -d "$d" ] || continue
       sid="$(basename "$d" | sed 's/^exp_//')"
       grep -q "^| *$sid *|" "$AS_ROOT/exp/index.md" 2>/dev/null \
-        || warn "examples/exp_spec/exp_$sid has no exp/index.md row (orphan config dir)"
+        || warn "exp/exp_spec/exp_$sid has no exp/index.md row (orphan config dir)"
     done
   fi
   while IFS= read -r id; do
     [ -n "$id" ] || continue
-    [ -d "$AS_ROOT/examples/exp_spec/exp_$id" ] \
-      || warn "exp_$id: missing examples/exp_spec/exp_$id/ (config contract — new-exp.sh creates it)"
+    [ -d "$AS_ROOT/exp/exp_spec/exp_$id" ] \
+      || warn "exp_$id: missing exp/exp_spec/exp_$id/ (config contract — new-exp.sh creates it)"
   done <<< "$idx_ids"
   # exp_data (local-only): dir → row only
   if [ -d "$AS_ROOT/exp/exp_data" ]; then
@@ -1080,6 +1093,42 @@ if [ -d "$AS_ROOT/plan/base" ] || grep -q '^| *base:' "$AS_ROOT/plan/index.md" 2
     done
   done <<< "$link_rows"
 fi
+
+# ---- 18. organization hints (report-only) ----
+# The newer layout conventions are advisory by design: where a file sits never
+# invalidates a workspace. [hint] lines are printed for the agent and the user
+# to act on when convenient; they are not issues and never change the exit code.
+echo "[18] organization hints"
+hint() { printf '  [hint] %s\n' "$*"; }
+for m in data utils; do
+  [ -d "$AS_ROOT/$m" ] || continue
+  n=0
+  for f in "$AS_ROOT/$m"/*; do
+    [ -f "$f" ] || continue
+    case "$f" in *.gitkeep|*/README.md) continue ;; esac
+    n=$((n + 1))
+  done
+  if [ "$n" -gt 0 ]; then
+    hint "$m/ holds $n file(s) at the top level; group by topic under $m/<topic>/"
+  fi
+done
+# A glob, not a find pipeline: [hint] output may never abort the check (an
+# unreadable directory makes find exit non-zero and pipefail takes the whole
+# script down before the summary). The glob also skips dotfiles, so a
+# .gitkeep-only data/ stays quiet.
+for d in "$AS_ROOT"/iterations/iteration_*/data; do
+  [ -d "$d" ] || continue
+  if [ -d "$d/runs" ]; then continue; fi
+  n=0
+  for f in "$d"/*; do
+    [ -f "$f" ] || continue
+    case "$f" in *.patch) continue ;; esac
+    n=$((n + 1))
+  done
+  if [ "$n" -gt 0 ]; then
+    hint "$(basename "$(dirname "$d")")/data/ holds $n loose file(s) and no runs/; one run one directory under data/runs/r<N>/ (see the readme 运行记录)"
+  fi
+done
 
 echo
 echo "== Done: $issues issues, $fixed auto-repaired =="

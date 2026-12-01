@@ -23,7 +23,7 @@ as_require_module exp.md exp
 # INSIDE the open exp); only done/ reopens.
 for cand in todo doing; do
   [ -n "$(ls "$AS_ROOT/exp/$cand"/exp_"$ID"-*.md 2>/dev/null | head -1 || true)" ] \
-    && as_die "exp_$ID is still open ($cand) — append the follow-up round into it (manual 轮次 section + examples/exp_spec/ + exp_data/); no reopen needed"
+    && as_die "exp_$ID is still open ($cand) — append the follow-up round into it (manual 轮次 section + exp/exp_spec/ + exp_data/); no reopen needed"
 done
 SRC="$(ls "$AS_ROOT/exp/done"/exp_"$ID"-*.md 2>/dev/null | head -1 || true)"
 [ -n "$SRC" ] || as_die "exp_$ID not in exp/done/ (does not exist or not closed — run doctor.sh on status anomalies)"
@@ -76,6 +76,6 @@ awk -v new="$STATUS_EXP_DOING" '
 ' "$AS_ROOT/$DEST" > "$tmp" || { rm -f "$tmp"; as_die "closed status line not found in $DEST"; }
 as_atomic_write "$AS_ROOT/$DEST" "$tmp"
 
-echo "exp_$ID → doing ($DEST) — 后续轮次归并: 手册\"轮次\"节追加 + 配置入 examples/exp_spec/ + 数据入 exp_data/"
+echo "exp_$ID → doing ($DEST) — 后续轮次归并: 手册\"轮次\"节追加 + 配置入 exp/exp_spec/ + 数据入 exp_data/"
 echo "Next: close again only when the GOAL is concluded (complete-exp.sh $ID <done|failed|abandoned> \"result\")"
 as_commit_hint "exp: reopen $ID" exp.md exp/index.md exp/done "$DEST"

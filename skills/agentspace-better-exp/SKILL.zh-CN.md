@@ -5,13 +5,13 @@ description: 实验设计盘问(AGENTSPACE 工作区, x-grilling 风格)。仅�
 
 # 更好的实验 (agentspace-better-exp)
 
-> 实验特化的讯问: 在实验开跑、exp 登记之前, 与用户对齐实验设计。工作区机制(exp 脚本、examples/exp_spec/、exp_data/)由项目的 AGENTSPACE AGENTS.md 承担 —— 本 skill 只管思考纪律, 不管文件管道。
+> 实验特化的讯问: 在实验开跑、exp 登记之前, 与用户对齐实验设计。工作区机制(exp 脚本、exp/exp_spec/、exp_data/)由项目的 AGENTSPACE AGENTS.md 承担 —— 本 skill 只管思考纪律, 不管文件管道。
 
 ## 0. 铁律
 
 1. **仅在确认后启动** — 本 skill 在用户经 agentspace-exp 触发器选择登记该实验之后激活(显式 /agentspace-exp 要求, 或接受了你的一次性提议)。绝不为了发起提议本身而激活; 绝不登记开发收尾的正确性验证。
 2. **每次只问一个问题** — 得到回答后再问下一个; 每个问题都附你的推荐答案(讯问者不是空白提问机)。
-3. **事实与决策分离** — 能从环境读到的东西(仓库状态、既有配置、tests.md 环境、utils 工具、历史 notes/iterations)一律查, 不问用户。只有真正的决策才交给用户。
+3. **事实与决策分离** — 能从环境读到的东西(仓库状态、既有配置、env.md 环境、按需启用时的 utils 工具、历史 notes/iterations)一律查, 不问用户。只有真正的决策才交给用户。
 4. **无共识不开跑** — 用户确认达成共识之前, 实验既不登记也不运行; 手册的"实验问题与范围"与"假设与预期"两节就是这份共识的书面证据。
 5. **先覆盖后深挖** — §1 的每一轴至少触及一次; 只有用户明确说某轴不适用才跳过。
 
@@ -42,7 +42,7 @@ description: 实验设计盘问(AGENTSPACE 工作区, x-grilling 风格)。仅�
 
 ### 轴 4 — 数据完整
 
-- 汇总 ↔ 细节链 — 每次运行的原始日志落 exp/exp_data/exp_NNNN/, 配置落 examples/exp_spec/exp_NNNN/; 单次运行的元数据(日期/commit/种子/时长)随记。
+- 汇总 ↔ 细节链 — 每次运行的原始日志落 exp/exp_data/exp_NNNN/, 配置落 exp/exp_spec/exp_NNNN/; 单次运行的元数据(日期/commit/种子/时长)随记。
 - 细节要支撑事后复算 — 后续报告(agentspace-better-exp-report)只能和现在留下的数据一样完整。
 - 关联 iteration — 已存在于 iteration_NNNN/data/ 的产物复制进 exp_data; exp_data 是权威全量记录。
 - 追问示例 — "下周某个数字看着不对劲, 哪个文件能告诉你它出自哪个种子、哪个 commit?"; "别人能只凭这些文件重建出汇总表吗?"
@@ -58,7 +58,7 @@ description: 实验设计盘问(AGENTSPACE 工作区, x-grilling 风格)。仅�
 
 把确认后的答案沉淀进 exp 手册(templates/exp-manual.md):
 
-- "实验问题与范围" ← 轴 1; "假设与预期" ← 轴 5(判据 + 预算); "方案与配置" ← 轴 2–3, examples/exp_spec/exp_NNNN/ 内每个配置文件一行说明登记。
+- "实验问题与范围" ← 轴 1; "假设与预期" ← 轴 5(判据 + 预算); "方案与配置" ← 轴 2–3, exp/exp_spec/exp_NNNN/ 内每个配置文件一行说明登记。
 
 然后登记 — `scripts/new-exp.sh "标题" [--plan NNNN] [--iteration NNNN]`(标题 slug 规则与 plan 相同 — 小写英文单词、数字、单个连字符)。开跑与关闭遵循工作区 AGENTS.md 的 Modules: exp 节。
 

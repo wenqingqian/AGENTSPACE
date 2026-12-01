@@ -1,21 +1,47 @@
 #!/usr/bin/env bash
-# Register an on-demand extension module: generate <name>.md entry + <name>/ directory,
-# insert row in register.md. Agent must confirm with user before calling.
-# Usage: register-module.sh <name> "purpose"
+# Register a workspace module: insert its row in register.md.
+#   register-module.sh <name> "purpose"           create <name>.md + <name>/
+#   register-module.sh --adopt <name> ["purpose"] register a module that is
+#       already in the workspace (a migration kept it, e.g. examples or tests
+#       with content): nothing is created, only the register.md row.
+# Agent must confirm with user before calling.
+# Usage: register-module.sh <name> "purpose" | --adopt <name> ["purpose"]
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
+MODE="create"
+if [ "${1:-}" = "--adopt" ]; then MODE="adopt"; shift; fi
 NAME="${1:-}"
 PURPOSE="${2:-}"
-[ -n "$NAME" ] && [ -n "$PURPOSE" ] || as_die "Usage: register-module.sh <name> \"purpose\""
+if [ "$MODE" = create ] && [ -z "$PURPOSE" ]; then
+  as_die "Usage: register-module.sh <name> \"purpose\" | --adopt <name> [\"purpose\"]"
+fi
+[ -n "$NAME" ] || as_die "Usage: register-module.sh <name> \"purpose\" | --adopt <name> [\"purpose\"]"
 [[ "$NAME" =~ ^[a-z0-9][a-z0-9-]*$ ]] || as_die "Module name must be lowercase alphanumeric/hyphen: $NAME"
-[ ! -e "$AS_ROOT/$NAME.md" ] && [ ! -e "$AS_ROOT/$NAME" ] || as_die "Module already exists: $NAME"
 
 # Light-workspace guard (lib.sh): module registration extends the full
 # workspace shape — refuse before any read or mutation.
 as_require_module register.md register
 
 DATE="$(as_today)"
+
+if [ "$MODE" = adopt ]; then
+  if [ ! -e "$AS_ROOT/$NAME.md" ] && [ ! -e "$AS_ROOT/$NAME" ]; then
+    as_die "nothing to adopt: neither $NAME.md nor $NAME/ exists"
+  fi
+  if as_module_registered "$AS_ROOT/register.md" "$NAME"; then
+    as_die "module already registered: $NAME (register.md carries its row)"
+  fi
+  [ -n "$PURPOSE" ] || PURPOSE="已存在模块(迁移收养, 见入口文件)"
+  if [ -f "$AS_ROOT/$NAME.md" ]; then LINK="[$NAME.md]($NAME.md)"; else LINK="-"; fi
+  as_lock
+  as_insert_row "$AS_ROOT/register.md" "$SEC_REGISTERED" \
+    "| $NAME | $(as_cell "$PURPOSE") | $LINK | $DATE |"
+  echo "Module adopted: $NAME (registered without creating anything)"
+  exit 0
+fi
+
+[ ! -e "$AS_ROOT/$NAME.md" ] && [ ! -e "$AS_ROOT/$NAME" ] || as_die "Module already exists: $NAME (use --adopt to register it)"
 
 as_lock
 

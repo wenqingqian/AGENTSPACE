@@ -1,5 +1,5 @@
 {
-  "version": "1.7.2",
+  "version": "1.7.3",
   "files": {
     "AGENTS.md": {
       "type": "content",
@@ -12,16 +12,10 @@
         "Layout": {},
         "Modules": {
           "subsections": [
-            "plan — tasks (plan.md + plan/)",
-            "iterations — code-change iterations (iterations.md + iterations/)",
+            "plan and iterations — tasks and code-change steps",
             "exp — experiment records (exp.md + exp/)",
-            "data — shared data (data.md + data/)",
-            "examples — experiment configs (examples.md + examples/)",
-            "utils — reusable tools (utils.md + utils/)",
-            "tests — environment and tests (tests.md + tests/)",
-            "notes — persistent knowledge (notes.md + notes/)",
-            "register — on-demand modules (register.md)",
-            "handoff — one-shot session handoffs (handoff/)"
+            "env, data and utils — environment and on-demand modules",
+            "notes, register and handoff"
           ]
         },
         "Reading Rules": {},
@@ -205,6 +199,18 @@
         }
       }
     },
+    "env.md": {
+      "type": "content",
+      "managedBy": "agent",
+      "sections": {
+        "实验环境": {
+          "columns": [
+            "项",
+            "值"
+          ]
+        }
+      }
+    },
     "register.md": {
       "type": "view",
       "managedBy": "scripts",
@@ -217,41 +223,6 @@
             "注册日期"
           ],
           "maxRows": null
-        }
-      }
-    },
-    "utils.md": {
-      "type": "content",
-      "managedBy": "agent",
-      "sections": {
-        "_default": {
-          "columns": [
-            "工具",
-            "用途",
-            "何时使用",
-            "用法",
-            "链接"
-          ]
-        }
-      }
-    },
-    "tests.md": {
-      "type": "content",
-      "managedBy": "agent",
-      "sections": {
-        "实验环境": {
-          "columns": [
-            "项",
-            "值"
-          ]
-        },
-        "测试脚本": {
-          "columns": [
-            "脚本",
-            "目的",
-            "用法",
-            "链接"
-          ]
         }
       }
     },
@@ -292,6 +263,7 @@
         "代码变更 (diff)",
         "相关实验",
         "环境",
+        "运行记录",
         "结果",
         "data 产物清单",
         "日志"
@@ -352,6 +324,10 @@
       "type": "script",
       "managedBy": "plugin"
     },
+    "scripts/optional-module.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
     "scripts/start-exp.sh": {
       "type": "script",
       "managedBy": "plugin"
@@ -379,34 +355,6 @@
     ".gitignore": {
       "type": "config",
       "managedBy": "plugin"
-    },
-    "data.md": {
-      "type": "content",
-      "managedBy": "agent",
-      "sections": {
-        "数据清单": {
-          "columns": [
-            "名称",
-            "说明",
-            "来源",
-            "链接"
-          ]
-        }
-      }
-    },
-    "examples.md": {
-      "type": "content",
-      "managedBy": "agent",
-      "sections": {
-        "配置清单": {
-          "columns": [
-            "配置",
-            "说明",
-            "关联测试",
-            "链接"
-          ]
-        }
-      }
     },
     "handoff/index.md": {
       "type": "index",
@@ -464,6 +412,20 @@
         "用户审核记录"
       ]
     },
+    "templates/entry-data.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "数据清单"
+      ]
+    },
+    "templates/entry-utils.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "工具清单"
+      ]
+    },
     "scripts/new-base-plan.sh": {
       "type": "script",
       "managedBy": "plugin"
@@ -481,13 +443,14 @@
     "plan",
     "iterations",
     "exp",
-    "data",
-    "examples",
-    "utils",
-    "tests",
+    "env",
     "notes",
     "register",
     "handoff"
+  ],
+  "optionalModules": [
+    "data",
+    "utils"
   ],
   "constants": {
     "SEC_TODO": "Todo",

@@ -87,8 +87,11 @@ edit(A, "- 状态自检: `scripts/status.sh`; 一致性检查与修复: `scripts
         "v0.2.0", "AGENTS.md 纪律: 禁止读取 bullet")
 
 # --- v0.2.1: data + examples modules (bullet wording per the current v0.2.1 archive) ---
+# data/examples/utils were built-in modules back then; the files are gone from
+# today's assets, so the replay writes the minimal fixtures the era's ops edit
 os.makedirs(f"{WS}/data", exist_ok=True); os.makedirs(f"{WS}/examples", exist_ok=True)
-cp_asset("data.md", "data.md"); cp_asset("examples.md", "examples.md"); cp_asset("utils.md", "utils.md")
+open(f"{WS}/examples.md", "w", encoding="utf-8").write(
+    "# Examples 实验配置\n\n> tests/ 放入口脚本(如何跑), examples/ 放配置(用什么参数跑)。\n")
 edit(A, "├── utils.md + utils/  ← 复用工具(做图/机器状态/运行状态/日志分析等)",
         "├── data.md + data/    ← 公用数据(训练集/模型权重/软连接; 全部 gitignore)\n├── examples.md + examples/ ← 可复用实验配置(YAML/JSON); 与 tests/ 配合(脚本在 tests/, 配置在 examples/)\n├── utils.md + utils/  ← 复用工具(做图/机器状态/运行状态/日志分析等)",
         "v0.2.1", "AGENTS.md 结构树: data/examples 行")
@@ -156,8 +159,6 @@ edit(f"{WS}/notes.md", "| 主题 | 一句话结论 | 来源 | 日期 | 链接 |\
         "v0.2.7", "notes.md 表头 6 列")
 
 # --- v0.2.8: entry-file guidance rows ---
-cp_asset("data.md", "data.md"); cp_asset("examples.md", "examples.md"); cp_asset("utils.md", "utils.md")
-
 # --- v0.2.12: notes 回链 clause ---
 edit(A, "- **when/how**: plan 完成时回顾 iterations 提炼教训、或发现坑时立即记录; 每条笔记必须带\"来源\"(plan:NNNN / iteration_NNNN); 建议打主题\"标签\"便于检索聚合; 模板 templates/note.md",
         "- **when/how**: plan 完成时回顾 iterations 提炼教训、或发现坑时立即记录; 每条笔记必须带\"来源\"(plan:NNNN / iteration_NNNN); 由 iteration 提炼的笔记在\"详情\"中回链该 iteration 的 readme; 建议打主题\"标签\"便于检索聚合; 模板 templates/note.md",
@@ -511,6 +512,21 @@ if "agents_md_additions_kept: 0" not in r.stdout:
     log("v1.7.2", "AGENTS.md sync", "FAILED", "a pristine workspace must have no additions: " + r.stdout.strip()[-300:])
     sys.exit(1)
 log("v1.7.2", "AGENTS.md sync (changelog sync line)", "applied", "pristine: no additions kept")
+shutil.copy2(A, f"{os.path.dirname(WS)}/AGENTS.at-v1.7.2.md")
+
+# --- v1.7.3: sync idempotence. The previous step already synced against the
+#     current (v1.7.3) asset, so this baseline pair can only prove the no-op
+#     path. The real taxonomy migration from the archived v1.7.2 asset is
+#     covered end-to-end by t47; this step asserts the replay does not regress
+#     the taxonomy sections on a second sync.
+r = subprocess.run(
+    f"bash {REPO}/skills/agentspace-update/scripts/update-assets.sh {os.path.dirname(WS)} "
+    f"sync-agents-md --baseline {ARCH}/v1.7.2/agents-md-full.md --baseline {ARCH}/v1.7.2/agents-md-light.md",
+    shell=True, capture_output=True, text=True)
+if r.returncode != 0 or "same AGENTS.md" not in r.stdout:
+    log("v1.7.3", "AGENTS.md sync (idempotence, same asset)", "FAILED", (r.stdout + r.stderr).strip()[-300:])
+    sys.exit(1)
+log("v1.7.3", "AGENTS.md sync (idempotence, same asset)", "applied", "an already-synced file is a no-op")
 
 # ---------- STEP 8c: version markers ----------
 r = subprocess.run(f"cd {WS} && bash {REPO}/skills/agentspace-update/scripts/update-version.sh {os.path.dirname(WS)} {CUR}",
@@ -561,27 +577,34 @@ assert_contains "$OLD" "**默认走宿主 agent 的原生 worktree 能力**"    
 assert_not_contains "$OLD" "多 plan 并行开发走 agentspace-parallel skill"  # v1.7.0: 旧默认路由不残留
 assert_contains "$OLD" "一个 plan 每仓库恰好一个 squash commit"           # v1.7.0: 合回形态规则 (8b)
 
-# --- after the sync era: the same rules, in the English document ---
+# --- after the v1.7.2 sync: the same rules, in the English document ---
+V172="$SB/project/AGENTS.at-v1.7.2.md"
+[ -f "$V172" ] || fail "the v1.7.2 state was not saved by the replay"
 assert_contains "$WS/.agentspace-version.json" "\"version\": \"$CUR\""
 assert_contains "$WS/.agentspace-architecture.json" "\"version\": \"$CUR\""
-assert_contains "$WS/AGENTS.md" "## agentspace mode"
-assert_contains "$WS/AGENTS.md" "hybrid"
-for h in "## Project Overview" "## Host Repositories" "## Registered Code Repositories" "## Layout" "## Modules" "## Reading Rules" "## Discipline" "## User Rules"; do
-  assert_contains "$WS/AGENTS.md" "$h"
+for h in "## agentspace mode" "## Project Overview" "## Host Repositories" "## Registered Code Repositories" "## Layout" "## Modules" "## Reading Rules" "## Discipline" "## User Rules"; do
+  assert_contains "$V172" "$h"
 done
-assert_contains "$WS/AGENTS.md" "**[MUST] Guard the user rules"        # v1.1.0 rule survives the rename
-assert_contains "$WS/AGENTS.md" "**[MUST] Base plans are immutable"     # v1.5.0
-assert_contains "$WS/AGENTS.md" "[--claim NNNN]"                       # v1.5.2
-assert_contains "$WS/AGENTS.md" "one exp = one goal"                   # v1.6.1
-assert_contains "$WS/AGENTS.md" "Follow-up rounds fold into the open exp"
-assert_contains "$WS/AGENTS.md" "native worktree feature"              # v1.7.0
-assert_contains "$WS/AGENTS.md" "exactly one squash commit per repo per plan"
-assert_contains "$WS/AGENTS.md" "git -C AGENTSPACE add -- <changed paths>"   # v1.7.2: explicit-path staging
-# no pre-English heading and no Chinese managed text survives the sync
-if grep -qE '^## (项目简介|根仓库简介|关键代码仓库|结构|模块|读取规则|纪律|用户规则)' "$WS/AGENTS.md"; then
+assert_contains "$V172" "hybrid"
+assert_contains "$V172" "**[MUST] Guard the user rules"        # v1.1.0 rule survives the rename
+assert_contains "$V172" "**[MUST] Base plans are immutable"     # v1.5.0
+assert_contains "$REPO/skills/agentspace-update/versions/v1.7.2/agents-md-full.md" "[--claim NNNN]"   # v1.5.2 (the decision table moved commands into the skill)
+assert_contains "$V172" "one exp = one goal"                   # v1.6.1
+assert_contains "$V172" "Follow-up rounds fold into the open exp"
+assert_contains "$V172" "native worktree feature"              # v1.7.0
+assert_contains "$V172" "exactly one squash commit per repo per plan"
+assert_contains "$V172" "git -C AGENTSPACE add -- <changed paths>"   # v1.7.2: explicit-path staging
+assert_not_contains "$V172" "workspace additions kept by the update"   # pristine: nothing was added
+if grep -qE '^## (项目简介|根仓库简介|关键代码仓库|结构|模块|读取规则|纪律|用户规则)' "$V172"; then
   fail "a Chinese section heading survived the sync"
 fi
-assert_not_contains "$WS/AGENTS.md" "workspace additions kept by the update"   # pristine: nothing was added
+# --- the taxonomy release: env.md replaces tests.md, data and utils are on
+#     demand, examples and tests are gone from the module list ---
+assert_contains "$WS/AGENTS.md" "### env, data and utils — environment and on-demand modules"
+assert_not_contains "$WS/AGENTS.md" "### tests — environment and tests"
+assert_not_contains "$WS/AGENTS.md" "### examples — experiment configs"
+assert_contains "$WS/AGENTS.md" "exp/exp_spec/exp_NNNN/"
+assert_contains "$WS/AGENTS.md" "optional-module.sh enable data"
 [ -f "$WS/scripts/parallel-workspace.sh" ] || fail "parallel-workspace.sh missing after 8a (kept, deprecated)"
 assert_not_contains "$WS/templates/plan.md" "agentspace-parallel"                 # v1.7.0: 模板注释中性化 (8a)
 [ -f "$WS/scripts/reopen-exp.sh" ] || fail "v1.6.1 reopen-exp.sh missing after 8a"

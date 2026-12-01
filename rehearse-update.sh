@@ -125,17 +125,39 @@ else
   HAS_8B=no
   echo "  8b: none (no hand-written AGENTS.md text op)"
 fi
-RETIRED="$(sed -n 's/^Retired paths:[[:space:]]*//p' "$CL" 2>/dev/null | grep -o '`[^`]*`' | tr -d '`' || true)"
+# The line is a sub-item of the changelog's verification step, so it is
+# indented: match it with its indentation, not at column 0.
+RETIRED="$(sed -n 's/^[[:space:]]*Retired paths:[[:space:]]*//p' "$CL" 2>/dev/null | grep -o '`[^`]*`' | tr -d '`' || true)"
 RET_ARGS=()
+N_RETIRED=0
 if [ -n "$RETIRED" ]; then
   RET_ARGS=(--retired)
-  while IFS= read -r t; do [ -n "$t" ] && RET_ARGS+=("$t") || true; done <<< "$RETIRED"
-  echo "  retired paths: $((${#RET_ARGS[@]} - 1)) token(s) feeding the reference checks"
+  while IFS= read -r t; do
+    if [ -n "$t" ]; then RET_ARGS+=("$t"); fi
+  done <<< "$RETIRED"
+  N_RETIRED=$((${#RET_ARGS[@]} - 1))
 fi
+# A release that moves or retires a path carries a mapping table
+# (DEVELOPMENT.md rule 8); a retired-path contract that parses to zero tokens is
+# a dead check, and silence here is how a release ships unverified.
+if [ "$N_RETIRED" -eq 0 ] && grep -q '^[[:space:]]*|[[:space:]]*旧路径[[:space:]]*|' "$CL" 2>/dev/null; then
+  bad "changelog carries a path mapping table but its \"Retired paths:\" line parsed to zero tokens — the reference census would not run"
+fi
+echo "  retired paths: $N_RETIRED token(s) feeding the reference checks"
 # Mechanical steps are mandatorily spelled as script verbs (DEVELOPMENT.md
 # rule 7): every such line in the changelog is executed in the sandboxes below
-# — a rehearsal that never ran the migration's verbs proves nothing.
-VERB_LINES="$(grep -E '^[[:space:]]*bash .*(relocate|rewrite-path|prune) ' "$CL" 2>/dev/null | sed 's/^[[:space:]]*//' || true)"
+# — a rehearsal that never ran the migration's verbs proves nothing. The
+# AGENTS.md sync runs BEFORE them: a path rewrite that came first would turn
+# old managed lines into "workspace additions" that survive the sync, so a
+# changelog must place its sync line ahead of its verb lines.
+VERB_LINES="$(grep -E '^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|prune) ' "$CL" 2>/dev/null | sed 's/^[[:space:]]*//' || true)"
+SYNC_AT="$(awk '/^[[:space:]]*bash .*sync-agents-md --baseline/ { print NR; exit }' "$CL")"
+if [ "$HAS_SYNC" = yes ] && [ -n "$VERB_LINES" ]; then
+  VERB_AT="$(awk '/^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|prune) / { print NR; exit }' "$CL")"
+  if [ -n "$SYNC_AT" ] && [ -n "$VERB_AT" ] && [ "$SYNC_AT" -gt "$VERB_AT" ]; then
+    bad "changelog places its AGENTS.md sync line (line $SYNC_AT) after a mechanical verb (line $VERB_AT) — the sync must come first (DEVELOPMENT.md rule 7)"
+  fi
+fi
 
 # --- marker-line harness (only a sync-carrying changelog) ---------------------
 # lineno<TAB>class<TAB>key<TAB>heading of every "## " heading of an AGENTS.md,
@@ -370,36 +392,10 @@ run_path() {
   fi
   rec_8a="8a: PASS (update-assets.sh replace — $N_REPL replaced, $N_SAME unchanged; .gitignore user lines kept: ${GI_LINES:-0})"
 
-  # 5) mechanical verbs from the changelog
-  echo "== 5/9 changelog mechanical verbs (relocate / rewrite-path / prune) =="
-  if [ -n "$VERB_LINES" ]; then
-    while IFS= read -r line; do
-      [ -n "$line" ] || continue
-      N_VERBS=$((N_VERBS + 1))
-      line="${line//\$PLUGIN_ROOT/$ROOT}"
-      line="${line//\$PROJECT_ROOT/$PROJ}"
-      echo "  \$ $line"
-      VB_RC=0
-      VB_OUT="$(eval "$line" 2>&1)" || VB_RC=$?
-      printf '%s\n' "$VB_OUT" | sed 's/^/    /'
-      if [ "$VB_RC" -ne 0 ]; then
-        bad "verb failed (exit $VB_RC): $line"
-        continue
-      fi
-      if ! printf '%s\n' "$VB_OUT" | grep -Eq '^(CHANGED |already |nothing)'; then
-        bad "verb produced no CHANGED/already/nothing result: $line"
-        continue
-      fi
-      while IFS= read -r p; do [ -n "$p" ] && MANIFEST+=("$p") || true; done <<< "$(printf '%s\n' "$VB_OUT" | sed -n 's/^CHANGED //p')"
-    done <<< "$VERB_LINES"
-  else
-    echo "  skipped (no mechanical verb lines in this changelog)"
-  fi
-
-  # 6) AGENTS.md baseline sync: the changelog's sync line, or — for a light
+  # 5) AGENTS.md baseline sync: the changelog's sync line, or — for a light
   # workspace in a chain without one — the expansion sync with the light asset
   # of the workspace's own version
-  echo "== 6/9 AGENTS.md sync =="
+  echo "== 5/9 AGENTS.md sync =="
   # The light path runs the changelog's own sync line, so that line must name
   # this release's light baseline too: one naming only the full asset would
   # leave every light workspace on stale light text, and the rehearsal would
@@ -447,6 +443,32 @@ run_path() {
     echo "  skipped (no sync line in this changelog)"
   fi
 
+  # 6) mechanical verbs from the changelog
+  echo "== 6/9 changelog mechanical verbs (seed / relocate / rewrite-path / retire-module / prune) =="
+  if [ -n "$VERB_LINES" ]; then
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      N_VERBS=$((N_VERBS + 1))
+      line="${line//\$PLUGIN_ROOT/$ROOT}"
+      line="${line//\$PROJECT_ROOT/$PROJ}"
+      echo "  \$ $line"
+      VB_RC=0
+      VB_OUT="$(eval "$line" 2>&1)" || VB_RC=$?
+      printf '%s\n' "$VB_OUT" | sed 's/^/    /'
+      if [ "$VB_RC" -ne 0 ]; then
+        bad "verb failed (exit $VB_RC): $line"
+        continue
+      fi
+      if ! printf '%s\n' "$VB_OUT" | grep -Eq '^(CHANGED |created |already |nothing$|retired |kept |relocated |rewritten |pruned )'; then
+        bad "verb produced no result line (created/already/nothing/retired/kept): $line"
+        continue
+      fi
+      while IFS= read -r p; do [ -n "$p" ] && MANIFEST+=("$p") || true; done <<< "$(printf '%s\n' "$VB_OUT" | sed -n 's/^CHANGED //p')"
+    done <<< "$VERB_LINES"
+  else
+    echo "  skipped (no mechanical verb lines in this changelog)"
+  fi
+
   # 7) 8c: version markers
   echo "== 7/9 apply 8c (update-version.sh + architecture.json) =="
   bash "$US/update-version.sh" "$PROJ" "$NEW" >/dev/null
@@ -464,7 +486,7 @@ run_path() {
   else
     bad "VERIFY: FAIL"; printf '%s\n' "$VF_OUT" | grep -E '^(verify_fail|new_broken_link|retired_ref):' | sed 's/^/    /'
   fi
-  rec_verify="Verification: $(printf '%s\n' "$VF_OUT" | grep -qx 'VERIFY: PASS' && echo PASS || echo FAIL) (update-verify.sh → VERIFY: $(printf '%s\n' "$VF_OUT" | grep -qx 'VERIFY: PASS' && echo PASS || echo FAIL); managed drift lines: $N_DRIFT)"
+  rec_verify="Verification: $(printf '%s\n' "$VF_OUT" | grep -qx 'VERIFY: PASS' && echo PASS || echo FAIL) (update-verify.sh → VERIFY: $(printf '%s\n' "$VF_OUT" | grep -qx 'VERIFY: PASS' && echo PASS || echo FAIL); retired tokens: $N_RETIRED; managed drift lines: $N_DRIFT)"
 
   # 8b) the marker lines come through
   if [ "$DID_SYNC" = yes ]; then

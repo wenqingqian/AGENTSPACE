@@ -23,14 +23,14 @@ fi
 # ---- Create directory tree and copy workspace contents ----
 mkdir -p "$TARGET"
 cp -R "$ASSETS_DIR/agentspace/." "$TARGET/"
+# data/ and utils/ are on-demand modules (scripts/optional-module.sh enable):
+# a fresh workspace starts without them.
 mkdir -p "$TARGET/plan/todo" "$TARGET/plan/done" "$TARGET/plan/base" "$TARGET/iterations" "$TARGET/handoff" \
-         "$TARGET/exp/todo" "$TARGET/exp/doing" "$TARGET/exp/done" \
-         "$TARGET/data" "$TARGET/examples" "$TARGET/utils" "$TARGET/tests" "$TARGET/notes"
-# Git needs files to track empty directories (data/ is gitignored, no .gitkeep needed)
+         "$TARGET/exp/todo" "$TARGET/exp/doing" "$TARGET/exp/done" "$TARGET/notes"
+# Git needs files to track empty directories
 touch "$TARGET/plan/todo/.gitkeep" "$TARGET/plan/done/.gitkeep" "$TARGET/plan/base/.gitkeep" \
       "$TARGET/exp/todo/.gitkeep" "$TARGET/exp/doing/.gitkeep" "$TARGET/exp/done/.gitkeep" \
-      "$TARGET/examples/.gitkeep" \
-      "$TARGET/utils/.gitkeep" "$TARGET/tests/.gitkeep" "$TARGET/notes/.gitkeep"
+      "$TARGET/notes/.gitkeep"
 # Replace {{DATE}} placeholder in version file (BSD/GNU compatible)
 if [ -f "$TARGET/.agentspace-version.json" ]; then
   _tmp="$TARGET/.agentspace-version.json.tmp"
@@ -78,5 +78,5 @@ fi
 echo
 echo "Next steps:"
 echo "  1. Fill AGENTSPACE/AGENTS.md 'Project Overview' and 'Host Repositories'"
-echo "  2. Fill AGENTSPACE/tests.md experiment environment table (container/conda/GPU)"
+echo "  2. Fill AGENTSPACE/env.md experiment environment table (container/conda/GPU)"
 echo "  3. Consider adding AGENTSPACE/ to host repo .gitignore (agent will confirm with you)"

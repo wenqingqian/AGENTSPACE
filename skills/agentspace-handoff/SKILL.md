@@ -17,7 +17,7 @@ Proceed ONLY when the user explicitly executes `/agentspace-handoff-produce` or 
 2. **Snapshot**: run `AGENTSPACE/scripts/status.sh` and read the latest iteration readme.
 3. **Name**: pick a short semantic name — the name is how the next session remembers the handoff ("看名字就能想起来"). Never `xxx-2`/`xxx-3` suffixes. If the user did not supply a name, derive one from the session topic (latest iteration title / plan title / the day's work); the script's fallback `session-<timestamp>` is a last resort only.
 4. **Produce**: run `AGENTSPACE/scripts/handoff.sh --produce --name <name> [--description <text>]`. If it refuses (name/location already indexed), pick a distinct semantic name and retry — never rename with numeric suffixes.
-5. **Fill content**: the script created the file from `templates/handoff.md`; fill every section — 项目上下文 (from AGENTS.md/tests.md), 当前状态 (status snapshot + resume block), 本次会话 (what was done, decisions, data/ artifacts), 下一步 (the next session's task list), 开放问题, 引用 (plan:NNNN / iteration_NNNN / notes / file paths).
+5. **Fill content**: the script created the file from `templates/handoff.md`; fill every section — 项目上下文 (from AGENTS.md/env.md), 当前状态 (status snapshot + resume block), 本次会话 (what was done, decisions, data/ artifacts), 下一步 (the next session's task list), 开放问题, 引用 (plan:NNNN / iteration_NNNN / notes / file paths).
 6. **Milestone commit** (the index row is a committed contract; the handoff file itself is gitignored): `git -C AGENTSPACE add -- handoff/index.md && git -C AGENTSPACE commit -m "handoff: <name>"`. Tell the user the next session can start with `/agentspace-handoff-consume --name <name>`.
 
 ## 2. Consume flow (session start)

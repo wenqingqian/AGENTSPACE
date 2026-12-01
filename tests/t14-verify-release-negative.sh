@@ -137,13 +137,13 @@ cp "$REPO/skills/agentspace-update/scripts/update-lib.sh" "$ULIB"
 # [18] negative: a link broken in a shipped entry file is broken in every
 # fresh workspace — the gate names it. The day-one pointer the update verifier
 # tolerates (iterations.md -> iterations/latest) is not a finding.
-EX="$SB/skills/agentspace-init/assets/agentspace/examples.md"
+EX="$SB/skills/agentspace-init/assets/agentspace/env.md"
 printf '\nsee [gone](no-such-entry-file.md)\n' >> "$EX"
 OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "[fail]"
 assert_output_contains "$OUT" "[18]"
-assert_output_contains "$OUT" "examples.md"$'\t'"no-such-entry-file.md"
-cp "$REPO/skills/agentspace-init/assets/agentspace/examples.md" "$EX"
+assert_output_contains "$OUT" "env.md"$'\t'"no-such-entry-file.md"
+cp "$REPO/skills/agentspace-init/assets/agentspace/env.md" "$EX"
 # [18] negative, damaged-text class: a broken link behind an HTML comment that
 # never closes is still seen — such a comment is content, not a comment
 NU="$SB/skills/agentspace-init/assets/agentspace/notes.md"

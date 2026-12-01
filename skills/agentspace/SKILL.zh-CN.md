@@ -15,9 +15,9 @@ description: 在已有 AGENTSPACE 工作区的项目中工作(plan、iterations�
 
 ## 1. 上下文
 
-确保以下文件的内容在当前上下文中; 不确定(如 compact 之后)或**做任何状态变更前**, 先重新读取: `AGENTSPACE/AGENTS.md`(模块规则与纪律)、`AGENTSPACE/tests.md`(实验环境)、`AGENTSPACE/iterations.md`(迭代状态)。
+确保以下文件的内容在当前上下文中; 不确定(如 compact 之后)或**做任何状态变更前**, 先重新读取: `AGENTSPACE/AGENTS.md`(模块规则与纪律)、`AGENTSPACE/env.md`(实验环境)、`AGENTSPACE/iterations.md`(迭代状态)。
 
-恢复序列(会话开始/状态不确定时): `AGENTS.md` → `tests.md` → `iterations.md` → `plan.md`(任务相关时) → `exp.md`(有登记实验时)。续接会话: 有 handoff 时先消费最新的一份(`handoff/index.md`); 否则读 `iterations/latest/readme.md` 的"当前状态 · 下一步"。
+恢复序列(会话开始/状态不确定时): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md`(任务相关时) → `exp.md`(有登记实验时)。续接会话: 有 handoff 时先消费最新的一份(`handoff/index.md`); 否则读 `iterations/latest/readme.md` 的"当前状态 · 下一步"。
 
 ## 2. 命令与约定
 
@@ -47,7 +47,7 @@ AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"   # readme 的"结�
 ```
 readme 约定 — 工作过程中保持"当前状态 · 下一步"与"日志"更新:
 - "代码变更 (diff)": 每个涉及文件一行 `- 文件: path/to/file`; 涉及代码变更时另存 `git -C <host> diff <start>..<end> > data/diff-<start>..<end>.patch` 并在此登记。
-- 全部实验产物进 `iteration_NNNN/data/`(已 gitignore)。
+- 运行记录: readme 的"运行记录"表每轮一行(参数 / 配置 / 结果 / 运行目录), 产物放 `iteration_NNNN/data/runs/r<N>/`; 其余实验产物也进 `iteration_NNNN/data/`(已 gitignore)。
 - 关闭之后(SHOULD): 可迁移的教训写成 notes(`templates/note.md`, 来源 `iteration_NNNN`), 回链本 readme。
 
 ### 实验 → agentspace-exp skill
@@ -66,4 +66,4 @@ readme 约定 — 工作过程中保持"当前状态 · 下一步"与"日志"更
 ```bash
 git -C AGENTSPACE add -- <changed paths> && git -C AGENTSPACE commit -m "<type>: <summary>"
 ```
-type: `plan` / `iteration` / `exp` / `notes` / `data` / `examples` / `utils` / `tests` / `register` / `docs`。提交后告知用户。本流程只提交 AGENTSPACE 仓库; 宿主代码状态用 commit SHA 记录, 需要时把对宿主 HEAD 的 diff 存到 `data/`。深度审计: 显式 `/agentspace-doctor` 命令(`--minor` | `--major [--fix]`)— 绝不自动触发。
+type: `plan` / `iteration` / `exp` / `notes` / `env` / `data` / `utils` / `register` / `docs`。提交后告知用户。本流程只提交 AGENTSPACE 仓库; 宿主代码状态用 commit SHA 记录, 需要时把对宿主 HEAD 的 diff 存到 `data/`。深度审计: 显式 `/agentspace-doctor` 命令(`--minor` | `--major [--fix]`)— 绝不自动触发。

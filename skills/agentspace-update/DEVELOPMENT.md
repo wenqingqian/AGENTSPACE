@@ -80,7 +80,7 @@ The changelog is the update agent's ONLY source of migration guidance. It MUST b
 4. **Structure tree updates** — for new modules, include the exact line to add to the Layout code block in AGENTS.md
 5. **Handled by update flow** — if a change is automatically handled by step 8a (scripts/templates/.gitignore replacement from assets), state this explicitly. The agent doesn't need to do manual work for these changes.
 6. **Focused, commit-grade prose (v1.4.0)** — changelog entries obey the agentspace-code-clean commit-text rules: each Summary bullet is ONE line naming the change plus its effect, stated only in diff-provable facts; each **Why** is one sentence of motivation; never restate **What**, never narrate the editing session. The one exception: a Migration's 8b text operations stay verbatim-complete — that is the execution contract, not narration. Detail lives in Migration ops, not in prose.
-7. **Idempotent by construction** — every 8b text operation states its precondition (an anchor that must match exactly once), its end state (the text that must be present afterwards) and how an already-applied state is recognised, so an operation read again after an interruption resolves to a no-op instead of a guess. Mechanical steps are stated as script verbs of `skills/agentspace-update/scripts/update-assets.sh` (`relocate`, `rewrite-path`, `prune`), never as hand-written shell. AGENTS.md is never migrated by hand-written text operations: every archive from v1.7.1 on carries its own two asset files, `versions/vX.Y.Z/agents-md-full.md` and `agents-md-light.md`, and a release that changes the asset `AGENTS.md` states one `sync-agents-md` line in its changelog naming the previous release's pair — one command line serves every workspace edition, light ones expanding to full included. The line is a command line of its own inside a code block, starting with `bash` (the rehearsal detects the sync by exactly that shape; prose that merely names the verb does not count):
+7. **Idempotent by construction** — every 8b text operation states its precondition (an anchor that must match exactly once), its end state (the text that must be present afterwards) and how an already-applied state is recognised, so an operation read again after an interruption resolves to a no-op instead of a guess. Mechanical steps are stated as script verbs of `skills/agentspace-update/scripts/update-assets.sh` (`seed`, `relocate`, `rewrite-path`, `retire-module`, `prune`), never as hand-written shell. The changelog's sync line comes BEFORE its mechanical verb lines: a path rewrite that runs first turns the workspace's old managed lines into "additions" that survive the sync (the rehearsal refuses the reverse order). AGENTS.md is never migrated by hand-written text operations: every archive from v1.7.1 on carries its own two asset files, `versions/vX.Y.Z/agents-md-full.md` and `agents-md-light.md`, and a release that changes the asset `AGENTS.md` states one `sync-agents-md` line in its changelog naming the previous release's pair — one command line serves every workspace edition, light ones expanding to full included. The line is a command line of its own inside a code block, starting with `bash` (the rehearsal detects the sync by exactly that shape; prose that merely names the verb does not count):
 
 ```bash
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-light.md"
@@ -93,13 +93,13 @@ Example of a GOOD migration instruction:
 ```markdown
 **Migration**:
 1. (handled by step 8a) `.gitignore` — the `data/` rule ships in the asset's managed region
-2. Create directory `AGENTSPACE/data` and copy the entry file: `skills/agentspace-init/assets/agentspace/data.md` → `AGENTSPACE/data.md`
+2. A new content module's entry file: handled by the `seed` verb — `update-assets.sh "$PROJECT_ROOT" seed env.md` (copies the asset's entry file when it is absent; an existing file is the workspace's)
 3. AGENTS.md: handled by the sync line — `update-assets.sh "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous>/agents-md-light.md"` (the asset carries the new Layout line `├── data.md + data/       shared data (gitignored)` and the `### data — shared data (data.md + data/)` module section; the baselines are the previous release's archived assets)
 ```
 
 Example of a BAD migration instruction:
 ```markdown
-**Migration**: create data/ directory + data.md entry file; no existing content affected
+**Migration**: add the new module; no existing content affected
 ```
 (too vague — doesn't specify where, how, or what to put in AGENTS.md)
 
@@ -179,7 +179,7 @@ Any mismatch means a rule exists in one language only — fix before release.
 | plan/index.md, iterations/index.md | scripts only | Full history, source of truth |
 | register.md | scripts only | Module registry |
 | AGENTS.md | plugin (managed sections, via `sync-agents-md`) + workspace (user-owned and custom sections, lines the workspace added) | The sync rebuilds the managed sections from the asset and keeps every workspace-owned line |
-| tests.md, utils.md, notes.md | agent | User-maintained content |
+| env.md, data.md, utils.md, notes.md | agent | User-maintained content (data and utils only when enabled) |
 | scripts/*.sh | plugin (replace) | Always overwritten on update |
 | templates/*.md | plugin (replace) | Always overwritten on update |
 | .gitignore | plugin (region above the marker) + user (region below it) | `update-assets.sh replace` rebuilds the managed region and keeps the user region verbatim |

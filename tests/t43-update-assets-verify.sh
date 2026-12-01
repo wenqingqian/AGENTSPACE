@@ -313,8 +313,8 @@ cp "$TMP/asset.gitignore" "$ASSET_GI"
 
 # --- 11. expand-light creates only what is missing ------------------------
 printf '\n- user note line\n' >> "$WS/notes.md"
-rm -f "$WS/exp.md" "$WS/exp/index.md" "$WS/data.md" "$WS/examples.md" "$WS/utils.md" "$WS/tests.md"
-rm -rf "$WS/exp/done" "$WS/data" "$WS/examples" "$WS/utils" "$WS/tests"
+rm -f "$WS/exp.md" "$WS/exp/index.md" "$WS/env.md" "$WS/register.md" "$WS/handoff/index.md"
+rm -rf "$WS/exp/done"
 commit_all "light workspace gaps"
 tag_head
 OUT="$(assets expand-light 2>&1)"
@@ -324,28 +324,22 @@ assert_output_contains "$OUT" "created exp.md"
 assert_output_contains "$OUT" "created exp/index.md"
 assert_output_contains "$OUT" "created exp/done/"
 assert_output_contains "$OUT" "created exp/done/.gitkeep"
-assert_output_contains "$OUT" "created data.md"
-assert_output_contains "$OUT" "created examples.md"
-assert_output_contains "$OUT" "created utils.md"
-assert_output_contains "$OUT" "created tests.md"
-assert_output_contains "$OUT" "created data/"
-assert_output_contains "$OUT" "created examples/"
-assert_output_contains "$OUT" "created utils/"
-assert_output_contains "$OUT" "created tests/"
-assert_output_contains "$OUT" "created examples/.gitkeep"
-assert_output_contains "$OUT" "created utils/.gitkeep"
-assert_output_contains "$OUT" "created tests/.gitkeep"
-assert_output_not_contains "$OUT" "created data/.gitkeep"
+assert_output_contains "$OUT" "created env.md"
+assert_output_contains "$OUT" "created register.md"
+assert_output_contains "$OUT" "created handoff/index.md"
+# the on-demand modules are not part of the expansion: a full workspace
+# starts without them and enables them when needed
+assert_output_not_contains "$OUT" "created data"
+assert_output_not_contains "$OUT" "created utils"
+assert_output_not_contains "$OUT" "created tests"
+assert_output_not_contains "$OUT" "created examples"
 assert_output_contains "$OUT" "CHANGED exp.md"
-assert_output_contains "$OUT" "CHANGED data.md"
+assert_output_contains "$OUT" "CHANGED env.md"
 assert_contains "$WS/notes.md" "user note line"
 cmp -s "$WS/exp.md" "$ASSET/exp.md" || fail "expand-light did not copy exp.md from the assets"
-cmp -s "$WS/tests.md" "$ASSET/tests.md" || fail "expand-light did not copy tests.md from the assets"
+cmp -s "$WS/env.md" "$ASSET/env.md" || fail "expand-light did not copy env.md from the assets"
 [ -f "$WS/exp/done/.gitkeep" ] || fail "expand-light did not create exp/done/.gitkeep"
-[ -d "$WS/data" ] || fail "expand-light did not create data/"
-[ -f "$WS/utils/.gitkeep" ] || fail "expand-light did not create utils/.gitkeep"
-[ -f "$WS/examples/.gitkeep" ] || fail "expand-light did not create examples/.gitkeep"
-if [ -e "$WS/data/.gitkeep" ]; then fail "expand-light created data/.gitkeep (data/ is ignored, full init creates none)"; fi
+[ -f "$WS/notes/.gitkeep" ] || fail "expand-light did not create notes/.gitkeep"
 
 # --- 11b. rollback: the ledger returns to the tagged pre-update state --------
 # An update in flight: replace changed a tracked script and an untracked file
@@ -403,7 +397,7 @@ cmp -s "$WS/scripts/mode.sh" "$ASSET/scripts/mode.sh" && fail "rollback did not 
 OUT="$(assets rollback "$TAG" 2>&1)"
 assert_output_contains "$OUT" "removed_untracked: 0"
 # once the update is committed HEAD is past the tag: history is undone with revert
-printf '\ncommitted after the tag\n' >> "$WS/tests.md"
+printf '\ncommitted after the tag\n' >> "$WS/env.md"
 commit_all "commit after the tag"
 head_before="$(git -C "$WS" rev-parse HEAD)"
 RB_RC=0
@@ -564,6 +558,8 @@ tag_head
 #          links inside HTML comments (registration examples, retired rows) --
 # (fixtures live under utils/ — doctor owns notes/ rows, and this case needs a
 # fully green verifier)
+# utils/ is an on-demand module now: enable it for the link fixtures
+bash "$WS/scripts/optional-module.sh" enable utils >/dev/null
 printf 'x\n' > "$WS/utils/my file.md"
 mkdir -p "$WS/utils/dir(1)"
 printf 'x\n' > "$WS/utils/dir(1)/page.md"

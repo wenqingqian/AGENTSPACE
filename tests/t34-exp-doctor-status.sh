@@ -54,14 +54,14 @@ DOUT3="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
 printf '%s' "$DOUT3" | grep -q "removed orphan Todo row exp_9001" || fail "orphan row not removed"
 
 # --- orphan exp_spec dir (no index row) + missing exp_spec dir for a row ---
-mkdir -p "$WS/examples/exp_spec/exp_9002"
+mkdir -p "$WS/exp/exp_spec/exp_9002"
 DOUT4="$(bash "$WS/scripts/doctor.sh" 2>&1)" && fail "doctor green on orphan exp_spec" || [ $? -eq 1 ] || fail "doctor wrong exit code (exp_spec)"
 printf '%s' "$DOUT4" | grep -q "exp_9002 has no exp/index.md row" || fail "orphan exp_spec not reported"
-rmdir "$WS/examples/exp_spec/exp_9002"
-rmdir "$WS/examples/exp_spec/$XD" 2>/dev/null || rm -rf "$WS/examples/exp_spec/$XD"
+rmdir "$WS/exp/exp_spec/exp_9002"
+rmdir "$WS/exp/exp_spec/$XD" 2>/dev/null || rm -rf "$WS/exp/exp_spec/$XD"
 DOUT5="$(bash "$WS/scripts/doctor.sh" 2>&1)" && fail "doctor green on missing exp_spec" || [ $? -eq 1 ] || fail "doctor wrong exit code (missing exp_spec)"
-printf '%s' "$DOUT5" | grep -q "missing examples/exp_spec/$XD" || fail "missing exp_spec not reported"
-mkdir -p "$WS/examples/exp_spec/$XD" && touch "$WS/examples/exp_spec/$XD/.gitkeep"
+printf '%s' "$DOUT5" | grep -q "missing exp/exp_spec/$XD" || fail "missing exp_spec not reported"
+mkdir -p "$WS/exp/exp_spec/$XD" && touch "$WS/exp/exp_spec/$XD/.gitkeep"
 
 # --- exp_data gitignore contract: missing line is reported ---
 python3 - "$WS/.gitignore" <<'EOF'

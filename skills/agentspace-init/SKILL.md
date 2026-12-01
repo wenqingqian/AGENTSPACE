@@ -22,11 +22,11 @@ Only proceed when the user explicitly executes `/agentspace-init`. Under no othe
    <!-- AGENTSPACE -->
    ## AGENTSPACE
 
-   This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), utils (reusable tools), tests (environment and tests), notes (knowledge).
+   This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), env (environment), notes (knowledge).
 
    ### When to read AGENTSPACE/AGENTS.md
 
-   When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `tests.md` and `iterations.md`).
+   When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `env.md` and `iterations.md`).
 
    ### When not to
 
@@ -57,9 +57,9 @@ Only proceed when the user explicitly executes `/agentspace-init`. Under no othe
 6. **Deep analysis of key code repositories** (only for repos/files confirmed in the previous step): read README, directory structure, entry files, core modules and dependencies; understand each key repo's responsibility, key paths, and entry points. Goal: accurately describe project background and key file inventory — no need to read code line by line.
 
 7. **Persist to files (confirm content with user first)**:
-   - Root AGENTS.md **new** (from template): fill in Project Background (goal), Experiment Environment (one-liner, see tests.md), Key Code Repositories (path + responsibility + key entry files/directories)
+   - Root AGENTS.md **new** (from template): fill in Project Background (goal), Experiment Environment (one-liner, see env.md), Key Code Repositories (path + responsibility + key entry files/directories)
    - Root AGENTS.md **already exists** (only write within confirmed append block; nothing outside the block): goal and key repos go into `AGENTSPACE/AGENTS.md` "Project Overview" and "Host Repositories"
-   - Always update: `AGENTSPACE/tests.md` experiment environment table (container / conda / GPU / key deps) and `AGENTSPACE/AGENTS.md` Project Overview / Host Repositories
+   - Always update: `AGENTSPACE/env.md` experiment environment table (container / conda / GPU / key deps) and `AGENTSPACE/AGENTS.md` Project Overview / Host Repositories
    - **Register key repos** (each registration needs explicit user consent — never self-register): `bash AGENTSPACE/scripts/repos.sh --add <path>`. When the workspace nests inside a host repo, propose the host by default (user may decline); external repos register by absolute path. State lives in `AGENTSPACE/.agentspace-repos` — repos.sh only, never hand-edited. Note the detected form in the report: nested (host shields AGENTSPACE/ via .gitignore, step 8) vs separate (no shield needed)
 
 8. **Host .gitignore**: ask the user whether to add `AGENTSPACE/` to the host repo's .gitignore (recommended, to prevent host git from tracking the nested repo); only modify with consent.

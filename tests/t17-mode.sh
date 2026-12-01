@@ -65,6 +65,8 @@ assert_output_not_contains "$OUT" "外部引用未白名单"
 dd if=/dev/zero of="$EXT/big.bin" bs=1 seek=1073741824 count=0 2>/dev/null
 printf 'tool\n' > "$EXT/small.sh"
 printf 'rel\n' > "$SB/ext-rel.txt"
+# data/ and utils/ are on-demand modules: enable data before the fixtures
+bash "$WS/scripts/optional-module.sh" enable data >/dev/null
 mkdir -p "$WS/data"
 ln -s "$EXT/big.bin" "$WS/data/big-link"
 ln -s "$EXT/small.sh" "$WS/data/small-link"

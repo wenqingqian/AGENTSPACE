@@ -54,7 +54,7 @@ light 工作区只管理任务计划: plan.md + plan/(todo/done/base 含完整 b
 5. **主动问两个问题**(可用 AskUserQuestion 一次收集; 未答的留占位注释 — 绝不编造):
    1. **goal**: 项目主要做什么 — 实现/维护什么功能, 优化什么, 达到什么效果
    2. **key code repositories**: 工作区常有多个仓库; 请用户指出项目关键仓库与其中的相关代码文件 — **包括位于项目根之外的仓库**(上面的 find 只看项目树内; 树外路径要显式询问)
-   (不问运行环境: light 工作区没有 tests.md — 用户主动提及环境信息时, 记入 Project Overview / Project Background 的一句话里。)
+   (不问运行环境: light 工作区没有 env.md — 用户主动提及环境信息时, 记入 Project Overview / Project Background 的一句话里。)
 
 6. **深读关键代码仓库**(仅限上一步确认的仓库/文件): 读 README、目录结构、入口文件、核心模块与依赖; 理解每个关键仓库的职责、关键路径与入口。目标: 准确描述项目背景与关键文件清单 — 无需逐行读代码。
 
@@ -66,7 +66,7 @@ light 工作区只管理任务计划: plan.md + plan/(todo/done/base 含完整 b
 
 8. **宿主 .gitignore**: 询问用户是否把 `AGENTSPACE/` 加进宿主仓库的 .gitignore(推荐, 防止宿主 git 跟踪内嵌仓库); 仅经同意后修改。
 
-9. **报告**: 创建了哪些文件、首次提交、工作区分析结果(仓库清单)、答案落在了哪里; 下一步 — 从关键仓库的入口文件出发创建第一个 plan(`AGENTSPACE/scripts/new-plan.sh "<标题>"`), 并明确说明: iterations/exp/utils/tests/notes 未初始化; 项目需要时运行 `/agentspace-update`(扩展保留全部 plan 数据与用户内容)。
+9. **报告**: 创建了哪些文件、首次提交、工作区分析结果(仓库清单)、答案落在了哪里; 下一步 — 从关键仓库的入口文件出发创建第一个 plan(`AGENTSPACE/scripts/new-plan.sh "<标题>"`), 并明确说明: iterations/exp/env/notes — 以及按需的 data/utils 模块 — 均未初始化; 项目需要时运行 `/agentspace-update`(扩展保留全部 plan 数据与用户内容)。
 
 ## 边界
 

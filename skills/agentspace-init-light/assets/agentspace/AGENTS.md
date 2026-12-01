@@ -29,7 +29,7 @@ light
 
 ## Layout
 
-One entry file `<module>.md` beside its directory `<module>/` — here `plan.md` + `plan/` (entry view, index, todo/, done/, base/) only; the other modules come with the expansion — plus the plugin-managed `templates/` and `scripts/` (sole writers of index and entry state + commit gate; scripts of uninitialized modules refuse with a hint), and the `.agentspace-*` files (repo registry, whitelist, version, architecture).
+One entry file `<module>.md` beside its directory `<module>/` — here `plan.md` + `plan/` (entry view, index, todo/, done/, base/) only; the other modules come with the expansion — plus the plugin-managed `templates/` and `scripts/` (sole writers of index and entry state + commit gate; scripts of uninitialized modules refuse with a hint), and the `.agentspace-*` files (repo registry, whitelist, version, architecture). In a full workspace `env.md`, `notes.md`, `register.md` and `handoff/` come with the expansion; `data` and `utils` are enabled on demand.
 
 ## Modules
 
@@ -39,7 +39,7 @@ One entry file `<module>.md` beside its directory `<module>/` — here `plan.md`
 - Base plans (`plan/base/`, ids `base:NNNN`) are direction anchors — the base constraint of every plan derived from them (a derived plan passes `--base NNNN`); listed in the Base section of `plan.md`. Immutable once activated (see Discipline); lifecycle and user review: agentspace-base-plan skill.
 
 ### Uninitialized modules (light workspace)
-This workspace was created by `/agentspace-init-light` and holds the plan module only; iterations, exp, data, examples, utils, tests, notes, register and handoff are not initialized — their scripts (new-iteration.sh, new-exp.sh, handoff.sh, register-module.sh, …) refuse with a hint. Run `/agentspace-update` to expand it to the full workspace when they are needed; all plan data and user content are kept.
+This workspace was created by `/agentspace-init-light` and holds the plan module only; iterations, exp, env, notes, register and handoff are not initialized — their scripts (new-iteration.sh, new-exp.sh, handoff.sh, register-module.sh, …) refuse with a hint. Run `/agentspace-update` to expand it to the full workspace when they are needed; all plan data and user content are kept. `data` and `utils` stay on demand in the expanded workspace.
 
 ## Reading Rules
 

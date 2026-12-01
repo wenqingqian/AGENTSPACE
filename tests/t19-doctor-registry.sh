@@ -124,6 +124,15 @@ assert_output_contains "$OUT" "标题为空"
 # The link must resolve OUT of the workspace into the registered host tree:
 # from AGENTSPACE/data that is ../../shared-data (../shared-data would land
 # inside AGENTSPACE and never surface as an external ref at all).
+# data/ is an on-demand module: enable it before using its directory
+HINT="$(bash "$WS/scripts/optional-module.sh" enable data 2>&1)"
+# the [MUST] hint must name paths `git add` accepts: data/ is gitignored by
+# design, so the hint names the entry file only. Run the printed command
+# verbatim — a ledger-gate step that fails is worse than no step.
+CMD="$(printf '%s\n' "$HINT" | sed -n 's/^  \(git .*\) && git .*commit .*$/\1/p')"
+[ -n "$CMD" ] || fail "enable data printed no git add command: $HINT"
+eval "$CMD" >/dev/null 2>&1 || fail "the printed enable hint command fails: $CMD"
+git -C "$WS" status --porcelain | grep -q '^A  data.md' || fail "the enable hint did not stage data.md"
 mkdir -p "$SB/shared-data" && echo payload > "$SB/shared-data/blob.bin"
 ln -sfn ../../shared-data "$WS/data/via-host"
 bash "$WS/scripts/mode.sh" --standalone >/dev/null 2>&1 || true

@@ -517,7 +517,7 @@ echo
 
 # --- 软告警: 入口文件行形状校验 + 版本漂移 + 未提交 + doctor ---
 alerts=""
-for f in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/index.md notes.md register.md utils.md tests.md data.md examples.md handoff/index.md; do
+for f in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/index.md notes.md register.md env.md utils.md data.md handoff/index.md; do
   [ -f "$AS_ROOT/$f" ] || continue
   a="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/$f" 2>/dev/null | awk -F'|' -v f="$f" '
     /^## / { sec=$0; sub(/^## +/, "", sec); expect=0; next }

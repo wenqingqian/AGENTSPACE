@@ -681,8 +681,7 @@ elif not isinstance(full, dict):
 else:
     absent = {
         "iterations.md", "iterations/index.md", "exp.md", "exp/index.md",
-        "register.md", "data.md", "examples.md", "utils.md", "tests.md",
-        "notes.md", "handoff/index.md",
+        "env.md", "notes.md", "register.md", "handoff/index.md",
     }
     expect = sorted(set(full.get("files", {})) - absent)
     got = sorted(light.get("files", {}))

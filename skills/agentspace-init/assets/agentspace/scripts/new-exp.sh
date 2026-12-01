@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Register a new experiment: allocate global index, instantiate exp/todo/exp_NNNN-slug.md,
-# pre-create exp/exp_data/exp_NNNN/ and examples/exp_spec/exp_NNNN/ (the config contract),
+# pre-create exp/exp_data/exp_NNNN/ and exp/exp_spec/exp_NNNN/ (the config contract),
 # insert row in exp.md Todo table, append to exp/index.md, and append id references to
 # each linked iteration's "相关实验" section.
 # Usage: new-exp.sh "Experiment title" [--plan NNNN[,NNNN...]] [--iteration NNNN[,NNNN...]]
@@ -85,11 +85,11 @@ PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
 # exp_data is the local-only full-record tree (gitignored via exp/exp_data/) —
 # created on demand, no .gitkeep (an ignored tree has nothing to track).
 mkdir -p "$AS_ROOT/exp/exp_data/exp_$ID"
-# examples/exp_spec/exp_NNNN/ is TRACKED and is the config contract: every
+# exp/exp_spec/exp_NNNN/ is TRACKED and is the config contract: every
 # registered exp carries its configs here (complete-exp refuses to close while
 # the dir holds nothing besides .gitkeep). .gitkeep keeps the empty dir in git.
-mkdir -p "$AS_ROOT/examples/exp_spec/exp_$ID"
-touch "$AS_ROOT/examples/exp_spec/exp_$ID/.gitkeep"
+mkdir -p "$AS_ROOT/exp/exp_spec/exp_$ID"
+touch "$AS_ROOT/exp/exp_spec/exp_$ID/.gitkeep"
 
 as_insert_row "$AS_ROOT/exp.md" "$SEC_TODO" \
   "| $ID | $CELL | $DATE | [$FILE]($FILE) |"
@@ -119,6 +119,6 @@ while IFS= read -r iid; do
 done <<< "$ITER_IDS"
 
 echo "exp_$ID created → $FILE (plan: $PLAN_CELL / iteration: $ITER_CELL)"
-echo "Next: run the agentspace-better-exp alignment if not done yet, fill the manual, put configs into examples/exp_spec/exp_$ID/; launch with start-exp.sh $ID"
+echo "Next: run the agentspace-better-exp alignment if not done yet, fill the manual, put configs into exp/exp_spec/exp_$ID/; launch with start-exp.sh $ID"
 echo "One exp = one goal: follow-up rounds under the same goal append into THIS exp (manual 轮次 section + configs + data) — never a new exp; if closed, reopen-exp.sh $ID first"
-as_commit_hint "exp: enroll $ID" exp.md exp/index.md "$FILE"$ITER_READMES "examples/exp_spec/exp_$ID"
+as_commit_hint "exp: enroll $ID" exp.md exp/index.md "$FILE"$ITER_READMES "exp/exp_spec/exp_$ID"

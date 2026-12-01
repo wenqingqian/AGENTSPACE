@@ -30,8 +30,8 @@ description: 显式 /agentspace-doctor 命令的工作流 — 对 AGENTSPACE 工
 
 **审查范围 — 全量阅读**:
 - 管理表: `plan.md`、`iterations.md`、`exp.md`、`notes.md`、`data.md`、`register.md`
-- 条目: `plan/todo/*.md`、`plan/done/*.md`、`iterations/iteration_NNNN/readme.md`、`exp/todo/*.md`、`exp/doing/*.md`、`exp/done/*.md`、`notes/*.md`、`examples/*.md`、`templates/*.md`
-- 范围内的文件缺失时(如早于 data/examples 模块的工作区没有 `data.md`/`examples.md`): 记为蓝级观察 — 不升级为红/黄
+- 条目: `plan/todo/*.md`、`plan/done/*.md`、`iterations/iteration_NNNN/readme.md`、`exp/todo/*.md`、`exp/doing/*.md`、`exp/done/*.md`、`notes/*.md`、`templates/*.md`
+- 范围内的文件缺失时(如从未启用按需模块的工作区没有 `data.md`): 记为蓝级观察 — 不升级为红/黄
 - 宿主根 `AGENTS.md` — 其中的 AGENTSPACE 区块: 只做内部一致性(规则与硬规则存在且不互相矛盾、Layout 节与实际布局一致)。**不要**与插件侧模板比对 — 用户项目中插件开发数据禁读
 - `utils/`、`tests/` — 只做与入口表的存在性/结构对应(如 `utils.md` ↔ `utils/`); `scripts/` — 与架构契约(`AGENTS.md` 的 Layout 节 + `.agentspace-architecture.json`)对应, 因为 `scripts/` 没有入口表; 不对脚本做文字审查
 - `.agentspace-repos` / `.agentspace-whitelist` — 脚本管理态文件(只能 repos.sh / mode.sh 改写); 不做文字审查, 绝不手工编辑。它们的一致性由 doctor.sh [13]/[14] 负责
@@ -55,7 +55,7 @@ description: 显式 /agentspace-doctor 命令的工作流 — 对 AGENTSPACE 工
 - **块 2 — 工作区 git 审计**: 工作区仓库提交卫生(里程碑化, 非碎片提交)、close-iteration 记录的宿主起始/结束 commit 存在且分支正确、pre-update tag 合理、`.agentspace-version.json` 的 lastUpdatedAt 未久未刷新; **另加**: 对已登记关键代码仓库(`.agentspace-repos`)最近 20 条 commit message(与 doctor [15] 同窗口)按 agentspace-code-clean rubric 做三维语义审计: (a) 记账引用变体 — `plan_0013`、"迭代 3"、任何语言形态的记账叙述; (b) 文本质量 — 标题必须是对真实改动的一句话描述(无实验/run 标识如 `(6-run driver launch on .42)`、无机器地址、无无信息标题); (c) 相关性 — 标题/正文主题必须落在实际 diff 里(核对 `git show --stat`)。每条违规报告: sha + 维度 + 具体建议(如拟改写的标题)。只报告。
 - **块 3 — 全历史纪律审计**: 跨全部已关闭 plan/iteration/notes 的全量纪律追溯 — 回链完整性、`plan:NNNN` / `iteration_NNNN` 引用有效性、notes 来源、索引一致性
 - **块 4 — 版本元数据断言核对**: notes/AGENTS.md/readme 中的版本与元数据声称 ↔ `.agentspace-version.json` 及实际脚本行为
-- **块 5 — 环境/脚本调用链 dry-run**: 对 `scripts/`、`utils/`、`tests/` — 顺着调用链(source 关系、依赖、模板引用)分析每个脚本能否运行、写法是否正确、意图是否与 tests.md / plan / iterations 文档一致; **不执行任何东西**
+- **块 5 — 环境/脚本调用链 dry-run**: 对 `scripts/` 与按需启用的 `utils/` — 顺着调用链(source 关系、依赖、模板引用)分析每个脚本能否运行、写法是否正确、意图是否与 env.md / plan / iterations 文档一致; **不执行任何东西**
 - **块 6 — notes 内容质量审核**: 范围 = `notes.md` 索引加每个 `notes/*.md` 文件。两类判定: **outdated(过时)**(已被工作区此后更新的事实取代)与 **wrong(错误)**(被证据证伪)。方法: note 之间互审 + notes × plan × commit × iteration 四源交叉验证(证据链核对)。每条发现报告: note 标识、判定类别、证据链(`plan:NNNN` / `iteration_NNNN` / 宿主 commit)与建议动作(删除 / 重写 / 知情保留)。永久只报告(§5)
 - **块 7 — 跨 plan 冲突审核**(pre-code review: 在 plan 源头拦截冲突; 不是代码质量审查): **只报冲突 — 重复/交叠明确不算发现**。两个维度: (a) plan×plan 矛盾(目标、范围或结论互斥); (b) plan×知识冲突(某 plan 的做法与 notes 结论或 iteration 已验证事实矛盾)
 

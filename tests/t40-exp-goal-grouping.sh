@@ -48,7 +48,7 @@ assert_output_contains "$R_OUT" "still open"
 bash "$WS/scripts/start-exp.sh" "$XID" >/dev/null || fail "start failed"
 DOING="$(ls "$WS"/exp/doing/exp_"$XID"-*.md)"
 sed -i_tmp "s|<!-- 一句话结论; 关闭 exp 前必填 -->|goal concluded after round 1|" "$DOING" && rm -f "${DOING}_tmp"
-printf 'iters: 200\n' > "$WS/examples/exp_spec/exp_$XID/run1-baseline.yaml"
+printf 'iters: 200\n' > "$WS/exp/exp_spec/exp_$XID/run1-baseline.yaml"
 printf 'round 1 log\n' > "$WS/exp/exp_data/exp_$XID/run.log"
 CLOSE_OUT="$(bash "$WS/scripts/complete-exp.sh" "$XID" done "goal concluded after round 1" --commit "demo-repo@a1b2c3d")" || fail "complete failed"
 assert_output_contains "$CLOSE_OUT" "reopen-exp.sh $XID"
@@ -81,7 +81,7 @@ awk -F'|' -v id="$XID" '
 assert_fails bash "$WS/scripts/reopen-exp.sh" "$XID"
 
 # --- follow-up round folds in, goal re-closes with a fresh snapshot -----------
-printf 'lr sweep\n' > "$WS/examples/exp_spec/exp_$XID/run2-lr-sweep.yaml"
+printf 'lr sweep\n' > "$WS/exp/exp_spec/exp_$XID/run2-lr-sweep.yaml"
 sed -i_tmp2 "s|goal concluded after round 1|goal concluded: round 2 confirmed the sweep|" "$DOING2" && rm -f "${DOING2}_tmp2"
 CLOSE2="$(bash "$WS/scripts/complete-exp.sh" "$XID" done "goal concluded: round 2 confirmed the sweep" --commit "demo-repo@b2c3d4e")" || fail "re-close failed"
 assert_contains "$WS/exp/index.md" "| $XID | latency goal | 完成 |"

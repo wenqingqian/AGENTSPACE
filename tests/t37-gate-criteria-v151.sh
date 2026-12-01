@@ -62,7 +62,7 @@ bash "$WS/scripts/close-iteration.sh" "$IID" "comment-kept close" || fail "close
 # complete-exp: register (config contract), fill keeping comments, close passes
 OUT="$(bash "$WS/scripts/new-exp.sh" "gate exp probe" --plan "$ID")"
 EID="$(printf '%s' "$OUT" | grep -o 'exp_[0-9]*' | head -1 | cut -d_ -f2)"
-printf 'model: probe\n' > "$WS/examples/exp_spec/exp_$EID/probe.yaml"
+printf 'model: probe\n' > "$WS/exp/exp_spec/exp_$EID/probe.yaml"
 EMANUAL="$(ls "$WS"/exp/todo/exp_$EID*.md)"
 OUT2="$(bash "$WS/scripts/complete-exp.sh" "$EID" done "x" 2>&1 || true)"
 assert_output_contains "$OUT2" "Results section is empty"

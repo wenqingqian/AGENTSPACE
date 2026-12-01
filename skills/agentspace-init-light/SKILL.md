@@ -54,7 +54,7 @@ A light workspace manages task plans only: plan.md + plan/ (todo/done/base with 
 5. **Proactively ask two questions** (may use AskUserQuestion to collect both at once; for any unanswered, leave placeholder comments — never fabricate):
    1. **goal**: what the project mainly does — implement/maintain what feature, optimize what, achieve what effect
    2. **key code repositories**: workspaces often contain multiple repos; ask the user to identify project-critical repos and existing relevant code files within them — **including repos located OUTSIDE the project root** (the find above only sees the project tree; ask for external paths explicitly)
-   (No runtime-environment question: a light workspace has no tests.md — if the user volunteers environment info, record it in the Project Overview / Project Background one-liner.)
+   (No runtime-environment question: a light workspace has no env.md — if the user volunteers environment info, record it in the Project Overview / Project Background one-liner.)
 
 6. **Deep analysis of key code repositories** (only for repos/files confirmed in the previous step): read README, directory structure, entry files, core modules and dependencies; understand each key repo's responsibility, key paths, and entry points. Goal: accurately describe project background and key file inventory — no need to read code line by line.
 
@@ -66,7 +66,7 @@ A light workspace manages task plans only: plan.md + plan/ (todo/done/base with 
 
 8. **Host .gitignore**: ask the user whether to add `AGENTSPACE/` to the host repo's .gitignore (recommended, to prevent host git from tracking the nested repo); only modify with consent.
 
-9. **Report**: what files were created, first commit, workspace analysis results (repo inventory), where the answers were persisted; next steps — start the first plan from the key repos' entry files (`AGENTSPACE/scripts/new-plan.sh "<title>"`), and note explicitly: iterations/exp/utils/tests/notes are NOT initialized; when the project needs them, run `/agentspace-update` (expansion preserves all plan data and user content).
+9. **Report**: what files were created, first commit, workspace analysis results (repo inventory), where the answers were persisted; next steps — start the first plan from the key repos' entry files (`AGENTSPACE/scripts/new-plan.sh "<title>"`), and note explicitly: iterations/exp/env/notes — and the on-demand data/utils modules — are NOT initialized; when the project needs them, run `/agentspace-update` (expansion preserves all plan data and user content).
 
 ## Boundaries
 

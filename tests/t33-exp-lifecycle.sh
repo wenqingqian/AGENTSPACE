@@ -41,8 +41,8 @@ XD="exp_$XID"
 MANUAL="$(ls "$WS"/exp/todo/"$XD"-*.md)"
 [ -f "$MANUAL" ] || fail "manual not created"
 [ -d "$WS/exp/exp_data/$XD" ] || fail "exp_data dir not pre-created"
-[ -d "$WS/examples/exp_spec/$XD" ] || fail "exp_spec dir not pre-created"
-[ -f "$WS/examples/exp_spec/$XD/.gitkeep" ] || fail "exp_spec .gitkeep missing"
+[ -d "$WS/exp/exp_spec/$XD" ] || fail "exp_spec dir not pre-created"
+[ -f "$WS/exp/exp_spec/$XD/.gitkeep" ] || fail "exp_spec .gitkeep missing"
 assert_contains "$WS/exp.md" "| $XID |"
 assert_contains "$WS/exp/index.md" "| $XID | latency measurement | todo | plan:$PID | iteration_$IID |"
 # backlink: id reference (not a path link — the manual moves later) in the readme
@@ -70,7 +70,7 @@ sed -i_tmp "s|<!-- 一句话结论; 关闭 exp 前必填 -->|baseline 42ms vs op
 assert_fails bash "$WS/scripts/complete-exp.sh" "$XID" done "result"
 
 # satisfy the config contract, record data, close with commit points
-printf 'iters: 200\nwarmup: 10\n' > "$WS/examples/exp_spec/$XD/config-a.yaml"
+printf 'iters: 200\nwarmup: 10\n' > "$WS/exp/exp_spec/$XD/config-a.yaml"
 printf 'seed run\n' > "$WS/exp/exp_data/$XD/run.log"
 CLOSE_OUT="$(bash "$WS/scripts/complete-exp.sh" "$XID" done "baseline 42ms vs optimized 31ms" --commit "demo-repo@a1b2c3d")" || fail "complete failed"
 assert_output_contains "$CLOSE_OUT" "not a registered key repo"
@@ -88,7 +88,7 @@ OUT4="$(bash "$WS/scripts/new-exp.sh" "quick survey exp")"
 XID2="$(printf '%s' "$OUT4" | grep -o 'exp_[0-9]*' | head -1 | cut -d_ -f2)"
 MANUAL2="$(ls "$WS"/exp/todo/exp_"$XID2"-*.md)"
 sed -i_tmp2 "s|<!-- 一句话结论; 关闭 exp 前必填 -->|survey done|" "$MANUAL2" && rm -f "${MANUAL2}_tmp2"
-printf 'notes\n' > "$WS/examples/exp_spec/exp_$XID2/README.md"
+printf 'notes\n' > "$WS/exp/exp_spec/exp_$XID2/README.md"
 bash "$WS/scripts/complete-exp.sh" "$XID2" abandoned "out of scope" >/dev/null || fail "direct close failed"
 [ -f "$(ls "$WS"/exp/done/exp_"$XID2"-*.md)" ] || fail "second manual not in done/"
 

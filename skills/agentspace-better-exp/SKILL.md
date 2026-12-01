@@ -5,13 +5,13 @@ description: Experiment-design interrogation for AGENTSPACE workspaces (x-grilli
 
 # Better Experiments (agentspace-better-exp)
 
-> Experiment-specialized interrogation: align the experiment design with the user BEFORE it runs and BEFORE exp registration. The workspace mechanics (exp scripts, examples/exp_spec/, exp_data/) are owned by the project's AGENTSPACE AGENTS.md — this skill owns the thinking discipline, not the file plumbing.
+> Experiment-specialized interrogation: align the experiment design with the user BEFORE it runs and BEFORE exp registration. The workspace mechanics (exp scripts, exp/exp_spec/, exp_data/) are owned by the project's AGENTSPACE AGENTS.md — this skill owns the thinking discipline, not the file plumbing.
 
 ## 0. Iron rules
 
 1. **Post-consent only** — this skill activates after the user opted into recording the experiment through the agentspace-exp trigger (explicit /agentspace-exp request, or accepted your one-time offer). Never activate to make the offer itself; never enroll correctness-verification runs.
 2. **One question at a time** — wait for each answer before the next; every question carries your recommended answer (the interviewer is never a blank interrogator).
-3. **Facts vs decisions** — anything readable from the environment (repo state, existing configs, tests.md environment, utils tools, prior notes/iterations) is looked up, never asked. Only genuine decisions go to the user.
+3. **Facts vs decisions** — anything readable from the environment (repo state, existing configs, the env.md environment, utils tools when enabled, prior notes/iterations) is looked up, never asked. Only genuine decisions go to the user.
 4. **No launch before consensus** — the experiment is neither registered nor run until the user confirms shared understanding; the manual's 实验问题与范围 and 假设与预期 sections are the written proof of that consensus.
 5. **Coverage before depth** — every axis in §1 is touched at least once; an axis is skipped only when the user explicitly says it does not apply.
 
@@ -42,7 +42,7 @@ Walk the axes in order — earlier answers unlock later questions. For each axis
 
 ### Axis 4 — Data completeness
 
-- The summary ↔ detail chain — every run's raw logs land in exp/exp_data/exp_NNNN/, configs in examples/exp_spec/exp_NNNN/; per-run metadata (date, commit, seed, duration) recorded alongside.
+- The summary ↔ detail chain — every run's raw logs land in exp/exp_data/exp_NNNN/, configs in exp/exp_spec/exp_NNNN/; per-run metadata (date, commit, seed, duration) recorded alongside.
 - Enough detail to re-derive the summary later — a later report (agentspace-better-exp-report) can only be as complete as what was captured now.
 - Linked iterations — data that also exists in iteration_NNNN/data/ is copied into exp_data; exp_data is the canonical full record.
 - Probing questions — "If a number looks anomalous next week, which file tells you which seed and commit produced it?"; "Could someone else reconstruct the summary table from the files alone?"
@@ -58,7 +58,7 @@ Walk the axes in order — earlier answers unlock later questions. For each axis
 
 Distill the confirmed answers into the exp manual (templates/exp-manual.md):
 
-- 实验问题与范围 ← Axis 1; 假设与预期 ← Axis 5 (criteria + budget); 方案与配置 ← Axes 2–3, with every config file in examples/exp_spec/exp_NNNN/ registered under a one-line description.
+- 实验问题与范围 ← Axis 1; 假设与预期 ← Axis 5 (criteria + budget); 方案与配置 ← Axes 2–3, with every config file in exp/exp_spec/exp_NNNN/ registered under a one-line description.
 
 Then register — `scripts/new-exp.sh "title" [--plan NNNN] [--iteration NNNN]` (title slug contract same as plans — lowercase english words, digits, single hyphens). Launch and close follow the workspace AGENTS.md Modules: exp.
 

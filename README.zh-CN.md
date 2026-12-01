@@ -30,10 +30,9 @@
     ├── exp.md                 # 入口: Todo + Doing + 最近完成(10条) — 一个 exp = 一个大目标(主动登记; 后续轮次归并, 已关闭的可重开)
     ├── exp/{index.md, todo/, doing/, done/}   # 实验手册生命周期; 索引关联 plan/iteration/commit 点/配置
     ├── exp/exp_data/exp_NNNN/ # 完整实验记录(全量日志; 本机保存, gitignore; 关联 iteration 的 data/ 复制至此)
-    ├── data.md + data/        # 公用数据(训练集/模型权重/软连接; 全部 gitignore)
-    ├── examples.md + examples/ # 可复用实验配置(YAML/JSON); 与 tests/ 配合; exp_spec/exp_NNNN/ 为登记实验的专属配置位(每个登记 exp 必须有)
-    ├── utils.md + utils/      # 复用工具(做图/机器状态/日志分析...)
-    ├── tests.md + tests/      # 实验环境(容器/conda/GPU) + 测试脚本
+    ├── env.md                 # 实验环境(容器 / conda / GPU / 依赖)— 唯一事实来源
+    ├── data.md + data/        # 按需: 公用输入(训练集 / 权重 / 软连接; gitignore)
+    ├── utils.md + utils/      # 按需: 复用工具(做图 / 机器状态 / 日志分析…)
     ├── notes.md + notes/      # 持久知识(带来源证据)
     ├── register.md            # 按需扩展模块(项目特定扩展)
     ├── handoff/               # 一次性会话交接(index.md 入 git; handoff_*.md 一次性, gitignore)
@@ -95,7 +94,7 @@ AGENTSPACE/scripts/new-plan.sh "baseline reproduction"
 AGENTSPACE/scripts/new-iteration.sh 1 "跑通训练 pipeline"
 AGENTSPACE/scripts/close-iteration.sh 1 "acc=0.91, 达标"
 AGENTSPACE/scripts/complete-plan.sh 1 done "复现成功"
-AGENTSPACE/scripts/new-exp.sh "latency benchmark" --plan 1 --iteration 1     # 主动登记的实验记录(配置 → examples/exp_spec/); 一个 exp = 一个大目标, 后续轮次归并进它
+AGENTSPACE/scripts/new-exp.sh "latency benchmark" --plan 1 --iteration 1     # 主动登记的实验记录(配置 → exp/exp_spec/); 一个 exp = 一个大目标, 后续轮次归并进它
 AGENTSPACE/scripts/complete-exp.sh 1 done "baseline 42ms vs 优化后 31ms" --commit "myrepo@a1b2c3d"
 AGENTSPACE/scripts/reopen-exp.sh 1 "late follow-up"                       # 已关闭的目标经重开接纳后续轮次, 不为此新开 exp
 AGENTSPACE/scripts/status.sh      # 状态摘要
@@ -162,6 +161,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 | 版本 | 日期 | 更新内容 |
 | --- | --- | --- |
+| v1.7.3 | 2026-11-25 | 分类体系重划 — examples 与 tests 取消内置(可复用的配置与测试脚本归代码仓库), `env.md` 成为实验环境的唯一事实来源, data 与 utils 改为按需模块(`optional-module.sh enable|disable`), 登记实验的配置归位到 `exp/exp_spec/`; 迁移全程可追溯(引用普查、新旧路径映射表、新增 `seed` / `retire-module` 两个动词、更新后断链零增量与退役路径引用清零、基准计划不改写), 有内容的旧模块原样保留并登记为工作区模块而非删除; 模块节改为"东西放哪"的决策表, iteration readme 模板新增运行记录表与 `data/runs/r<N>/`, doctor 新增只报告的组织提示 |
 | v1.7.2 | 2026-11-25 | 工作区 AGENTS.md 全家改写为英文并精简(完整版 18332 → 12070 字节, 轻量版 10251 → 8382; 规则一条不少), 并经首次启用的 `sync-agents-md` 迁移(托管节标题别名把添加行带进改名后的节; 用户自有节里插件的指引与占位注释随资产更新、工作区自己写的行保留; 一行同步指令以可重复的 `--baseline` 同时覆盖两种 edition; 自 v1.7.1 起每个档案携带两份 AGENTS.md 资产); light 工作区扩展路径补全(最新版的 light 工作区也能扩展, 链条无同步指令时由扩展同步完成, `expand-light` 补齐迭代索引且不把被忽略目录列入提交清单, 校验拒绝残留的 light 标记); 常驻上下文瘦身(日常 skill 118 → 69 行, 描述合计 7714 → 5252 字符, 新增体量门禁); 里程碑提交逐路径暂存; 八处内联表格行改写合并为 `as_set_row_cells`(产出逐字节不变); 门禁: 全 skill 规则词与命令对齐、追加块与模板一致、快照对; 演练用旧版本自己的 init 在预埋标记行的工作区上执行并新增 light → full 路径; 新增 t45 / t46 |
 | v1.7.1 | 2026-11-25 | 更新流程安全加固 — 四个插件侧脚本承接确定性步骤(只读把关的 `update-preflight.sh`、负责托管文件替换/搬迁/回滚/AGENTS.md 同步的 `update-assets.sh`、`update-verify.sh`、显式根路径的 `update-version.sh`); 更新是原子的: 拒绝发生在计划确认阶段, 任一步失败即回滚到更新前; 降级、脏台账、没有自己 git 仓库的台账、托管目标是符号链接、版本链有缺口, 都在写入任何东西之前阻断; `.gitignore` 分为插件管理区与规则在更新后保留的工作区自定区; AGENTS.md 迁移改为基线整体同步(自后续版本起启用); 更新 skill 中英完全对齐; 新增 t42/t43/t44 回归 |
 | v1.7.0 | 2026-11-25 | agentspace-parallel 弃用(保留, 只修缺陷) — 多 plan 并行默认走宿主 agent 的原生 worktree 能力; 该 skill 仅在用户明确要求、或原生 worktree 不适用时使用(agent 附理由提议一次, 用户确认); 工作区 AGENTS.md 并行工作区约定补原生 worktree 默认规则(worktree 会话经携带 AGENTSPACE/ 的项目根路径调用台账脚本与 commit 门; 合回 = 一个 plan 每仓库恰好一个 squash commit, 先吸收主线并复测); skill 中英双语 description 与正文带弃用闸门, plan/iteration 模板不再指向该 skill; 脚本零改动, 泳道机制(parallel-workspace.sh、doctor [15] 泳道审计、status 泳道折叠)保留; 新增 t41 回归 |

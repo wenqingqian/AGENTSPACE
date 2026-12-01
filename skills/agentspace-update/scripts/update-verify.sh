@@ -312,7 +312,11 @@ if [ "${#RETIRED[@]}" -gt 0 ]; then
     fi
   done <<< "$(ul_refscan "${RETIRED[@]}")"
 fi
-ul_kv retired_refs "$n_retired"
+if [ "${#RETIRED[@]}" -gt 0 ]; then
+  ul_kv retired_refs "$n_retired"
+else
+  ul_kv retired_refs "none (no --retired tokens supplied)"
+fi
 
 # ---- doctor: only [0] (uncommitted update work) and [15] (history audit) may
 # report issues at this point of the flow ----

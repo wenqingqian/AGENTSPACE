@@ -6,7 +6,7 @@ AGENTSPACE — a cross-platform plugin that gives experiment/iteration-driven pr
 
 ## Experiment Environment
 
-No container / conda / GPU — plain bash + python3 scripts; release verification runs `self-test.sh` and `verify-release.sh` (details in AGENTSPACE/tests.md).
+No container / conda / GPU — plain bash + python3 scripts; release verification runs `self-test.sh` and `verify-release.sh` (details in AGENTSPACE/env.md).
 
 ## Key Code Repositories
 
@@ -14,11 +14,11 @@ No container / conda / GPU — plain bash + python3 scripts; release verificatio
 
 ## AGENTSPACE
 
-This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), utils (reusable tools), tests (environment and tests), notes (knowledge).
+This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), env (environment), notes (knowledge).
 
 ### When to read AGENTSPACE/AGENTS.md
 
-When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `tests.md` and `iterations.md`).
+When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `env.md` and `iterations.md`).
 
 ### When not to
 

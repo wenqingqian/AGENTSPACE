@@ -1,0 +1,497 @@
+{
+  "version": "1.7.3",
+  "files": {
+    "AGENTS.md": {
+      "type": "content",
+      "managedBy": "agent",
+      "sections": {
+        "agentspace mode": {},
+        "Project Overview": {},
+        "Host Repositories": {},
+        "Registered Code Repositories": {},
+        "Layout": {},
+        "Modules": {
+          "subsections": [
+            "plan and iterations — tasks and code-change steps",
+            "exp — experiment records (exp.md + exp/)",
+            "env, data and utils — environment and on-demand modules",
+            "notes, register and handoff"
+          ]
+        },
+        "Reading Rules": {},
+        "Discipline": {},
+        "User Rules": {}
+      }
+    },
+    ".agentspace-version.json": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
+    ".agentspace-architecture.json": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
+    "plan.md": {
+      "type": "view",
+      "managedBy": "scripts",
+      "sections": {
+        "Todo": {
+          "columns": [
+            "ID",
+            "计划",
+            "基准",
+            "创建日期",
+            "链接"
+          ],
+          "maxRows": null
+        },
+        "Done (最近 10 条)": {
+          "columns": [
+            "ID",
+            "计划",
+            "状态",
+            "结果",
+            "完成日期",
+            "链接"
+          ],
+          "maxRows": 10
+        },
+        "Base 基准计划": {
+          "columns": [
+            "ID",
+            "方向",
+            "状态",
+            "创建日期",
+            "链接"
+          ],
+          "maxRows": null
+        }
+      }
+    },
+    "plan/index.md": {
+      "type": "index",
+      "managedBy": "scripts",
+      "sections": {
+        "_default": {
+          "columns": [
+            "ID",
+            "计划",
+            "状态",
+            "基准",
+            "创建日期",
+            "完成日期",
+            "结果",
+            "链接"
+          ]
+        },
+        "Base 基准计划": {
+          "columns": [
+            "ID",
+            "方向",
+            "状态",
+            "创建日期",
+            "审核日期",
+            "校验",
+            "备注",
+            "链接"
+          ]
+        }
+      }
+    },
+    "iterations.md": {
+      "type": "view",
+      "managedBy": "scripts",
+      "sections": {
+        "进行中": {
+          "columns": [
+            "ID",
+            "Plan",
+            "内容",
+            "开始日期",
+            "链接"
+          ],
+          "maxRows": null
+        },
+        "最近完成 (10 条)": {
+          "columns": [
+            "ID",
+            "Plan",
+            "内容",
+            "结果",
+            "完成日期",
+            "链接"
+          ],
+          "maxRows": 10
+        }
+      }
+    },
+    "iterations/index.md": {
+      "type": "index",
+      "managedBy": "scripts",
+      "sections": {
+        "_default": {
+          "columns": [
+            "ID",
+            "Plan",
+            "内容",
+            "状态",
+            "开始日期",
+            "完成日期",
+            "结果",
+            "链接"
+          ]
+        }
+      }
+    },
+    "exp.md": {
+      "type": "view",
+      "managedBy": "scripts",
+      "sections": {
+        "Todo": {
+          "columns": [
+            "ID",
+            "实验",
+            "创建日期",
+            "链接"
+          ],
+          "maxRows": null
+        },
+        "Doing": {
+          "columns": [
+            "ID",
+            "实验",
+            "开始日期",
+            "链接"
+          ],
+          "maxRows": null
+        },
+        "最近完成 (10 条)": {
+          "columns": [
+            "ID",
+            "实验",
+            "状态",
+            "结果",
+            "完成日期",
+            "链接"
+          ],
+          "maxRows": 10
+        }
+      }
+    },
+    "exp/index.md": {
+      "type": "index",
+      "managedBy": "scripts",
+      "sections": {
+        "_default": {
+          "columns": [
+            "ID",
+            "实验",
+            "状态",
+            "关联 plan",
+            "关联 iteration",
+            "关键 commits",
+            "配置",
+            "创建日期",
+            "完成日期",
+            "结果",
+            "链接"
+          ]
+        }
+      }
+    },
+    "env.md": {
+      "type": "content",
+      "managedBy": "agent",
+      "sections": {
+        "实验环境": {
+          "columns": [
+            "项",
+            "值"
+          ]
+        }
+      }
+    },
+    "register.md": {
+      "type": "view",
+      "managedBy": "scripts",
+      "sections": {
+        "已注册模块": {
+          "columns": [
+            "模块",
+            "用途",
+            "入口",
+            "注册日期"
+          ],
+          "maxRows": null
+        }
+      }
+    },
+    "notes.md": {
+      "type": "content",
+      "managedBy": "agent",
+      "sections": {
+        "_default": {
+          "columns": [
+            "主题",
+            "标签",
+            "一句话结论",
+            "来源",
+            "日期",
+            "链接"
+          ]
+        }
+      }
+    },
+    "templates/plan.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "目标",
+        "背景",
+        "改动面声明",
+        "方案与步骤",
+        "相关迭代",
+        "结果"
+      ]
+    },
+    "templates/iteration-readme.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "当前状态 · 下一步",
+        "目标",
+        "代码变更 (diff)",
+        "相关实验",
+        "环境",
+        "运行记录",
+        "结果",
+        "data 产物清单",
+        "日志"
+      ]
+    },
+    "templates/exp-manual.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "实验问题与范围",
+        "假设与预期",
+        "方案与配置",
+        "轮次",
+        "关联",
+        "结果",
+        "data 产物清单",
+        "日志"
+      ]
+    },
+    "templates/module-entry.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "这是什么 / 何时使用",
+        "如何更新",
+        "索引"
+      ]
+    },
+    "templates/note.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "结论",
+        "详情"
+      ]
+    },
+    "scripts/lib.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/new-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/complete-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/new-iteration.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/close-iteration.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/new-exp.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/optional-module.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/start-exp.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/complete-exp.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/register-module.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/reopen-exp.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/status.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/doctor.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    ".gitignore": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
+    "handoff/index.md": {
+      "type": "index",
+      "managedBy": "scripts",
+      "sections": {
+        "Handoffs": {
+          "columns": [
+            "name",
+            "description",
+            "location",
+            "time"
+          ]
+        }
+      }
+    },
+    "templates/handoff.md": {
+      "type": "template",
+      "managedBy": "plugin"
+    },
+    "scripts/handoff.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    ".agentspace-whitelist": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
+    "scripts/mode.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    ".agentspace-repos": {
+      "type": "config",
+      "managedBy": "scripts"
+    },
+    "scripts/repos.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/commit-check.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/parallel-workspace.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "templates/base-plan.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "方向",
+        "约束",
+        "边界",
+        "用户审核记录"
+      ]
+    },
+    "templates/entry-data.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "数据清单"
+      ]
+    },
+    "templates/entry-utils.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "工具清单"
+      ]
+    },
+    "scripts/new-base-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/activate-base-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/retire-base-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    }
+  },
+  "modules": [
+    "plan",
+    "iterations",
+    "exp",
+    "env",
+    "notes",
+    "register",
+    "handoff"
+  ],
+  "optionalModules": [
+    "data",
+    "utils"
+  ],
+  "constants": {
+    "SEC_TODO": "Todo",
+    "SEC_DONE": "Done (最近 10 条)",
+    "SEC_PROGRESS": "进行中",
+    "SEC_RECENT": "最近完成 (10 条)",
+    "SEC_RELATED": "相关迭代",
+    "SEC_REGISTERED": "已注册模块",
+    "SEC_EXP_DOING": "Doing",
+    "STATUS_TODO": "> 状态: todo",
+    "STATUS_PROGRESS": "> 状态: 进行中",
+    "STATUS_EXP_DOING": "> 状态: doing",
+    "RESULT_PH_ITER": "<!-- 指标 / 结论; 关闭 iteration 前必填 -->",
+    "RESULT_PH_PLAN": "<!-- 完成时填写: 一句话结论",
+    "RESULT_PH_EXP": "<!-- 一句话结论; 关闭 exp 前必填 -->",
+    "RESUME_PH_ITER": "<!-- 会话续接块:",
+    "SEC_HANDOFF": "Handoffs",
+    "STALE_DAYS": "7",
+    "WHITELIST_LARGE_BYTES": "1073741824",
+    "AS_LOCK_TIMEOUT_SECONDS": "120",
+    "AS_LOCK_STALE_HOURS": "6",
+    "COMMIT_BAN_PLAN_RE": "plan:[[:space:]]*0[0-9]{3,}",
+    "COMMIT_BAN_ITER_RE": "iteration_0[0-9]{3,}",
+    "COMMIT_BAN_EXP_RE": "exp_0[0-9]{3,}",
+    "COMMIT_BAN_PLAN_DASH_RE": "plan-0[0-9]{3,}",
+    "COMMIT_CANDIDATE_PLAN_RE": "(^|[^[:alnum:]_])plan[[:space:]_:-]*[0-9]",
+    "COMMIT_CANDIDATE_ITER_RE": "(^|[^[:alnum:]_])iteration[[:space:]_:-]*[0-9]",
+    "COMMIT_BLOCK_BYTES": "52428800",
+    "COMMIT_WARN_BYTES": "102400",
+    "COMMIT_SIG_DIRS": "wandb mlruns lightning_logs",
+    "COMMIT_OUT_DIRS": "runs outputs checkpoints logs results exps experiments",
+    "COMMIT_DATA_EXTS": "npy npz pt pth ckpt h5 hdf5 parquet safetensors onnx log",
+    "COMMIT_AUDIT_N": "20",
+    "COMMIT_HOT_DAYS": "7",
+    "COMMIT_SIZE_CHECK_MAX": "2000",
+    "COMMIT_EXCERPT_CAP": "80",
+    "COMMIT_FILE_HITS_CAP": "5",
+    "COMMIT_AUDIT_LINE_MAX": "100000",
+    "STATUS_REPO_COMMITS": "3",
+    "SEC_BASE": "Base 基准计划",
+    "COMMIT_BAN_BASE_RE": "base:[[:space:]]*0[0-9]{3,}",
+    "BASE_PH_DIR": "<!-- 方向: 这个基准锚定什么方向"
+  }
+}

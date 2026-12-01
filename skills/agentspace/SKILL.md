@@ -15,9 +15,9 @@ Never auto-initialize AGENTSPACE — only the explicit `/agentspace-init` can.
 
 ## 1. Context
 
-Keep the content of these files in context; when unsure (e.g. after a compaction) or **before any state change**, re-read them: `AGENTSPACE/AGENTS.md` (module rules and discipline), `AGENTSPACE/tests.md` (environment), `AGENTSPACE/iterations.md` (iteration status).
+Keep the content of these files in context; when unsure (e.g. after a compaction) or **before any state change**, re-read them: `AGENTSPACE/AGENTS.md` (module rules and discipline), `AGENTSPACE/env.md` (environment), `AGENTSPACE/iterations.md` (iteration status).
 
-Recovery sequence (session start / uncertain state): `AGENTS.md` → `tests.md` → `iterations.md` → `plan.md` (task-related) → `exp.md` (experiments enrolled). Resuming a session: with a handoff, consume the newest one first (`handoff/index.md`); otherwise read "当前状态 · 下一步" in `iterations/latest/readme.md`.
+Recovery sequence (session start / uncertain state): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` (task-related) → `exp.md` (experiments enrolled). Resuming a session: with a handoff, consume the newest one first (`handoff/index.md`); otherwise read "当前状态 · 下一步" in `iterations/latest/readme.md`.
 
 ## 2. Commands and Conventions
 
@@ -47,7 +47,7 @@ AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"   # after the readm
 ```
 In the readme — keep "当前状态 · 下一步" and "日志" current while working:
 - "代码变更 (diff)": one `- 文件: path/to/file` line per touched file; for a code change also save `git -C <host> diff <start>..<end> > data/diff-<start>..<end>.patch` and register it.
-- All experiment output goes to `iteration_NNNN/data/` (gitignored).
+- Runs: one row per run in the readme's 运行记录 table (parameters / config / result / run dir) with artifacts under `iteration_NNNN/data/runs/r<N>/`; other experiment output also goes to `iteration_NNNN/data/` (gitignored).
 - After closing (SHOULD): transferable lessons become a note (`templates/note.md`, source `iteration_NNNN`) that back-links this readme.
 
 ### Experiment → the agentspace-exp skill
@@ -66,4 +66,4 @@ Triggers are listed in AGENTS.md (Discipline). Stage the paths of the change, ne
 ```bash
 git -C AGENTSPACE add -- <changed paths> && git -C AGENTSPACE commit -m "<type>: <summary>"
 ```
-Types: `plan` / `iteration` / `exp` / `notes` / `data` / `examples` / `utils` / `tests` / `register` / `docs`. Report the commit to the user. Only the AGENTSPACE repository is ever committed by this workflow; host code state is recorded by commit SHA, the diff against host HEAD saved to `data/` when needed. Deeper audits: the explicit `/agentspace-doctor` command (`--minor` | `--major [--fix]`) — never triggered automatically.
+Types: `plan` / `iteration` / `exp` / `notes` / `env` / `data` / `utils` / `register` / `docs`. Report the commit to the user. Only the AGENTSPACE repository is ever committed by this workflow; host code state is recorded by commit SHA, the diff against host HEAD saved to `data/` when needed. Deeper audits: the explicit `/agentspace-doctor` command (`--minor` | `--major [--fix]`) — never triggered automatically.

@@ -19,13 +19,16 @@ bash "$REG" "visual" "可视化工具" >/dev/null 2>&1
 mc
 assert_ok bash "$DOC"                       # pair intact → green
 rm -rf "$WS/visual"
-OUT="$(bash "$DOC" 2>&1 || true)"
-assert_output_contains "$OUT" "missing visual/ directory"
+mc
+# a registered module owns at least one half: --adopt and retire-module keep
+# modules whose directory outlived its entry file (and the reverse), so a
+# directory-only module is a valid registered state
+assert_ok bash "$DOC"
 rm "$WS/visual.md"
 OUT="$(bash "$DOC" 2>&1 || true)"
-assert_output_contains "$OUT" "missing visual.md"
+assert_output_contains "$OUT" "module visual has neither visual.md nor visual/"
 OUT="$(bash "$DOC" --fix 2>&1 || true)"
-assert_output_contains "$OUT" "missing visual.md"   # report-only: --fix must not repair
+assert_output_contains "$OUT" "module visual has neither"   # report-only: --fix must not repair
 mkdir "$WS/visual" && : > "$WS/visual.md"           # manual restore
 mc
 assert_ok bash "$DOC"

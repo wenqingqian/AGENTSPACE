@@ -86,7 +86,7 @@ assert_output_contains "$EX" "created iterations.md"
 while IFS= read -r f; do
   [ -f "$WS/$f" ] || fail "expand-light did not create $f"
 done < <(cd "$REPO/skills/agentspace-init/assets/agentspace" && find . -type f | sed 's|^./||')
-for d in iterations exp/todo exp/doing exp/done data examples utils tests notes handoff; do
+for d in iterations exp/todo exp/doing exp/done notes handoff; do
   [ -d "$WS/$d" ] || fail "expand-light did not create $d/"
 done
 # the user's notes/ rule: the directory is created on disk but never joins the

@@ -1,5 +1,5 @@
 {
-  "version": "1.7.2",
+  "version": "1.7.3",
   "files": {
     "AGENTS.md": {
       "type": "content",
@@ -118,6 +118,7 @@
         "代码变更 (diff)",
         "相关实验",
         "环境",
+        "运行记录",
         "结果",
         "data 产物清单",
         "日志"
@@ -154,20 +155,6 @@
         "详情"
       ]
     },
-    "templates/handoff.md": {
-      "type": "template",
-      "managedBy": "plugin"
-    },
-    "templates/base-plan.md": {
-      "type": "template",
-      "managedBy": "plugin",
-      "sections": [
-        "方向",
-        "约束",
-        "边界",
-        "用户审核记录"
-      ]
-    },
     "scripts/lib.sh": {
       "type": "script",
       "managedBy": "plugin"
@@ -189,6 +176,10 @@
       "managedBy": "plugin"
     },
     "scripts/new-exp.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/optional-module.sh": {
       "type": "script",
       "managedBy": "plugin"
     },
@@ -216,13 +207,29 @@
       "type": "script",
       "managedBy": "plugin"
     },
+    ".gitignore": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
+    "templates/handoff.md": {
+      "type": "template",
+      "managedBy": "plugin"
+    },
     "scripts/handoff.sh": {
       "type": "script",
+      "managedBy": "plugin"
+    },
+    ".agentspace-whitelist": {
+      "type": "config",
       "managedBy": "plugin"
     },
     "scripts/mode.sh": {
       "type": "script",
       "managedBy": "plugin"
+    },
+    ".agentspace-repos": {
+      "type": "config",
+      "managedBy": "scripts"
     },
     "scripts/repos.sh": {
       "type": "script",
@@ -236,6 +243,30 @@
       "type": "script",
       "managedBy": "plugin"
     },
+    "templates/base-plan.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "方向",
+        "约束",
+        "边界",
+        "用户审核记录"
+      ]
+    },
+    "templates/entry-data.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "数据清单"
+      ]
+    },
+    "templates/entry-utils.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "工具清单"
+      ]
+    },
     "scripts/new-base-plan.sh": {
       "type": "script",
       "managedBy": "plugin"
@@ -247,22 +278,14 @@
     "scripts/retire-base-plan.sh": {
       "type": "script",
       "managedBy": "plugin"
-    },
-    ".gitignore": {
-      "type": "config",
-      "managedBy": "plugin"
-    },
-    ".agentspace-whitelist": {
-      "type": "config",
-      "managedBy": "plugin"
-    },
-    ".agentspace-repos": {
-      "type": "config",
-      "managedBy": "scripts"
     }
   },
   "modules": [
     "plan"
+  ],
+  "optionalModules": [
+    "data",
+    "utils"
   ],
   "constants": {
     "SEC_TODO": "Todo",

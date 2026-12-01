@@ -22,11 +22,11 @@ description: 显式 /agentspace-init 命令的工作流 — 初始化 AGENTSPACE
    <!-- AGENTSPACE -->
    ## AGENTSPACE
 
-   This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), utils (reusable tools), tests (environment and tests), notes (knowledge).
+   This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), env (environment), notes (knowledge).
 
    ### When to read AGENTSPACE/AGENTS.md
 
-   When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `tests.md` and `iterations.md`).
+   When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `env.md` and `iterations.md`).
 
    ### When not to
 
@@ -57,9 +57,9 @@ description: 显式 /agentspace-init 命令的工作流 — 初始化 AGENTSPACE
 6. **深入分析关键代码仓库**(只针对上一步确认的仓库与文件): 读 README、目录结构、入口文件、核心模块与依赖, 弄清各关键仓库的职责、关键路径与入口; 目标是能准确写清项目背景与关键文件清单, 不需要逐行读代码。
 
 7. **落盘(内容先与用户确认)**:
-   - 根 AGENTS.md **新建**(来自模板): 填入 Project Background(goal)、Experiment Environment(环境一句话, 详见 tests.md)、Key Code Repositories(路径 + 职责 + 关键入口文件/目录)
+   - 根 AGENTS.md **新建**(来自模板): 填入 Project Background(goal)、Experiment Environment(环境一句话, 详见 env.md)、Key Code Repositories(路径 + 职责 + 关键入口文件/目录)
    - 根 AGENTS.md **已存在**(只写经确认的追加区块, 区块之外不动): goal 与关键仓库写入 `AGENTSPACE/AGENTS.md` 的 "Project Overview" 与 "Host Repositories" 节
-   - 一律更新: `AGENTSPACE/tests.md` 实验环境表(容器 / conda / GPU / 关键依赖)与 `AGENTSPACE/AGENTS.md` 的 Project Overview / Host Repositories 节
+   - 一律更新: `AGENTSPACE/env.md` 实验环境表(容器 / conda / GPU / 关键依赖)与 `AGENTSPACE/AGENTS.md` 的 Project Overview / Host Repositories 节
    - **登记关键仓库**(每次登记都必须用户显式同意 — 绝不自行登记): `bash AGENTSPACE/scripts/repos.sh --add <path>`。工作区内嵌宿主仓库时默认提议登记宿主(用户可拒绝); 树外仓库用绝对路径登记。登记状态存于 `AGENTSPACE/.agentspace-repos` — 只能 repos.sh 改写, 禁止手工编辑。汇报时注明探测到的形态: 内嵌(宿主需 .gitignore 豁免 AGENTSPACE/, 见第 8 步)或分开存放(无需豁免)
 
 8. **宿主 .gitignore**: 询问用户是否将 `AGENTSPACE/` 加入宿主仓库 .gitignore(推荐, 避免宿主 git 跟踪嵌套仓库); 同意才修改。

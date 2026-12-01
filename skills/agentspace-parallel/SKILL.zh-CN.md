@@ -44,7 +44,7 @@ description: 【已弃用 · 自 v1.7.0 起(保留不删除, 只修缺陷)】AGE
 | 工作区规则/模式 | 项目根 `AGENTS.md`(或 AGENTSPACE/AGENTS.md) | 常规约束; 确认存在 AGENTSPACE/ |
 | 登记仓库清单 | `AGENTSPACE/.agentspace-repos` + `scripts/repos.sh --list` | worktree 候选集; commit 门适用范围 |
 | 各仓库主分支 | 各主检出 `git branch --show-current` | worktree 分支的基线 |
-| 验证资产 | `AGENTSPACE/tests.md`(测试脚本索引) | §8.0 量定的依据; **项目可能没有长跑门**(只有单测, 或两者皆无) |
+| 验证资产 | `AGENTSPACE/env.md`(实验环境)与代码仓库里的测试脚本 | §8.0 量定的依据; **项目可能没有长跑门**(只有单测, 或两者皆无) |
 | 活跃 plan/iteration 及**改动面声明** | `plan.md` todo 表 + `iterations.md` 进行中表 + 各 plan 文档 | §2 信息性交集扫描的输入(§7a 差距预判) |
 | 依赖接线方式 | 各仓库环境脚本(env.sh 类)与 AGENTS.md | §3 步骤 2 的依赖重定向 |
 | scripts 并发安全 | `grep -n 'as_lock' AGENTSPACE/scripts/lib.sh` | §6.1 前提; 若无则台账锁范围扩大到脚本调用 |
@@ -116,7 +116,7 @@ pid 存活检查 + mtime 宽限 + mv 原子接管)互斥——**并发调用安�
 
 `.locks/ledger/`——持有期间允许执行:
 
-1. **内容文档的共享索引行编辑**: notes.md / tests.md / examples.md / utils.md / register 等入口表格的读-改-写(并发追加会丢行); 新建内容文档本体可锁外(唯一文件名——**前缀 plan/iteration id**, 两会话永不撞名), 索引行必须锁内。
+1. **内容文档的共享索引行编辑**: notes.md / env.md / data.md / utils.md / register 等入口表格的读-改-写(并发追加会丢行); 新建内容文档本体可锁外(唯一文件名——**前缀 plan/iteration id**, 两会话永不撞名), 索引行必须锁内。
 2. **AGENTSPACE git 里程碑提交**: `git add <本会话本次里程碑的明确文件清单> && git commit` 的原子窗——**并行期间禁止 `git add -A`**(会把其他会话在途改动卷进自己的提交, 破坏单一关注点归因)。
 3. 任何**跨会话共享文档**的非追加式改写(如更正他人 note 的批注行)。
 

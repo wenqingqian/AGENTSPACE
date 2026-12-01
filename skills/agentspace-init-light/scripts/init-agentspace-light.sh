@@ -92,5 +92,5 @@ echo
 echo "Next steps:"
 echo "  1. Fill AGENTSPACE/AGENTS.md 'Project Overview' and 'Host Repositories'"
 echo "  2. Create the first plan: AGENTSPACE/scripts/new-plan.sh \"<title>\""
-echo "  3. iterations/exp/utils/... are NOT initialized — run /agentspace-update when the project needs them"
+echo "  3. iterations / exp / env / notes / register / handoff are NOT initialized — run /agentspace-update when the project needs them (data and utils are on demand in a full workspace)"
 echo "  4. Consider adding AGENTSPACE/ to host repo .gitignore (agent will confirm with you)"
