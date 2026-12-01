@@ -1082,11 +1082,173 @@ L	<!-- 登记示例: | plot-loss | 画训练曲线 | 迭代关闭后出图 | pyt
 H	当前状态 · 下步	Current state · next steps
 H	当前状态·下一步	Current state · next steps
 H	当前状态·下步	Current state · next steps
+L	<!-- 这个计划要达成什么(一句话、可验证的终点) -->	<!-- What this plan must achieve (one sentence, a verifiable end point) -->
+L	<!-- 为什么做; 相关上下文 / 参考文献 / 链接 -->	<!-- Why do it; context / references / links -->
+L	<!-- 本计划预计触动的仓库与文件/语义面 — 并行适用性判定的输入(多 plan 并行时据此判断改动面是否与其他进行中 plan 相交):	<!-- Repos and files/semantic surface this plan is expected to touch — the input for the parallel-applicability decision (with several plans in flight, use it to decide whether this change surface intersects another in-progress plan):
+L	     逐仓库一行, <仓库路径>: 预计改动的文件/目录/接口面; 计划演进时同步更新。	     one line per repo, <repo path>: files/dirs/interfaces expected to change; keep it current as the plan evolves.
+L	     不并行也用一句话写清(如 "仅台账, 不动代码仓库"); 留空时先补写再开始并行。 -->	     Even without parallelism, say it in one sentence (e.g. "ledger only, no code repo touched"); if left blank, fill it in before starting parallel work. -->
+L	<!-- agent 填写: 拆解为可勾选的步骤 -->	<!-- agent fills in: break down into checkable steps -->
+L	<!-- 由 new-iteration.sh 自动追加, 请勿手工编辑 -->	<!-- appended automatically by new-iteration.sh, do not edit by hand -->
+L	<!-- 完成时填写: 一句话结论 + 关键证据(iteration 引用 / 文件链接)。	<!-- Fill in when done: one-line conclusion + key evidence (iteration reference / file link).
+L	     有可迁移教训时, 同步记录 notes/ -->	     When a lesson transfers, record it under notes/ too -->
+L	<!-- 会话续接块: 每次结束工作前更新"干到哪 / 卡在哪 / 下一步做什么"。	<!-- session-resume block: before ending every work session update "how far it got / where it is stuck / what comes next".
+L	     这是新会话恢复上下文的入口; iteration 关闭后本节冻结。 -->	     This is the entry point for a new session to recover context; the section freezes once the iteration closes. -->
+L	<!-- 这一轮代码/状态变更要完成什么(实现某功能的中间步骤, 可能伴随实验验证) -->	<!-- What this round of code/state change must accomplish (an intermediate step toward a feature, possibly with experiment verification) -->
+L	<!-- 本轮相对上一轮改了什么(代码 / 配置 / 数据 / 环境)。	<!-- What changed relative to the previous round (code / config / data / environment).
+L	     有关键代码变更时, 保存宿主仓库 diff 到 data/:	     For a key code change, save the host repo diff into data/:
+L	     git -C <宿主> diff <起始commit>..<结束commit> > data/diff-<起始>..<结束>.patch	     git -C <host> diff <start commit>..<end commit> > data/diff-<start>..<end>.patch
+L	     并在下方登记 diff 文件。	     and register the diff file below.
+L	     同时列出本轮涉及的文件路径(每行一个), 便于日后检索:	     Also list the file paths this round touched (one per line) for later retrieval:
+L	     - 文件: path/to/file.py	     - file: path/to/file.py
+L	     - 文件: path/to/other.cfg -->	     - file: path/to/other.cfg -->
+L	<!-- 由 new-exp.sh 自动追加(关联本 iteration 的 exp), 请勿手工编辑 -->	<!-- appended automatically by new-exp.sh (the exps linked to this iteration), do not edit by hand -->
+L	<!-- 引用 env.md 的环境条目。	<!-- Reference the environment rows in env.md.
+L	     宿主起始/结束 commit 由脚本自动记录(创建时/关闭时各一行)。	     The host start/end commits are recorded by the scripts automatically (one line at creation, one at close).
+L	     宿主有未提交改动时, 把 diff 存到 data/: git -C <宿主> diff > data/code.diff	     When the host has uncommitted changes, save the diff into data/: git -C <host> diff > data/code.diff
+L	     并行轮次在本节登记 PR 簿记永久锚点:	     Parallel rounds register their permanent PR-bookkeeping anchors in this section:
+L	     每仓库一行 <repo> <worktree 分支>:<base-sha>(创建 worktree 时的主线基点, 主线永远可达)。 -->	     one line per repo, <repo> <worktree branch>:<base-sha> (the mainline base point when the worktree was created; mainline stays reachable forever). -->
+L	<!-- 每次运行一行: 参数 / 配置 / 结果 / 运行目录。同类运行共用一张表, 需要时按分组追加。	<!-- One line per run: params / config / result / run dir. Runs of the same kind share one table; append grouped tables as needed.
+L	     产物放 iteration_NNNN/data/runs/r<N>/(一次运行一个目录, 输入与产出在一起);	     Artifacts go under iteration_NNNN/data/runs/r<N>/ (one directory per run, inputs and outputs together);
+L	     目录名固定为 r1、r2 …, 与 readme 的行一一对应。 -->	     directory names are fixed as r1, r2 …, matching the readme rows one to one. -->
+L	<!-- 指标 / 结论; 关闭 iteration 前必填 -->	<!-- metrics / conclusion; required before closing the iteration -->
+L	<!-- 并行轮次追加: 验证档位与理由在执行前写定于本节;	<!-- Parallel rounds append here: the verification tier and its rationale are written down in this section before execution;
+L	     合并后登记每仓库 squash SHA(永久锚点), 空净差合并记 no-op。 -->	     after merging, register each repo's squash SHA (permanent anchor); an empty-net-diff merge is recorded as no-op. -->
+L	<!-- data/ 下各文件是什么、怎么产生的(实验产物 + 代码 diff)。	<!-- What each file under data/ is and how it was produced (experiment artifacts + code diff).
+L	     data/ 全量本地保存, 已被 gitignore 屏蔽, 不入 git -->	     data/ is kept locally in full, shielded by gitignore, never committed -->
+L	<!-- append-only: 每次工作追加一行, 不修改历史行。	<!-- append-only: append one line per work session, never modify historical lines.
+L	     并行轮次的临时锚点(worktree 分支 HEAD / 吸收主线后的基点)记本节, 合并清理后即失效。 -->	     Parallel rounds' temporary anchors (worktree branch HEAD / the base point after absorbing mainline) are recorded here and expire once the merge is cleaned up. -->
+L	<!-- 要回答的问题(一句话) + 固定的测试范围(数据/模型/环境边界); 明确写出范围外的内容。	<!-- The question to answer (one sentence) + the fixed test scope (data/model/environment boundaries); state explicitly what is out of scope.
+L	     一个 exp = 一个大目标下的一组实验轮次: 本节写目标级的问题与范围, 各轮细节留在"轮次"节。	     One exp = a group of experiment rounds under one big goal: this section holds the goal-level question and scope; per-round detail stays in the "Rounds" section.
+L	     范围未固定前不开跑(agentspace-better-exp 对齐输出落本节)。 -->	     Do not start running before the scope is fixed (the agentspace-better-exp alignment output lands in this section). -->
+L	<!-- 目标级预期结果 + 成功判据 + 证伪判据(开跑前写定); 终止条件与预算(时长/成本上限)。 -->	<!-- Goal-level expected result + success criteria + falsification criteria (written before the first run); stop conditions and budget (time/cost ceiling). -->
+L	<!-- 目标级方法概述: 基线与对照(公平性: 同数据/同环境/同口径, 单变量) / 迭代数与 warmup /	<!-- Goal-level method summary: baseline and control (fairness: same data / same environment / same protocol, single variable) / number of iterations and warmup /
+L	     计时口径(只计核心目标, 无外部开销) / 随机种子与方差报告 / 指标定义(公式/单位/统计口径) /	     timing protocol (only the core goal, no external overhead) / random seeds and variance reporting / metric definitions (formula/unit/statistical protocol) /
+L	     复现命令。配置文件写入 exp/exp_spec/exp_{{ID}}/ 并逐个登记(文件名 + 一句话说明;	     reproduction commands. Config files go into exp/exp_spec/exp_{{ID}}/ and are registered one by one (file name + one-sentence description;
+L	     多轮实验建议按轮命名, 如 run1-baseline.yaml、run2-lr-sweep.yaml)。 -->	     name them per round when there are several, e.g. run1-baseline.yaml, run2-lr-sweep.yaml). -->
+L	<!-- 一个 exp = 一个大目标: 后续小轮次(新参数轮/补测/增量结果)追加在本节, 不新开 exp、	<!-- One exp = one big goal: later small rounds (new parameter round / re-measurement / incremental result) append to this section without opening a new exp,
+L	     无需再过登记确认(agent 报备即可); 归属不清(后续轮次还是新目标)问用户。	     and need no second enrollment confirmation (telling the agent is enough); when the attribution is unclear (follow-up round or new goal), ask the user.
+L	     每轮一个三级标题, 按时间追加, 不改历史轮次:	     One level-3 heading per round, appended in time order, historical rounds never modified:
+L	       ### run-1 ({{DATE}}) — 一句话本轮问题	       ### run-1 ({{DATE}}) — one sentence for this round's question
+L	       - 变更: 相对上一轮改了什么(单变量); 首轮写主要设置	       - change: what changed relative to the previous round (single variable); the first round states the main settings
+L	       - 配置: 本轮配置文件名(exp/exp_spec/exp_{{ID}}/ 内)	       - config: this round's config file name (inside exp/exp_spec/exp_{{ID}}/)
+L	       - 结果: 一句话本轮结论	       - result: one sentence for this round's conclusion
+L	       - 数据: exp/exp_data/exp_{{ID}}/ 下本轮产物(建议按轮建子目录 run1/)	       - data: this round's artifacts under exp/exp_data/exp_{{ID}}/ (a per-round subdirectory run1/ is recommended)
+L	     目标级五轴设计对齐只在登记时做一次; 后续轮次做增量核对(改了什么、是否仍单变量)。 -->	     The goal-level five-axis design alignment is done once at enrollment; later rounds do an incremental check (what changed, still single-variable). -->
+L	<!-- 关联 plan / iteration(可无); 测试用的关键仓库 commit 点在关闭时经 --commit 落索引。 -->	<!-- Linked plan / iteration (optional); the key repo commit points used for the test land in the index at close via --commit. -->
+L	<!-- 一句话结论; 关闭 exp 前必填 -->	<!-- one-line conclusion; required before closing the exp -->
+L	<!-- exp_data/exp_{{ID}}/ 下各文件是什么、怎么产生的(多轮按轮说明)。	<!-- What each file under exp_data/exp_{{ID}}/ is and how it was produced (per round when there are several).
+L	     exp_data 为本机全量记录(不入 git), 关联 iteration 的 data/ 产物复制一份至此;	     exp_data is the local-only full record (never committed); copy the linked iteration's data/ artifacts here;
+L	     持久结论走本节与 notes, 不依赖 exp_data 的可迁移性。 -->	     durable conclusions go into this section and into notes, never relying on exp_data's transferability. -->
+L	<!-- append-only: 每次工作追加一行, 不修改历史行。 -->	<!-- append-only: append one line per work session, never modify historical lines. -->
+L	<!-- 项目一句话 + 实验环境 + 关键仓库/入口(从 AGENTS.md / env.md 提炼) -->	<!-- One sentence on the project + experiment environment + key repos/entries (distilled from AGENTS.md / env.md) -->
+L	<!-- 进行中 plan/iteration + latest readme 续接块 + 最近关闭(status.sh 快照) -->	<!-- In-progress plan/iteration + the latest readme's session-resume block + the most recent close (status.sh snapshot) -->
+L	<!-- 做了什么 / 关键决定 / 数据产物(data/ 路径) -->	<!-- What was done / key decisions / data artifacts (data/ paths) -->
+L	<!-- 新 agent 的直接任务清单 -->	<!-- The new agent's direct task list -->
+L	<!-- 未决决策 / 风险 / 需要用户拍板的事 -->	<!-- Undecided decisions / risks / things needing the user's call -->
+L	<!-- plan:NNNN / iteration_NNNN / notes / 关键文件路径 -->	<!-- plan:NNNN / iteration_NNNN / notes / key file paths -->
+L	> 标签: <!-- 可选: 主题词, 如 训练/torch/数据预处理, 便于检索聚合 -->	> Tags: <!-- optional: topic words, e.g. training/torch/data-preprocessing, for retrieval and grouping -->
+L	> 来源: <!-- 必填: plan:NNNN / iteration_NNNN 等证据引用 -->	> Source: <!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->
+L	<!-- 可迁移的一句话结论 -->	<!-- The one-sentence conclusion worth transferring -->
+L	<!-- 上下文 / 数据 / 复现方式 -->	<!-- Context / data / how to reproduce -->
+L	<!-- 由 iteration 提炼的笔记必须在此回链该 iteration 的 readme (doctor [8] 审计该回链) -->	<!-- A note distilled from an iteration must back-link that iteration's readme here (doctor [8] audits that back-link) -->
+L	<!-- 方向: 这个基准锚定什么方向(一段话, 描述"去哪", 不描述"怎么做") -->	<!-- Direction: what direction this baseline anchors (one paragraph describing "where to", not "how") -->
+L	<!-- 由本基准派生的一切任务(plan/iteration/exp)必须遵守的最基础约束; 逐条列出, 可验证 -->	<!-- The most fundamental constraints every task derived from this baseline (plan/iteration/exp) must obey; list them one by one, verifiable -->
+L	<!-- 明确不做什么; 超出本基准范围的改动不受其约束 -->	<!-- What is explicitly NOT done; changes beyond this baseline's scope are not bound by it -->
+L	<!-- 用户直接在本文件上以评论/批注形式反馈审核意见;	<!-- The user gives review feedback directly in this file as comments/annotations;
+L	     待审核期间 agent 可按用户评论修订本文件(每次修订后同样呈交, 直至用户批准);	     while pending review the agent may revise this file per the user's comments (present every revision the same way until the user approves);
+L	     激活(activate-base-plan.sh)后本文件永久冻结 — 任何后续修改都视为损坏(doctor [17] 依据激活时校验和报出)。	     after activation (activate-base-plan.sh) this file is frozen for good — any later modification counts as corruption (doctor [17] reports it against the activation checksum).
+L	     若本基准被证明不可实现或存在正确性错误, 必须显式告知用户, 由用户决定方向变更(新基准取代或废弃, 本文件永不改写)。 -->	     If this baseline proves unimplementable or wrong, tell the user explicitly; the user decides the direction change (a new baseline supersedes or voids it, this file is never rewritten). -->
+L	> 索引: 见 plan.md 与 plan/index.md (由 scripts/ 维护)	> Index: see plan.md and plan/index.md (maintained by scripts/)
+L	> 索引: 见 exp.md 与 exp/index.md (由 scripts/ 维护)	> Index: see exp.md and exp/index.md (maintained by scripts/)
+L	<!-- 这个计划要达成什么(一句话、可验证的终点) -->	<!-- What this plan must achieve (one sentence, a verifiable end point) -->
+L	<!-- 为什么做; 相关上下文 / 参考文献 / 链接 -->	<!-- Why do it; context / references / links -->
+L	<!-- 本计划预计触动的仓库与文件/语义面 — 并行适用性判定的输入(见 agentspace-parallel skill §2):	<!-- Repos and files/semantic surface this plan is expected to touch — the input for the parallel-applicability decision (with several plans in flight, use it to decide whether this change surface intersects another in-progress plan):
+L	     逐仓库一行, <仓库路径>: 预计改动的文件/目录/接口面; 计划演进时同步更新。	     one line per repo, <repo path>: files/dirs/interfaces expected to change; keep it current as the plan evolves.
+L	     不并行也用一句话写清(如 "仅台账, 不动代码仓库"); 留空时并行检查会要求先补写。 -->	     Even without parallelism, say it in one sentence (e.g. "ledger only, no code repo touched"); if left blank, fill it in before starting parallel work. -->
+L	<!-- agent 填写: 拆解为可勾选的步骤 -->	<!-- agent fills in: break down into checkable steps -->
+L	<!-- 由 new-iteration.sh 自动追加, 请勿手工编辑 -->	<!-- appended automatically by new-iteration.sh, do not edit by hand -->
+L	<!-- 完成时填写: 一句话结论 + 关键证据(iteration 引用 / 文件链接)。	<!-- Fill in when done: one-line conclusion + key evidence (iteration reference / file link).
+L	     有可迁移教训时, 同步记录 notes/ -->	     When a lesson transfers, record it under notes/ too -->
+L	<!-- 会话续接块: 每次结束工作前更新"干到哪 / 卡在哪 / 下一步做什么"。	<!-- session-resume block: before ending every work session update "how far it got / where it is stuck / what comes next".
+L	     这是新会话恢复上下文的入口; iteration 关闭后本节冻结。 -->	     This is the entry point for a new session to recover context; the section freezes once the iteration closes. -->
+L	<!-- 这一轮代码/状态变更要完成什么(实现某功能的中间步骤, 可能伴随实验验证) -->	<!-- What this round of code/state change must accomplish (an intermediate step toward a feature, possibly with experiment verification) -->
+L	<!-- 本轮相对上一轮改了什么(代码 / 配置 / 数据 / 环境)。	<!-- What changed relative to the previous round (code / config / data / environment).
+L	     有关键代码变更时, 保存宿主仓库 diff 到 data/:	     For a key code change, save the host repo diff into data/:
+L	     git -C <宿主> diff <起始commit>..<结束commit> > data/diff-<起始>..<结束>.patch	     git -C <host> diff <start commit>..<end commit> > data/diff-<start>..<end>.patch
+L	     并在下方登记 diff 文件。	     and register the diff file below.
+L	     同时列出本轮涉及的文件路径(每行一个), 便于日后检索:	     Also list the file paths this round touched (one per line) for later retrieval:
+L	     - 文件: path/to/file.py	     - file: path/to/file.py
+L	     - 文件: path/to/other.cfg -->	     - file: path/to/other.cfg -->
+L	<!-- 由 new-exp.sh 自动追加(关联本 iteration 的 exp), 请勿手工编辑 -->	<!-- appended automatically by new-exp.sh (the exps linked to this iteration), do not edit by hand -->
+L	<!-- 引用 tests.md 的环境条目。	<!-- Reference the environment rows in env.md.
+L	     宿主起始/结束 commit 由脚本自动记录(创建时/关闭时各一行)。	     The host start/end commits are recorded by the scripts automatically (one line at creation, one at close).
+L	     宿主有未提交改动时, 把 diff 存到 data/: git -C <宿主> diff > data/code.diff	     When the host has uncommitted changes, save the diff into data/: git -C <host> diff > data/code.diff
+L	     并行轮次(agentspace-parallel)在本节登记 PR 簿记永久锚点:	     Parallel rounds register their permanent PR-bookkeeping anchors in this section:
+L	     每仓库一行 <repo> plan-<id>:<base-sha>(创建泳道时的主线基点, 主线永远可达)。 -->	     one line per repo, <repo> <worktree branch>:<base-sha> (the mainline base point when the worktree was created; mainline stays reachable forever). -->
+L	<!-- 指标 / 结论; 关闭 iteration 前必填 -->	<!-- metrics / conclusion; required before closing the iteration -->
+L	<!-- 并行轮次追加: 验收层级(T0-T3)与理由在执行前写定于本节;	<!-- Parallel rounds append here: the verification tier and its rationale are written down in this section before execution;
+L	     合并后登记每仓库 squash SHA(永久锚点), 空净差合并记 no-op。 -->	     after merging, register each repo's squash SHA (permanent anchor); an empty-net-diff merge is recorded as no-op. -->
+L	<!-- data/ 下各文件是什么、怎么产生的(实验产物 + 代码 diff)。	<!-- What each file under data/ is and how it was produced (experiment artifacts + code diff).
+L	     data/ 全量本地保存, 已被 gitignore 屏蔽, 不入 git -->	     data/ is kept locally in full, shielded by gitignore, never committed -->
+L	<!-- append-only: 每次工作追加一行, 不修改历史行。	<!-- append-only: append one line per work session, never modify historical lines.
+L	     并行轮次的临时锚点(泳道分支 HEAD / absorb 基点)记本节, 合并清理后即失效。 -->	     Parallel rounds' temporary anchors (worktree branch HEAD / the base point after absorbing mainline) are recorded here and expire once the merge is cleaned up. -->
+L	<!-- 要回答的问题(一句话) + 固定的测试范围(数据/模型/环境边界); 明确写出范围外的内容。	<!-- The question to answer (one sentence) + the fixed test scope (data/model/environment boundaries); state explicitly what is out of scope.
+L	     一个 exp = 一个大目标下的一组实验轮次: 本节写目标级的问题与范围, 各轮细节留在"轮次"节。	     One exp = a group of experiment rounds under one big goal: this section holds the goal-level question and scope; per-round detail stays in the "Rounds" section.
+L	     范围未固定前不开跑(agentspace-better-exp 对齐输出落本节)。 -->	     Do not start running before the scope is fixed (the agentspace-better-exp alignment output lands in this section). -->
+L	<!-- 目标级预期结果 + 成功判据 + 证伪判据(开跑前写定); 终止条件与预算(时长/成本上限)。 -->	<!-- Goal-level expected result + success criteria + falsification criteria (written before the first run); stop conditions and budget (time/cost ceiling). -->
+L	<!-- 目标级方法概述: 基线与对照(公平性: 同数据/同环境/同口径, 单变量) / 迭代数与 warmup /	<!-- Goal-level method summary: baseline and control (fairness: same data / same environment / same protocol, single variable) / number of iterations and warmup /
+L	     计时口径(只计核心目标, 无外部开销) / 随机种子与方差报告 / 指标定义(公式/单位/统计口径) /	     timing protocol (only the core goal, no external overhead) / random seeds and variance reporting / metric definitions (formula/unit/statistical protocol) /
+L	     复现命令。配置文件写入 examples/exp_spec/exp_{{ID}}/ 并逐个登记(文件名 + 一句话说明;	     reproduction commands. Config files go into exp/exp_spec/exp_{{ID}}/ and are registered one by one (file name + one-sentence description;
+L	     多轮实验建议按轮命名, 如 run1-baseline.yaml、run2-lr-sweep.yaml)。 -->	     name them per round when there are several, e.g. run1-baseline.yaml, run2-lr-sweep.yaml). -->
+L	<!-- 一个 exp = 一个大目标: 后续小轮次(新参数轮/补测/增量结果)追加在本节, 不新开 exp、	<!-- One exp = one big goal: later small rounds (new parameter round / re-measurement / incremental result) append to this section without opening a new exp,
+L	     无需再过登记确认(agent 报备即可); 归属不清(后续轮次还是新目标)问用户。	     and need no second enrollment confirmation (telling the agent is enough); when the attribution is unclear (follow-up round or new goal), ask the user.
+L	     每轮一个三级标题, 按时间追加, 不改历史轮次:	     One level-3 heading per round, appended in time order, historical rounds never modified:
+L	       ### run-1 ({{DATE}}) — 一句话本轮问题	       ### run-1 ({{DATE}}) — one sentence for this round's question
+L	       - 变更: 相对上一轮改了什么(单变量); 首轮写主要设置	       - change: what changed relative to the previous round (single variable); the first round states the main settings
+L	       - 配置: 本轮配置文件名(examples/exp_spec/exp_{{ID}}/ 内)	       - config: this round's config file name (inside exp/exp_spec/exp_{{ID}}/)
+L	       - 结果: 一句话本轮结论	       - result: one sentence for this round's conclusion
+L	       - 数据: exp/exp_data/exp_{{ID}}/ 下本轮产物(建议按轮建子目录 run1/)	       - data: this round's artifacts under exp/exp_data/exp_{{ID}}/ (a per-round subdirectory run1/ is recommended)
+L	     目标级五轴设计对齐只在登记时做一次; 后续轮次做增量核对(改了什么、是否仍单变量)。 -->	     The goal-level five-axis design alignment is done once at enrollment; later rounds do an incremental check (what changed, still single-variable). -->
+L	<!-- 关联 plan / iteration(可无); 测试用的关键仓库 commit 点在关闭时经 --commit 落索引。 -->	<!-- Linked plan / iteration (optional); the key repo commit points used for the test land in the index at close via --commit. -->
+L	<!-- 一句话结论; 关闭 exp 前必填 -->	<!-- one-line conclusion; required before closing the exp -->
+L	<!-- exp_data/exp_{{ID}}/ 下各文件是什么、怎么产生的(多轮按轮说明)。	<!-- What each file under exp_data/exp_{{ID}}/ is and how it was produced (per round when there are several).
+L	     exp_data 为本机全量记录(不入 git), 关联 iteration 的 data/ 产物复制一份至此;	     exp_data is the local-only full record (never committed); copy the linked iteration's data/ artifacts here;
+L	     持久结论走本节与 notes, 不依赖 exp_data 的可迁移性。 -->	     durable conclusions go into this section and into notes, never relying on exp_data's transferability. -->
+L	<!-- append-only: 每次工作追加一行, 不修改历史行。 -->	<!-- append-only: append one line per work session, never modify historical lines. -->
+L	<!-- 项目一句话 + 实验环境 + 关键仓库/入口(从 AGENTS.md / tests.md 提炼) -->	<!-- One sentence on the project + experiment environment + key repos/entries (distilled from AGENTS.md / env.md) -->
+L	<!-- 进行中 plan/iteration + latest readme 续接块 + 最近关闭(status.sh 快照) -->	<!-- In-progress plan/iteration + the latest readme's session-resume block + the most recent close (status.sh snapshot) -->
+L	<!-- 做了什么 / 关键决定 / 数据产物(data/ 路径) -->	<!-- What was done / key decisions / data artifacts (data/ paths) -->
+L	<!-- 新 agent 的直接任务清单 -->	<!-- The new agent's direct task list -->
+L	<!-- 未决决策 / 风险 / 需要用户拍板的事 -->	<!-- Undecided decisions / risks / things needing the user's call -->
+L	<!-- plan:NNNN / iteration_NNNN / notes / 关键文件路径 -->	<!-- plan:NNNN / iteration_NNNN / notes / key file paths -->
+L	> 标签: <!-- 可选: 主题词, 如 训练/torch/数据预处理, 便于检索聚合 -->	> Tags: <!-- optional: topic words, e.g. training/torch/data-preprocessing, for retrieval and grouping -->
+L	> 来源: <!-- 必填: plan:NNNN / iteration_NNNN 等证据引用 -->	> Source: <!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->
+L	<!-- 可迁移的一句话结论 -->	<!-- The one-sentence conclusion worth transferring -->
+L	<!-- 上下文 / 数据 / 复现方式 -->	<!-- Context / data / how to reproduce -->
+L	<!-- 由 iteration 提炼的笔记必须在此回链该 iteration 的 readme (doctor [8] 审计该回链) -->	<!-- A note distilled from an iteration must back-link that iteration's readme here (doctor [8] audits that back-link) -->
+L	<!-- 方向: 这个基准锚定什么方向(一段话, 描述"去哪", 不描述"怎么做") -->	<!-- Direction: what direction this baseline anchors (one paragraph describing "where to", not "how") -->
+L	<!-- 由本基准派生的一切任务(plan/iteration/exp)必须遵守的最基础约束; 逐条列出, 可验证 -->	<!-- The most fundamental constraints every task derived from this baseline (plan/iteration/exp) must obey; list them one by one, verifiable -->
+L	<!-- 明确不做什么; 超出本基准范围的改动不受其约束 -->	<!-- What is explicitly NOT done; changes beyond this baseline's scope are not bound by it -->
+L	<!-- 用户直接在本文件上以评论/批注形式反馈审核意见;	<!-- The user gives review feedback directly in this file as comments/annotations;
+L	     待审核期间 agent 可按用户评论修订本文件(每次修订后同样呈交, 直至用户批准);	     while pending review the agent may revise this file per the user's comments (present every revision the same way until the user approves);
+L	     激活(activate-base-plan.sh)后本文件永久冻结 — 任何后续修改都视为损坏(doctor [17] 依据激活时校验和报出)。	     after activation (activate-base-plan.sh) this file is frozen for good — any later modification counts as corruption (doctor [17] reports it against the activation checksum).
+L	     若本基准被证明不可实现或存在正确性错误, 必须显式告知用户, 由用户决定方向变更(新基准取代或废弃, 本文件永不改写)。 -->	     If this baseline proves unimplementable or wrong, tell the user explicitly; the user decides the direction change (a new baseline supersedes or voids it, this file is never rewritten). -->
+L	<!-- 本计划预计触动的仓库与文件/语义面 — 并行适用性判定的输入(多 plan 并行时据此判断改动面是否与其他进行中 plan 相交):	<!-- Repos and files/semantic surface this plan is expected to touch — the input for the parallel-applicability decision (with several plans in flight, use it to decide whether this change surface intersects another in-progress plan):
+L	     不并行也用一句话写清(如 "仅台账, 不动代码仓库"); 留空时先补写再开始并行。 -->	     Even without parallelism, say it in one sentence (e.g. "ledger only, no code repo touched"); if left blank, fill it in before starting parallel work. -->
+L	<!-- 引用 env.md 的环境条目。	<!-- Reference the environment rows in env.md.
+L	     并行轮次在本节登记 PR 簿记永久锚点:	     Parallel rounds register their permanent PR-bookkeeping anchors in this section:
+L	     每仓库一行 <repo> <worktree 分支>:<base-sha>(创建 worktree 时的主线基点, 主线永远可达)。 -->	     one line per repo, <repo> <worktree branch>:<base-sha> (the mainline base point when the worktree was created; mainline stays reachable forever). -->
+L	<!-- 每次运行一行: 参数 / 配置 / 结果 / 运行目录。同类运行共用一张表, 需要时按分组追加。	<!-- One line per run: params / config / result / run dir. Runs of the same kind share one table; append grouped tables as needed.
+L	     产物放 iteration_NNNN/data/runs/r<N>/(一次运行一个目录, 输入与产出在一起);	     Artifacts go under iteration_NNNN/data/runs/r<N>/ (one directory per run, inputs and outputs together);
+L	     目录名固定为 r1、r2 …, 与 readme 的行一一对应。 -->	     directory names are fixed as r1, r2 …, matching the readme rows one to one. -->
+L	<!-- 并行轮次追加: 验证档位与理由在执行前写定于本节;	<!-- Parallel rounds append here: the verification tier and its rationale are written down in this section before execution;
+L	     并行轮次的临时锚点(worktree 分支 HEAD / 吸收主线后的基点)记本节, 合并清理后即失效。 -->	     Parallel rounds' temporary anchors (worktree branch HEAD / the base point after absorbing mainline) are recorded here and expire once the merge is cleaned up. -->
+L	     复现命令。配置文件写入 exp/exp_spec/exp_{{ID}}/ 并逐个登记(文件名 + 一句话说明;	     reproduction commands. Config files go into exp/exp_spec/exp_{{ID}}/ and are registered one by one (file name + one-sentence description;
+L	       - 配置: 本轮配置文件名(exp/exp_spec/exp_{{ID}}/ 内)	       - config: this round's config file name (inside exp/exp_spec/exp_{{ID}}/)
+L	<!-- 项目一句话 + 实验环境 + 关键仓库/入口(从 AGENTS.md / env.md 提炼) -->	<!-- One sentence on the project + experiment environment + key repos/entries (distilled from AGENTS.md / env.md) -->
 AS_SCHEMA_MAP
-  # NUL-delimited: with the default core.quotePath git C-quotes non-ASCII
-  # paths, and every quoted path silently fails the file test below (the
-  # historical plan/iteration documents are exactly those paths).
-  while IFS= read -r -d '' rel; do
+  files="$(git -C "$WS" ls-files --cached --others --exclude-standard -- '*.md' 2>/dev/null || true)"
+  while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     case "$rel" in scripts/*|templates/*|plan/base/*) continue ;; esac
     f="$WS/$rel"
@@ -1132,16 +1294,30 @@ AS_SCHEMA_MAP
         }
         if (fence) { print line cr; next }
         if (comment) {
+          # exact old-template guidance lines inside the block are translated;
+          # anything else stays the workspace comment text
+          hit = 0
+          for (i = 1; i <= nl; i++) {
+            if (line == lo[i]) { line = ln[i]; hit = 1; break }
+          }
+          if (hit) hits++
           if (index(line, "-->") > 0) comment = 0
           print line cr
           next
         }
         if (index(line, "<!--") > 0 && index(line, "-->") == 0) {
-          # the opener itself may be a placeholder the scripts look for: run
-          # the prefix pass before entering the comment
-          for (i = 1; i <= np; i++) {
-            if (index(line, po[i]) == 1) { line = pn[i] substr(line, length(po[i]) + 1); break }
+          # the opener itself is plugin guidance: an exact old-template line
+          # wins; otherwise run the prefix pass before entering the comment
+          hit = 0
+          for (i = 1; i <= nl; i++) {
+            if (line == lo[i]) { line = ln[i]; hit = 1; break }
           }
+          if (!hit) {
+            for (i = 1; i <= np; i++) {
+              if (index(line, po[i]) == 1) { line = pn[i] substr(line, length(po[i]) + 1); hit = 1; break }
+            }
+          }
+          if (hit) hits++
           comment = 1; print line cr; next
         }
         changed = 0
@@ -1155,6 +1331,9 @@ AS_SCHEMA_MAP
         if (dup != "") { print "skipped duplicate target heading: " dup > "/dev/stderr"; dup = "" }
         if (!changed) {
           for (i = 1; i <= nl; i++) { if (line == lo[i]) { line = ln[i]; changed = 1; break } }
+        }
+        if (!changed && line ~ /^- [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] 创建$/) {
+          sub(/创建$/, "created", line); changed = 1
         }
         if (!changed) {
           for (i = 1; i <= np; i++) {
@@ -1200,7 +1379,7 @@ AS_SCHEMA_MAP
       rm -f "$tmp"
     fi
     rm -f "$cnt"
-  done < <(git -C "$WS" -c core.quotePath=false ls-files -z --cached --others --exclude-standard -- '*.md' 2>/dev/null || true)
+  done <<< "$files"
   rm -f "$map"
   if [ "$total" -eq 0 ]; then printf 'nothing\n'; fi
   return 0
