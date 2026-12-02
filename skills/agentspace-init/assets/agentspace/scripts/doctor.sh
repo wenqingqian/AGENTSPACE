@@ -268,6 +268,17 @@ for t in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/inde
   done < <(grep '^| ' "$tfile" | grep -o ']([^)]*)' | sed 's/^](//; s/)$//')
 done
 
+# Content documents (iteration readmes, plan prose, notes, exp manuals) are
+# outside the script-managed table check above; a relative link that does not
+# resolve from the document's own directory is report-only. plan/base/ is
+# immutable and handoff/ is disposable, so both are skipped.
+if [ -f "$AS_ROOT/scripts/doctor-content.py" ]; then
+  while IFS= read -r _msg; do
+    [ -n "$_msg" ] || continue
+    hint "$_msg"
+  done < <(python3 "$AS_ROOT/scripts/doctor-content.py" "$AS_ROOT" links 2>/dev/null || true)
+fi
+
 # ---- 5. contract: placeholder constants must still match templates ----
 echo "[5] placeholder contract"
 for pair in "RESUME_PH_ITER:templates/iteration-readme.md" "RESULT_PH_ITER:templates/iteration-readme.md" "RESULT_PH_PLAN:templates/plan.md" "RESULT_PH_EXP:templates/exp-manual.md"; do
@@ -1152,13 +1163,14 @@ for d in "$AS_ROOT"/iterations/iteration_*/data; do
     hint "$(basename "$(dirname "$d")")/data/ holds $n loose file(s) and no runs/; one run one directory under data/runs/r<N>/ (see the readme Run log)"
   fi
 done
-# History corrections carry their evidence: a `corrected:` line without an
-# `(evidence: …)` suffix is report-only here (never an issue or a gate).
-for f in "$AS_ROOT"/plan/done/*.md "$AS_ROOT"/plan/todo/*.md "$AS_ROOT"/iterations/iteration_*/readme.md "$AS_ROOT"/notes/*.md; do
+# History corrections carry their evidence: a `corrected:` or `> correction:`
+# line without an `(evidence: …)` / `证据：` suffix is report-only here (never
+# an issue or a gate). Index and environment documents are checked too.
+for f in "$AS_ROOT"/plan/done/*.md "$AS_ROOT"/plan/todo/*.md "$AS_ROOT"/iterations/iteration_*/readme.md "$AS_ROOT"/notes/*.md "$AS_ROOT/notes.md" "$AS_ROOT/env.md" "$AS_ROOT/tests.md" "$AS_ROOT/benchmarks.md" "$AS_ROOT"/exp/todo/*.md "$AS_ROOT"/exp/doing/*.md "$AS_ROOT"/exp/done/*.md; do
   [ -f "$f" ] || continue
-  bad="$(awk '/corrected:/ && !/evidence:/ { print NR; exit }' "$f" 2>/dev/null || true)"
+  bad="$(awk '/(corrected:|correction:)/ && !/(evidence:|证据[:：])/ { print NR; exit }' "$f" 2>/dev/null || true)"
   if [ -n "$bad" ]; then
-    hint "$(basename "$f"): a corrected: line carries no (evidence: …) — name the verifying source"
+    hint "$(basename "$f"): a correction line carries no (evidence: …) — name the verifying source"
   fi
 done
 # Script-managed entry views must agree with the readme's H1 title: the entry
@@ -1173,6 +1185,47 @@ for d in "$AS_ROOT"/iterations/iteration_[0-9]*; do
     hint "$(basename "$d"): readme H1 and index Summary differ — run revise-iteration.sh $id --summary \"…\" --evidence …"
   fi
 done
+
+# A half-migrated environment table and a stale host-root pointer are current-
+# state problems the entry prose cannot show: report them, never edit them.
+if [ -f "$AS_ROOT/tests.md" ]; then
+  if grep -q '^## Experiment environment' "$AS_ROOT/tests.md"; then
+    n_env="$(awk '/^## Experiment environment[[:space:]]*$/{f=1;next} f&&/^## /{exit} f&&/^\| /&&!/^\|[ :|-]+\|$/&&!/^\| *Item *\|/{n++} END{print n+0}' "$AS_ROOT/tests.md")"
+    if [ "${n_env:-0}" -eq 0 ]; then
+      hint "tests.md: the Experiment environment table is empty — env.md is the source of truth; delete the stale table or point to env.md"
+    fi
+  fi
+fi
+if [ -f "$AS_ROOT/../AGENTS.md" ] && grep -q 'AGENTSPACE/tests.md' "$AS_ROOT/../AGENTS.md"; then
+  hint "host AGENTS.md still points to AGENTSPACE/tests.md; env.md is the source of truth (user-owned — report only)"
+fi
+
+echo "[19] data artifacts"
+if [ -f "$AS_ROOT/scripts/doctor-content.py" ]; then
+  while IFS= read -r _msg; do
+    [ -n "$_msg" ] || continue
+    hint "$_msg"
+  done < <(python3 "$AS_ROOT/scripts/doctor-content.py" "$AS_ROOT" data 2>/dev/null || true)
+fi
+
+echo "[20] plan lifecycle"
+for f in "$AS_ROOT"/plan/todo/*.md; do
+  [ -f "$f" ] || continue
+  checked="$(grep -c '^- \[x\]' "$f" 2>/dev/null || true)"
+  unchecked="$(grep -c '^- \[ \]' "$f" 2>/dev/null || true)"
+  if [ "${checked:-0}" -gt 0 ] && [ "${unchecked:-0}" -eq 0 ]; then
+    id="$(basename "$f" | cut -d- -f1)"
+    hint "plan:$id all milestones are checked but the plan is still todo — write Result and run complete-plan.sh $id done \"…\""
+  fi
+done
+
+echo "[21] notes consistency"
+if [ -f "$AS_ROOT/scripts/doctor-content.py" ] && [ -f "$AS_ROOT/notes.md" ]; then
+  while IFS= read -r _msg; do
+    [ -n "$_msg" ] || continue
+    hint "$_msg"
+  done < <(python3 "$AS_ROOT/scripts/doctor-content.py" "$AS_ROOT" notes 2>/dev/null || true)
+fi
 
 echo
 echo "== Done: $issues issues, $fixed auto-repaired =="

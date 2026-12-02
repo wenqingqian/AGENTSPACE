@@ -18,6 +18,10 @@ set -euo pipefail
 #                                      workspace module instead (idempotent)
 #   rename-schema                      rename structural schema (headings / columns /
 #                                      status words / placeholders) to the English contracts
+#   normalize-index                    rewrite index links file-relative and move misplaced
+#                                      plan rows back into the main Plans table (idempotent)
+#   notes-migrate                      add Status/Current to notes that lack them (idempotent)
+#   refresh-note-index                 rebuild notes.md Takeaways from each note's Current
 #   prune <recorded-version>           delete managed files the newest archive no longer declares
 #   rollback <tag>                     return the ledger to the tagged pre-update state
 #
@@ -32,7 +36,8 @@ usage() {
   printf 'Usage: update-assets.sh <PROJECT_ROOT> <verb> [args] [--dry-run]\n' >&2
   printf 'Verbs: replace | expand-light | sync-agents-md --baseline <file> [--baseline <file>...]\n' >&2
   printf '       seed <rel> | relocate <src> <dst> | rewrite-path <old> <new>\n' >&2
-  printf '       retire-module <name> | rename-schema | prune <recorded-version> | rollback <tag>\n' >&2
+  printf '       retire-module <name> | rename-schema | normalize-index\n' >&2
+  printf '       notes-migrate | refresh-note-index | prune <recorded-version> | rollback <tag>\n' >&2
   exit 3
 }
 
@@ -977,10 +982,12 @@ L	| ID | 实验 | 状态 | 关联 plan | 关联 iteration | 关键 commits | 配
 L	| 项 | 值 |	| Item | Value |
 L	| 主题 | 标签 | 一句话结论 | 来源 | 日期 | 链接 |	| Topic | Tags | Takeaway | Source | Date | Link |
 L	| 模块 | 用途 | 入口 | 注册日期 |	| Module | Purpose | Entry | Registered |
-L	| 名称 | 说明 | 来源 | 链接 |	| Name | Description | Source | Link |
+L	| 名称 | 说明 | 来源 | 链接 |	| Dataset | Description | Source | Link |
+L	| Name | Description | Source | Link |	| Dataset | Description | Source | Link |
 L	| 工具 | 用途 | 何时使用 | 用法 | 链接 |	| Tool | Purpose | When to use | Usage | Link |
 L	| 条目 | 说明 | 链接 |	| Item | Description | Link |
-L	| 轮次 | 参数 / 配置 | 结果 | 运行目录 |	| Round | Parameters / configs | Result | Run dir |
+L	| 轮次 | 参数 / 配置 | 结果 | 运行目录 |	| Round | Params / config | Result | Run dir |
+L	| Round | Parameters / configs | Result | Run dir |	| Round | Params / config | Result | Run dir |
 L	<!-- 指标 / 结论; 关闭 iteration 前必填 -->	<!-- metrics / conclusion; required before closing the iteration -->
 L	<!-- 一句话结论; 关闭 exp 前必填 -->	<!-- one-line conclusion; required before closing the exp -->
 P	<!-- 会话续接块:	<!-- session-resume block:
@@ -1418,6 +1425,42 @@ cmd_prune() {
   return 0
 }
 
+# The migration helpers below are shipped workspace scripts (installed by
+# replace). The update transaction already holds the workspace lock, so each
+# child runs with AS_LOCK_EXTERNAL=1 to take only its private temp dir; the
+# post-run diff is added to the commit manifest.
+add_changed_paths() {
+  local rel
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    add_changed "$rel"
+  done < <({ git -C "$WS" diff --name-only; git -C "$WS" ls-files --others --exclude-standard; } | sort -u)
+}
+
+run_workspace_migration() {
+  local script="$1"
+  [ -f "$WS/scripts/$script" ] || as_die "migration script missing: scripts/$script (run replace first)"
+  if [ "$DRY" -eq 1 ]; then
+    AS_LOCK_EXTERNAL=1 bash "$WS/scripts/$script" --dry-run
+  else
+    AS_LOCK_EXTERNAL=1 bash "$WS/scripts/$script"
+    add_changed_paths
+  fi
+}
+
+cmd_normalize_index() {
+  run_workspace_migration fix-index-links.sh
+  run_workspace_migration fix-plan-index.sh
+}
+
+cmd_notes_migrate() {
+  run_workspace_migration notes-migrate.sh
+}
+
+cmd_refresh_note_index() {
+  run_workspace_migration refresh-note-index.sh
+}
+
 case "$VERB" in
   replace|expand-light) ;;
   sync-agents-md)
@@ -1428,6 +1471,9 @@ case "$VERB" in
     [ "${#ARGS[@]}" -eq 1 ] || usage
     ;;
   rename-schema)
+    [ "${#ARGS[@]}" -eq 0 ] || usage
+    ;;
+  normalize-index|notes-migrate|refresh-note-index)
     [ "${#ARGS[@]}" -eq 0 ] || usage
     ;;
   relocate|rewrite-path)
@@ -1459,6 +1505,9 @@ case "$VERB" in
   rewrite-path) cmd_rewrite_path "${ARGS[0]}" "${ARGS[1]}" ;;
   retire-module) cmd_retire_module "${ARGS[0]}" ;;
   rename-schema) cmd_rename_schema ;;
+  normalize-index) cmd_normalize_index ;;
+  notes-migrate) cmd_notes_migrate ;;
+  refresh-note-index) cmd_refresh_note_index ;;
   prune) cmd_prune "${ARGS[0]}" ;;
   rollback) cmd_rollback "${ARGS[0]}" ;;
 esac

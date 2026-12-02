@@ -102,17 +102,33 @@ BASE_PH_DIR_LEGACY="<!-- 方向: 这个基准锚定什么方向"
 
 as_die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
+# Workspace edition from the light init's `## agentspace edition` block;
+# empty for a full workspace (the block is only written by init-light).
+as_workspace_edition() {
+  local e
+  e="$(awk '/^## agentspace edition[[:space:]]*$/{f=1;next} f&&NF{print;exit}' "$AS_ROOT/AGENTS.md" 2>/dev/null | head -1 || true)"
+  printf '%s\n' "$e"
+}
+
 # Light-workspace guard: module-bound transition scripts call this before any
 # read or mutation so a workspace initialized by /agentspace-init-light (plan
 # module only) gets one actionable refusal instead of an awk "section not
-# found" from the absent entry file. <entry> is the module's entry path (an
-# entry FILE for most modules, the module DIRECTORY for self-initializing
-# ones like handoff) — its presence IS the module-initialized contract (a full
-# workspace always has it; a light workspace never does). Idempotent with the
-# update expansion flow: the refusal names the exact command that creates the
+# found" from the absent entry file. The edition block is authoritative: a
+# hand-created directory must not turn a light workspace into a full one, but
+# the official expand-light copy (the full module set present) is accepted
+# while its AGENTS.md sync is still pending. Idempotent with the update
+# expansion flow: the refusal names the exact command that creates the
 # missing module files.
 as_require_module() {
-  [ -e "$AS_ROOT/$1" ] || as_die "$2 module is not initialized in this workspace (light init — plan module only); run /agentspace-update to expand to the full workspace first"
+  local entry="$1" name="$2" edition
+  edition="$(as_workspace_edition)"
+  if [ "$edition" = light ]; then
+    if ! { [ -f "$AS_ROOT/iterations.md" ] && [ -f "$AS_ROOT/exp.md" ] \
+           && [ -f "$AS_ROOT/notes.md" ] && [ -d "$AS_ROOT/handoff" ]; }; then
+      as_die "$name module is not available in a light workspace (plan module only); run /agentspace-update to expand to the full workspace first"
+    fi
+  fi
+  [ -e "$AS_ROOT/$entry" ] || as_die "$name module is not initialized in this workspace (light init — plan module only); run /agentspace-update to expand to the full workspace first"
 }
 
 # Atomic replace: mv is same-filesystem ($AS_TMPDIR lives in $AS_ROOT) and
@@ -1346,6 +1362,14 @@ as_append_to_section() {
 # whenever staleness says so.
 as_lock() {
   local owner stale pidtmp wait_start
+  # A parent transaction may already hold the workspace lock and delegate to a
+  # child workspace script. Re-acquiring would deadlock; the child only needs
+  # its private temp dir and a cleanup trap, never a second lock.
+  if [ "${AS_LOCK_EXTERNAL:-0}" = "1" ]; then
+    AS_TMPDIR="$(mktemp -d "$AS_ROOT/.scripts-tmp.XXXXXXXX")"
+    trap 'rm -rf "$AS_TMPDIR" 2>/dev/null || true' EXIT
+    return 0
+  fi
   wait_start="${SECONDS:-0}"
   while ! mkdir "$AS_ROOT/.scripts.lock" 2>/dev/null; do
     owner="$(cat "$AS_ROOT/.scripts.lock/pid" 2>/dev/null || true)"

@@ -13,7 +13,7 @@ DOC="$REPO/skills/agentspace-doctor/SKILL.md"
 for s in "Block 6" "Block 7" \
          "notes content-quality review" "cross-plan conflict review" \
          "Report-only forever" "report-only forever" \
-         "Plan documents are user-owned"; do
+         "Plan goals and direction are user-owned"; do
   assert_contains "$DOC" "$s"
 done
 

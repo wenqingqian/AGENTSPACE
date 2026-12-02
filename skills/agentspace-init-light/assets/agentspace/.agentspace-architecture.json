@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "files": {
     "AGENTS.md": {
       "type": "content",
@@ -133,6 +133,7 @@
         "Design and configs",
         "Rounds",
         "Links",
+        "Report summary",
         "Result",
         "Data artifacts",
         "Log"
@@ -278,6 +279,30 @@
     "scripts/retire-base-plan.sh": {
       "type": "script",
       "managedBy": "plugin"
+    },
+    "scripts/fix-index-links.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/fix-plan-index.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/revise-iteration.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/doctor-content.py": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/notes-migrate.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/refresh-note-index.sh": {
+      "type": "script",
+      "managedBy": "plugin"
     }
   },
   "modules": [
@@ -327,6 +352,7 @@
     "STATUS_REPO_COMMITS": "3",
     "SEC_BASE": "Base plans",
     "COMMIT_BAN_BASE_RE": "base:[[:space:]]*0[0-9]{3,}",
-    "BASE_PH_DIR": "<!-- Direction: what direction this baseline anchors"
+    "BASE_PH_DIR": "<!-- Direction: what direction this baseline anchors",
+    "SEC_REGISTERED_LEGACY": "已注册模块"
   }
 }

@@ -38,6 +38,9 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
      | `## 环境` | `## Environment` |
      | `## 下一步` | `## Next steps` |
      | `## 当前状态 · 下一步` | `## Current state · next steps` |
+     | `## 当前状态` | `## Current state` |
+     | `## 改动面声明` | `## Change surface` |
+     | `## 用户审核记录` | `## User review record` |
      | `## 相关实验` | `## Related experiments` |
      | `## 代码变更 (diff)` | `## Code changes (diff)` |
      | `## 运行记录` | `## Run log` |
@@ -55,7 +58,9 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
      | `## 方向` / `## 约束` / `## 边界` | `## Direction` / `## Constraints` / `## Boundaries` |
      | `## 结论` / `## 详情` | `## Conclusion` / `## Details` |
      | `> 状态: 进行中` / `> 状态: doing` | `> Status: in progress` / `> Status: doing` |
+     | `> 状态: todo` | `> Status: todo` |
      | `完成` / `失败` / `放弃` | `done` / `failed` / `abandoned` |
+     | `已完成` | `done` |
      | `被取代` / `废弃` / `生效` / `待审核` | `superseded` / `retired` / `active` / `pending review` |
 
      Retired paths: `## 结果` `## 环境` `## 下一步` `## 当前状态` `## 相关实验` `## 代码变更 (diff)` `## 运行记录` `## data 产物清单` `## 日志` `## 进行中` `## 最近完成 (10 条)` `## Done (最近 10 条)` `## Base 基准计划` `## 已注册模块` `## 实验环境` `## 轮次` `## 目标` `## 背景` `## 方案与步骤` `## 方向` `## 约束` `## 边界` `## 结论` `## 详情` `## 数据清单` `## 工具清单` `> 状态: 进行中` `> 状态: doing` `> 状态: 完成 (` `> 状态: 失败 (` `> 状态: 放弃 (` `> 示例:` `## 相关迭代` `## 实验问题与范围` `## 假设与预期` `## 方案与配置` `## 关联` `## 项目上下文` `## 当前状态 · 下一步` `## 本次会话` `## 开放问题` `## 引用` `## 这是什么 / 何时使用` `## 如何更新` `## 索引` `## 改动面声明` `## 用户审核记录` `> 创建:` `> 来源:` `> 标签:` `> 宿主起始 commit:` `> 宿主结束 commit:` `# Data 公用数据` `# Utils 复用工具`

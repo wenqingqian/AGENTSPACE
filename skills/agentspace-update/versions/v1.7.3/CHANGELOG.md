@@ -30,7 +30,7 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" seed env.md
 ```
 
-     If `env.md` already exists, this step is a no-op (`already env.md`). Then perform one text move yourself: append the filled-in rows (excluding placeholder comment rows) of the `AGENTSPACE/tests.md` `## 实验环境` table to the `AGENTSPACE/env.md` `## 实验环境` table, and delete the corresponding rows from `tests.md`; if `env.md` already contains the same rows, it is already applied (no-op). The rows of the `tests.md` `## 测试脚本` table belong to the code repositories (test scripts are versioned with the code): list those script paths in the report and let the user decide which repository to move them into.
+     If `env.md` already exists, this step is a no-op (`already env.md`). Then perform one text move yourself: append the filled-in rows (excluding placeholder comment rows) of the `AGENTSPACE/tests.md` `## 实验环境` table to `AGENTSPACE/env.md`'s environment table, and delete the corresponding rows from `tests.md`. The seeded `env.md` uses the target schema (`## Experiment environment`, `| Item | Value |`), not the old Chinese heading — map the five values by row label. If `env.md` already contains the same rows, it is already applied (no-op). The rows of the `tests.md` `## 测试脚本` table belong to the code repositories (test scripts are versioned with the code): list those script paths in the report and let the user decide which repository to move them into.
   4. **exp_spec relocation** (mechanical, idempotent):
 
 ```bash
@@ -60,7 +60,7 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
      | Old path | New location |
      | --- | --- |
      | `examples/exp_spec/exp_NNNN/` | `exp/exp_spec/exp_NNNN/` |
-     | `tests.md`'s `## 实验环境` table | `env.md`'s `## 实验环境` table |
+     | `tests.md`'s `## 实验环境` table | `env.md`'s `## Experiment environment` table |
      | `tests.md`'s `## 测试脚本` table / `tests/` | Code repositories (test scripts are versioned with the code) |
      | `examples.md` + `examples/` | Code repositories (reusable configuration is versioned with the code) |
      | `data.md` + `data/` | Kept (on-demand module; removed when empty) |

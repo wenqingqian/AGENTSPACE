@@ -94,7 +94,7 @@ Rule levels: `[MUST]` — violation damages or is irreversible · `[SHOULD]` —
 - **Milestone commits** (triggers): plan created / completed · base plan created / activated / superseded / voided · iteration created / closed · exp created / completed / reopened · module registered · note written · `env.md` environment changed · data / utils enabled or registered · user rule written · update applied → `git -C AGENTSPACE add -- <changed paths> && git -C AGENTSPACE commit -m "<type>: <summary>"`; tell the user. Stage the change's own paths — never the whole ledger.
 - agentspace runs git only inside `AGENTSPACE/`; commits in code repos go through the commit gate. Code state is recorded by commit SHA (the diff against host HEAD saved to `data/` when needed).
 - Self-check: `scripts/status.sh`; `scripts/doctor.sh` after every wrap-up and whenever corruption is suspected.
-- Never read plugin development data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json`, …) during project work.
+- Never read plugin development data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json`, …) during project work — except the explicit `/agentspace-update` flow, which must read the changelog chain.
 
 ## User Rules
 

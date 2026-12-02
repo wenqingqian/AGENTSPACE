@@ -27,7 +27,8 @@
 
 <!-- One exp = one big goal: later small rounds (new parameter round / re-measurement / incremental result) append to this section without opening a new exp,
      and need no second enrollment confirmation (telling the agent is enough); when the attribution is unclear (follow-up round or new goal), ask the user.
-     One level-3 heading per round, appended in time order, historical rounds never modified:
+     One level-3 heading per round, appended in time order, historical rounds never modified
+     except a correction line when the discovery rule fixes a factual error:
        ### run-1 ({{DATE}}) — one sentence for this round's question
        - change: what changed relative to the previous round (single variable); the first round states the main settings
        - config: this round's config file name (inside exp/exp_spec/exp_{{ID}}/)
@@ -38,6 +39,12 @@
 ## Links
 
 <!-- Linked plan / iteration (optional); the key repo commit points used for the test land in the index at close via --commit. -->
+
+## Report summary
+
+<!-- Optional: the tracked executive summary of the experiment report (conclusion first,
+     key numbers, data paths). The full report stays in exp_data/exp_{{ID}}/report.md
+     (local-only); this section is what survives git/audit/migration. -->
 
 ## Result
 
@@ -51,5 +58,7 @@
 
 ## Log
 
-<!-- append-only: append one line per work session, never modify historical lines. -->
+<!-- append-only: append one line per work session, never modify historical lines.
+     A factual error is corrected in place and recorded with a correction line
+     under the three-tier discovery rule. -->
 - {{DATE}} created

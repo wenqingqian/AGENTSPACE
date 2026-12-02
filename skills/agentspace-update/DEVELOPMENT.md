@@ -124,7 +124,7 @@ Every archive from v1.7.1 on carries the two `AGENTS.md` assets it ships: `versi
 3. If new files added: include them in `skills/agentspace-init/assets/agentspace/`
 4. If files removed: remove from `skills/agentspace-init/assets/agentspace/`
 5. If table schemas changed: update the corresponding template files in `assets/agentspace/templates/`
-6. If the full file set changed: re-derive the light snapshot `skills/agentspace-init-light/assets/agentspace/.agentspace-architecture.json` = full files minus the not-initialized module files (`iterations.md`, `iterations/index.md`, `exp.md`, `exp/index.md`, `register.md`, `data.md`, `examples.md`, `utils.md`, `tests.md`, `notes.md`, `handoff/index.md`), `modules` = `["plan"]` (verify-release [15] enforces this)
+6. If the full file set changed: re-derive the light snapshot `skills/agentspace-init-light/assets/agentspace/.agentspace-architecture.json` = full files minus the not-initialized module files (`iterations.md`, `iterations/index.md`, `exp.md`, `exp/index.md`, `register.md`, `notes.md`, `handoff/index.md`); `data`/`utils` stay as `templates/entry-*.md` seeds and `examples`/`tests` are retired, so they are not subtracted; `modules` = `["plan"]` (verify-release [15] enforces this)
 
 ### Step 5: Update Scripts
 

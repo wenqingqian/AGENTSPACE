@@ -24,12 +24,14 @@ Proceed ONLY when the user explicitly executes `/agentspace-doctor`. Never trigg
 Run `AGENTSPACE/scripts/doctor.sh [--fix]` first. Its output is the baseline:
 - exit 0 → deterministic layer green; exit 1 → red items listed
 - Report every deterministic finding verbatim with the [script] source label — do not re-litigate or paraphrase script output. doctor.sh issues are red (hard errors) — never downgrade them to yellow
+- doctor.sh [19]-[21] hints (data artifacts, plan lifecycle, notes Status/Current/index consistency) are report-only; carry them into the audit and never upgrade them to red
 - Do not skip this phase in major mode; major layers build on top of it
 
 ## 3. Phase B — Minor: Per-File Content Review
 
 **Review scope — read fully**:
 - Management tables: `plan.md`, `iterations.md`, `exp.md`, `notes.md`, `data.md`, `register.md`
+- Environment: `env.md` — read fully; it is the single source of truth. A stale `tests.md` pointer or an empty environment table is a current-state finding
 - Entries: `plan/todo/*.md`, `plan/done/*.md`, `iterations/iteration_NNNN/readme.md`, `exp/todo/*.md`, `exp/doing/*.md`, `exp/done/*.md`, `notes/*.md`, `templates/*.md`
 - Handoffs: `handoff/index.md` + `handoff/handoff_*.md` — read fully (the session-resume entry; the files are gitignored, so git status will not surface them)
 - If a scoped file is absent (e.g. `data.md` in a workspace that never enabled the on-demand module): note the absence as a blue observation — do not escalate to red/yellow

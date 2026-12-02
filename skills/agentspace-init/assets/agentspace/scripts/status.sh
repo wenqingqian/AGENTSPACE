@@ -199,7 +199,11 @@ else
 fi
 
 echo "## Version and environment"
-echo "- Workspace v$WS_VERSION | plugin v$PLUGIN_VERSION | $drift"
+if [ -n "$PLUGIN_VERSION" ]; then
+  echo "- Workspace v$WS_VERSION | plugin v$PLUGIN_VERSION | $drift"
+else
+  echo "- Workspace v$WS_VERSION | plugin version not passed"
+fi
 echo "- git: dirty $dirty | $ab_str | latest commit $(trunc "${last:-—}" 60)"
 echo
 

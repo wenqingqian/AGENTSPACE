@@ -106,7 +106,7 @@ EOF
 assert_contains "$WS/plan/index.md" "| $(printf 'base:%04d' 1) |"
 
 # --- 6) module-bound scripts refuse with the expansion hint -------------------
-REFUSE_MSG="module is not initialized in this workspace (light init — plan module only); run /agentspace-update to expand to the full workspace first"
+REFUSE_MSG="module is not available in a light workspace (plan module only); run /agentspace-update to expand to the full workspace first"
 for cmd in "new-iteration.sh 0001 iteration body" \
            "close-iteration.sh 0001 result" \
            "new-exp.sh experiment" \

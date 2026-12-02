@@ -52,10 +52,13 @@
 ## Data artifacts
 
 <!-- What each file under data/ is and how it was produced (experiment artifacts + code diff).
-     data/ is kept locally in full, shielded by gitignore, never committed -->
+     data/ is kept locally in full, shielded by gitignore, never committed.
+     Every path named here must exist; doctor [19] reports a missing artifact. -->
 
 ## Log
 
 <!-- append-only: append one line per work session, never modify historical lines.
+     Exception: a discovered factual error is corrected in place (smallest edit) and
+     recorded with a `- <date> corrected: … (evidence: …)` line here (three-tier rule).
      Parallel rounds' temporary anchors (worktree branch HEAD / the base point after absorbing mainline) are recorded here and expire once the merge is cleaned up. -->
 - {{DATE}} created

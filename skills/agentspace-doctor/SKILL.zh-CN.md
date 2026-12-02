@@ -24,12 +24,14 @@ description: 显式 /agentspace-doctor 命令的工作流 — 对 AGENTSPACE 工
 先运行 `AGENTSPACE/scripts/doctor.sh [--fix]`, 其输出是基线:
 - exit 0 → 确定性层全绿; exit 1 → 列出红色项
 - 逐字报告每条确定性发现, 标注 [script] 来源 — 不重新争辩、不改写脚本输出。doctor.sh 的问题一律为红(硬错误)— 不得降级为黄
+- doctor.sh [19]-[21] 的提示(数据工件、plan 生命周期、notes Status/Current/索引一致性)只报告; 带入审计, 绝不升级为红
 - major 模式不跳过本阶段; major 的各层叠加在它之上
 
 ## 3. 阶段 B — Minor: 逐文件内容审查
 
 **审查范围 — 全量阅读**:
 - 管理表: `plan.md`、`iterations.md`、`exp.md`、`notes.md`、`data.md`、`register.md`
+- 环境: `env.md` — 全量阅读; 它是唯一事实源。过期的 `tests.md` 指针或空环境表是当前态问题
 - 条目: `plan/todo/*.md`、`plan/done/*.md`、`iterations/iteration_NNNN/readme.md`、`exp/todo/*.md`、`exp/doing/*.md`、`exp/done/*.md`、`notes/*.md`、`templates/*.md`
 - 范围内的文件缺失时(如从未启用按需模块的工作区没有 `data.md`): 记为蓝级观察 — 不升级为红/黄
 - 宿主根 `AGENTS.md` — 其中的 AGENTSPACE 区块: 只做内部一致性(规则与硬规则存在且不互相矛盾、Layout 节与实际布局一致)。**不要**与插件侧模板比对 — 用户项目中插件开发数据禁读

@@ -15,7 +15,7 @@ make_note() {
 import sys
 p, src, backlink = sys.argv[1], sys.argv[2], sys.argv[3]
 s = open(p).read()
-s = s.replace("<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->", src)
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->", src)
 if backlink:
     s = s.replace("<!-- Context / data / how to reproduce -->", backlink)
 open(p, "w").write(s)
@@ -100,7 +100,7 @@ rm -rf "$SB"
 # --- [7] note Source malformed: header left as template placeholder ---
 SB="$(build_sandbox t06c)"
 WS="$SB/AGENTSPACE"
-make_note "$WS" "malformed-note" "Malformed note" "<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->" ""
+make_note "$WS" "malformed-note" "Malformed note" "<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->" ""
 # runtime-constructed id (self-hosting: no realized literal in tracked files)
 add_note_row "$WS" "malformed-note" "Malformed note" "$(printf 'plan:%04d' 1)"
 git -C "$WS" add -A >/dev/null 2>&1

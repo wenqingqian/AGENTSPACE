@@ -161,6 +161,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 | 版本 | 日期 | 更新内容 |
 | --- | --- | --- |
+| v1.8.1 | 2026-12-02 | 生命周期实验修复包 — 1.6.1 → 1.8.1 文档链在保留模块上可执行（registry heading 回退）；索引链接改为文件相对并提供 normalize-index / fix-plan-index 迁移；update-verify 新增 --current 供升级后审计；修正规则获得合法的 revise-iteration 路径与三档边界；doctor 以提示报告内容链接/数据工件/plan 生命周期/notes Status/Current/索引一致性；notes 新增 Status/Supersedes/Current 与 notes-migrate / refresh-note-index；plan/run-log 表头与模板对齐；light edition 不能靠手建目录绕过；status、exp 报告语言与文档漂移修复 |
 | v1.8.0 | 2026-12-01 | 历史知识修正 — 记录与可验证事实(代码/commit、`env.md`、当前索引)矛盾时, 发现即修正或删除, 用 `corrected:` 行写明证据并做里程碑提交; 不设关闭闸门。生效的 `plan/base/` 文件不改写(报告用户), plan 文档正文与用户规则需用户确认; doctor 对缺少证据后缀的修正行只做提示 |
 | v1.7.4 | 2026-12-01 | 纯英文界面 — 除 `.zh-CN` 中文版外, 插件产出全部改为英文: 工作区脚本(注释、输出、错误、提交提示)、模板、入口视图与索引表、英文 skill 与命令、README 与 DEVELOPMENT; 用户自己写的工作区内容不翻译。结构层也改为英文(节名、表头、状态词、占位注释), 既有工作区用一次幂等的 `rename-schema` 动词迁移, 配永久的新旧映射表; `plan/base/` 保持不可变, 迁移后校验引用完整性; `.gitignore` 的管理区标记改为英文, `replace` 仍识别旧标记并原样保留用户区 |
 | v1.7.3 | 2026-11-25 | 分类体系重划 — examples 与 tests 取消内置(可复用的配置与测试脚本归代码仓库), `env.md` 成为实验环境的唯一事实来源, data 与 utils 改为按需模块(`optional-module.sh enable|disable`), 登记实验的配置归位到 `exp/exp_spec/`; 迁移全程可追溯(引用普查、新旧路径映射表、新增 `seed` / `retire-module` 两个动词、更新后断链零增量与退役路径引用清零、基准计划不改写), 有内容的旧模块原样保留并登记为工作区模块而非删除; 模块节改为"东西放哪"的决策表, iteration readme 模板新增运行记录表与 `data/runs/r<N>/`, doctor 新增只报告的组织提示 |

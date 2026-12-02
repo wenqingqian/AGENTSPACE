@@ -102,7 +102,7 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
 
 记录每一行 `CHANGED`: 它们就是提交清单。脚本替换 scripts 与 templates, 并在保留工作区自有忽略规则的前提下重建 `.gitignore` — 本流程中绝不手工编辑 `.gitignore`。
 
-**6.4 变更块（8b）** — 按链条顺序应用, 遵守下文的全局规则。机械步骤走脚本: `seed <rel>`、`relocate <src> <dst>`、`rewrite-path <old> <new>`、`retire-module <name>`、`rename-schema`、`prune <起始版本>` — `prune` 取的是更新开始时的版本（前置检查的 `current_version`）; AGENTS.md 之外文件上的文本操作由你执行。同步机制存在之后 AGENTS.md 绝不手工编辑: 自首个携带同步机制的版本起, 改动它的变更日志带有一行同步指令, 每个这样的版本用它那行指令列出的全部基线（上一版归档的资产, 每种工作区 edition 一份）执行一次。更早的变更日志携带的则是手写的 `**AGENTS.md (step 8b` 块: 按下文一个锚点恰好一次的规则逐字执行其中的每一处操作 — 这是被认可的例外:
+**6.4 变更块（8b）** — 按链条顺序应用, 遵守下文的全局规则。机械步骤走脚本: `seed <rel>`、`relocate <src> <dst>`、`rewrite-path <old> <new>`、`retire-module <name>`、`rename-schema`、`normalize-index`、`notes-migrate`、`refresh-note-index`、`prune <起始版本>` — `prune` 取的是更新开始时的版本（前置检查的 `current_version`）; AGENTS.md 之外文件上的文本操作由你执行。`normalize-index` 把索引链接改写为文件相对并把错位的 plan 行移回主表; `notes-migrate` 给旧笔记补 Status/Current; `refresh-note-index` 把每条笔记的 Current 同步进 notes.md。三者幂等, 并在事务锁内运行。同步机制存在之后 AGENTS.md 绝不手工编辑: 自首个携带同步机制的版本起, 改动它的变更日志带有一行同步指令, 每个这样的版本用它那行指令列出的全部基线（上一版归档的资产, 每种工作区 edition 一份）执行一次。更早的变更日志携带的则是手写的 `**AGENTS.md (step 8b` 块: 按下文一个锚点恰好一次的规则逐字执行其中的每一处操作 — 这是被认可的例外:
 
 ```bash
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous X.Y.Z>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous X.Y.Z>/agents-md-light.md" --dry-run
@@ -127,6 +127,8 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-verify.sh" "$PROJECT_
 ```
 
 必须得到 `VERIFY: PASS`。`new_broken_link:` 与 `retired_ref:` 行点名了需要改写的引用（按变更日志的映射表）, 改完后重跑。托管文件、版本标记, 或 AGENTS.md 用户节里工作区自己写的行不一致, 属于更新失败 → 6.9。`managed_drift:` 行是信息: 逐条确认它要么是某个变更块有意为之, 要么是工作区的有意定制。链条中每个带同步指令的变更日志, 为它那行指令里的每个 `--baseline <文件>` 在命令上加一个 `--synced <文件>`, 扩展同步（6.2）的基线也加一个; 一个都没有时省略。`RETIRED` 清单为空时省略 `--retired`。点名的问题中, 更新前运行（6.1）已列出的 doctor 问题属于既有问题: 按 6.6 处理, 不作为更新失败。
+
+更新之后, 后续会话可以给记录的命令加 `--current` 重跑: 它跳过用户自有 AGENTS.md 节的不变量, 并报告当前/既有的断链计数。工作区已按发现即修正规则合法改写自己的正文时使用它; 上面的更新时校验保持不变。
 
 **6.8 提交 — 只按清单。**
 

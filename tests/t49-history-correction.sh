@@ -43,7 +43,7 @@ printf '\n- 2026-12-01 corrected: stale claim\n' >> "$WS/notes/good.md"
 git -C "$WS" -c user.name=test -c user.email=test@test add -A >/dev/null
 git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "t49 bad correction" >/dev/null
 OUT="$(bash "$DOCS" 2>&1)" || fail "doctor must stay green on a correction hint"
-assert_output_contains "$OUT" "corrected: line carries no (evidence:"
+assert_output_contains "$OUT" "correction line carries no (evidence:"
 assert_output_contains "$OUT" "Workspace consistent"
 
 rm -rf "$SB"

@@ -65,7 +65,7 @@ python3 - "$WS/notes/backfill-note.md" "$PID" <<'EOF'
 import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
-s = s.replace("<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->", f"plan:{pid}")
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->", f"plan:{pid}")
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -97,7 +97,7 @@ python3 - "$WS/notes/ro-note.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->", "plan:%04d" % 1)
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->", "plan:%04d" % 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -118,7 +118,7 @@ python3 - "$WS/notes/sep-fail-note.md" "$PID" <<'EOF'
 import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
-s = s.replace("<!-- required: plan:NNNN / iteration_NNNN or another evidence reference -->", f"plan:{pid}")
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->", f"plan:{pid}")
 open(p, "w").write(s)
 EOF
 # corrupt the notes.md table separator so the awk insert cannot find it
