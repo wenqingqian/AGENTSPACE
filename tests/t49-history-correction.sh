@@ -17,10 +17,14 @@ for f in "$FULL" "$LIGHT"; do
   assert_contains "$f" "evidence:"
   assert_contains "$f" "no closing gate"
 done
-assert_contains "$FULL" "plan-document statement or a user-authored rule changes only with the user's confirmation"
-assert_contains "$LIGHT" "plan-document statement or a user-authored rule changes only with the user's confirmation"
+assert_contains "$FULL" "Three tiers"
+assert_contains "$FULL" "scripts/revise-iteration.sh"
+assert_contains "$FULL" "plan goals/direction/acceptance and user-authored rules need the user's confirmation"
+assert_contains "$LIGHT" "plan goals/direction/acceptance and user rules need the user's confirmation"
 assert_contains "$EN" "Correct historical errors on discovery"
+assert_contains "$EN" "scripts/revise-iteration.sh"
 assert_contains "$ZH" "发现历史错误当场修正"
+assert_contains "$ZH" "scripts/revise-iteration.sh"
 assert_contains "$DOC" "Historical corrections (v1.8+)"
 
 SB="$(build_sandbox t49)"

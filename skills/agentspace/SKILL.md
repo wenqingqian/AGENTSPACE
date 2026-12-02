@@ -52,9 +52,9 @@ In the readme — keep "Current state · next steps" and "Log" current while wor
 
 ### Experiment → the agentspace-exp skill
 
-**[MUST]** Experiment records go through the agentspace-exp skill only — the explicit `/agentspace-exp` command, or its one-time offer that the user accepts. One exp = one goal: follow-up rounds fold into the open exp, never a new exp per round; a closed goal is reopened first. Routine correctness-verification runs are not enrolled unless the user confirms.
+**[MUST]** Experiment records go through the agentspace-exp skill only — the explicit `/agentspace-exp` command, or its one-time offer that the user accepts. One exp = one goal: follow-up rounds fold into the open exp, never a new exp per round; a closed goal is reopened first. Routine correctness-verification runs are not enrolled unless the user confirms. The lifecycle scripts are the execution mechanism of this flow, not a substitute for it: enrollment/design alignment comes first.
 
-**[MUST] Correct historical errors on discovery** — if a record contradicts verified current facts (code/commit, `env.md`, current tables), fix or delete the wrong statement in this session and append `- <date> corrected: … (evidence: …)` to its Log/Related section (or a `> correction: …` line); then milestone-commit. Never rewrite an active `plan/base/` file or a plan-document statement without the user's confirmation — report them. No closing gate.
+**[MUST] Correct historical errors on discovery** — if a record contradicts verified current facts (code/commit, `env.md`, current tables), fix or delete the wrong statement in this session and append `- <date> corrected: … (evidence: …)` to its Log/Related section (or a `> correction: …` line); then milestone-commit. For a script-maintained Summary/Result cell use `scripts/revise-iteration.sh` — never hand-edit `iterations.md` or `iterations/index.md`. Three tiers: an active `plan/base/` file is report-only; plan facts/bookkeeping are evidence-correctable; plan goals/direction/acceptance and user rules need user confirmation. No closing gate.
 
 ### Historical Search (results / which plan touched file Y)
 

@@ -1161,6 +1161,18 @@ for f in "$AS_ROOT"/plan/done/*.md "$AS_ROOT"/plan/todo/*.md "$AS_ROOT"/iteratio
     hint "$(basename "$f"): a corrected: line carries no (evidence: …) — name the verifying source"
   fi
 done
+# Script-managed entry views must agree with the readme's H1 title: the entry
+# Summary is written at creation and only revise-iteration.sh may correct it.
+for d in "$AS_ROOT"/iterations/iteration_[0-9]*; do
+  [ -d "$d" ] || continue
+  id="$(basename "$d" | sed 's/iteration_//')"
+  summary="$(as_row_cell "$AS_ROOT/iterations/index.md" "$id" 3 2>/dev/null || true)"
+  h1="$(sed -n '1s/^# iteration_[0-9][0-9]*[[:space:]]*//p' "$d/readme.md" 2>/dev/null | sed 's/[[:space:]]*$//' || true)"
+  [ -n "$summary" ] && [ -n "$h1" ] || continue
+  if [ "$summary" != "$h1" ]; then
+    hint "$(basename "$d"): readme H1 and index Summary differ — run revise-iteration.sh $id --summary \"…\" --evidence …"
+  fi
+done
 
 echo
 echo "== Done: $issues issues, $fixed auto-repaired =="
