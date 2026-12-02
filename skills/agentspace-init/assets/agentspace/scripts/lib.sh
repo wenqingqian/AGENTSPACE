@@ -36,6 +36,10 @@ readonly SEC_PROGRESS="In progress"
 readonly SEC_RECENT="Recently done (last 10)"
 readonly SEC_RELATED="Related iterations"
 readonly SEC_REGISTERED="Registered modules"
+# The heading a workspace initialized before v1.7.4 carries. Helpers that
+# write or read the registry resolve the section that is actually present, so
+# an update can retire/register a kept module before the schema rename runs.
+readonly SEC_REGISTERED_LEGACY="已注册模块"
 readonly SEC_HANDOFF="Handoffs"
 readonly SEC_EXP_DOING="Doing"
 # Base plans (direction anchors) live in plan/base/ and register in the Base
@@ -673,6 +677,38 @@ as_repo_covered() {
 # Table cell sanitization: | and newlines break markdown tables.
 as_cell() { printf '%s' "$1" | sed 's/|/\\|/g' | tr '\n\t' '  ' | tr -d '\r'; }
 
+# Link target relative to the index file that carries it. Index files live in
+# subdirectories (plan/index.md, iterations/index.md, exp/index.md) while the
+# entry views live at the workspace root; a root-relative target in a
+# subdirectory index renders as plan/plan/... in a Markdown viewer.
+# Usage: as_index_link <index-relative-path> <target-relative-path>
+as_index_link() {
+  local index_rel="$1" target_rel="$2"
+  command -v python3 >/dev/null 2>&1 \
+    || as_die "as_index_link needs python3 to compute a relative link"
+  python3 - "$index_rel" "$target_rel" <<'PY'
+import posixpath, sys
+index, target = sys.argv[1], sys.argv[2]
+base = posixpath.dirname(index)
+print(posixpath.relpath(target, base if base else "."))
+PY
+}
+
+# Registry section actually present in the file: the English contract from
+# v1.7.4 on, or the pre-rename Chinese heading. The English one wins when both
+# exist (doctor reports the duplicate); a missing file keeps the English name
+# so the caller's normal "section missing" error is unchanged.
+# Usage: as_register_section [register-file]
+as_register_section() {
+  local file="${1:-$AS_ROOT/register.md}"
+  if [ -f "$file" ] && grep -qx '## 已注册模块' "$file" \
+     && ! grep -qx '## Registered modules' "$file"; then
+    printf '%s\n' "$SEC_REGISTERED_LEGACY"
+  else
+    printf '%s\n' "$SEC_REGISTERED"
+  fi
+}
+
 # Normalize to 4-digit zero-padded id; input must be numeric.
 as_norm_id() {
   [ $# -ge 1 ] || as_die "Missing id argument"
@@ -846,6 +882,48 @@ as_insert_row() {
   as_atomic_write "$file" "$tmp"
 }
 
+# Insert a row into the first table of a file, after the last numeric-ID data
+# row (chronological append); when the table has no numeric row yet, insert
+# after its header separator. plan/index.md puts its main Plans table at the
+# top and its Base plans table after a later section heading; every other
+# helper targets a named section, so a new plan row appended at EOF would
+# render with the Base columns. This targets the first (main) table only.
+# Usage: as_insert_row_first_table <file> <row>
+as_insert_row_first_table() {
+  local file="$1" tmp rc=0
+  tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
+  ROW="$2" CR="$(printf '\r')" awk '
+    BEGIN { cr = ENVIRON["CR"] }
+    {
+      line[NR] = $0
+      norm = $0
+      if (cr != "" && substr(norm, length(norm)) == cr) norm = substr(norm, 1, length(norm) - 1)
+      plain[NR] = norm
+    }
+    END {
+      sep = 0
+      for (i = 1; i <= NR; i++) if (plain[i] ~ /^\|[ :|-]+\|$/) { sep = i; break }
+      if (!sep) exit 3
+      end = NR
+      for (i = sep + 1; i <= NR; i++) if (plain[i] ~ /^## /) { end = i - 1; break }
+      pos = sep
+      for (i = sep + 1; i <= end; i++) if (plain[i] ~ /^\| *[0-9][0-9][0-9][0-9] *\|/) pos = i
+      for (i = 1; i <= NR; i++) {
+        print line[i]
+        if (i == pos) {
+          if (cr != "" && line[i] != plain[i]) printf "%s%s\n", ENVIRON["ROW"], cr
+          else print ENVIRON["ROW"]
+        }
+      }
+    }
+  ' "$file" > "$tmp" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    rm -f "$tmp"
+    as_die "$file has no table header separator — repair the main table and re-run (nothing was written)"
+  fi
+  as_atomic_write "$file" "$tmp"
+}
+
 # Delete table rows whose first column equals id (numeric or base:NNNN).
 # Usage: as_remove_row <file> <id>
 as_remove_row() {
@@ -928,11 +1006,11 @@ as_remove_row_name() {
 # cell in another table, and scanning the whole file would silently skip a
 # registration. CR is trimmed, so an LF and a CRLF ledger answer the same.
 # Returns 0 when registered, 1 when not; dies when the file cannot be read.
-# Usage: as_module_registered <file> <name>
+# Usage: as_module_registered <file> <name> [section]
 as_module_registered() {
-  local file="$1" name="$2"
+  local file="$1" name="$2" section="${3:-$SEC_REGISTERED}"
   [ -f "$file" ] || as_die "as_module_registered: missing file: $file"
-  SEC="$SEC_REGISTERED" NAME="$name" CR="$(printf '\r')" awk '
+  SEC="$section" NAME="$name" CR="$(printf '\r')" awk '
     BEGIN {
       sec = "## " ENVIRON["SEC"]; esec = sec
       gsub(/[][\\.^$*+?(){}|]/, "\\\\&", esec)

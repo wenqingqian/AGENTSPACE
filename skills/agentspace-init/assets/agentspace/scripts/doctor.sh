@@ -22,6 +22,7 @@ fixed=0
 # Use printf to avoid echo interpreting leading `-`
 # warn/ok only valid in main shell (pipe subshell changes don't propagate)
 warn() { printf '  [issue] %s\n' "$*"; issues=$((issues + 1)); }
+hint() { printf '  [hint] %s\n' "$*"; }
 ok()   { printf '  [fixed] %s\n' "$*"; fixed=$((fixed + 1)); }
 
 # Insert a row into notes.md after the first table separator line.
@@ -239,14 +240,31 @@ echo "[4] link validity"
 for t in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/index.md register.md; do
   tfile="$AS_ROOT/$t"
   [ -f "$tfile" ] || continue
+  # Index files live in subdirectories: resolve their links relative to the
+  # file that carries them (the renderer's rule), not the workspace root. Root
+  # entry views keep root-relative resolution.
+  tdir="$(dirname "$tfile")"
+  tbase="$AS_ROOT"
+  [ "$tdir" = "$AS_ROOT" ] || tbase="$tdir"
   # Only table data rows (| ...) — header pointers like the latest symlink are out of scope
   while IFS= read -r target; do
     [ -n "$target" ] || continue
     case "$target" in
       http://*|https://*|mailto:*|\#*) continue ;;
     esac
-    # F5 (audit): strip #anchor suffixes — target must be a real file path
-    [ -e "$AS_ROOT/${target%%#*}" ] || warn "$t: broken link → $target"
+    # F5 (audit): strip #anchor suffixes — target must be a real file path.
+    # A root-relative target in a subdirectory index resolves from the root but
+    # renders broken from the index itself: legacy 1.8.0 rows are report-only
+    # hints until fix-index-links.sh migrates them; a target that resolves from
+    # neither place is a real broken link.
+    target_path="${target%%#*}"
+    if [ -e "$tbase/$target_path" ]; then
+      :
+    elif [ -e "$AS_ROOT/$target_path" ]; then
+      hint "$t: link renders broken from the index directory (resolves from the workspace root) → $target (run fix-index-links.sh)"
+    else
+      warn "$t: broken link → $target"
+    fi
   done < <(grep '^| ' "$tfile" | grep -o ']([^)]*)' | sed 's/^](//; s/)$//')
 done
 
@@ -504,7 +522,8 @@ fi
 # discipline), so doctor never auto-repairs here.
 echo "[12] register consistency"
 if [ -f "$AS_ROOT/register.md" ]; then
-  mods="$(awk -F'|' -v sec="## $SEC_REGISTERED" '
+  REG_SEC="$(as_register_section "$AS_ROOT/register.md")"
+  mods="$(awk -F'|' -v sec="## $REG_SEC" '
     $0 ~ ("^" sec "[[:space:]]*$") { in_sec=1; next }
     /^## / { in_sec=0 }
     in_sec && /^\| / && !/^\| *Module *\|/ && !/^\|[ :|-]+\|$/ {
@@ -521,11 +540,16 @@ if [ -f "$AS_ROOT/register.md" ]; then
       warn "register.md: module $m has neither $m.md nor $m/ (register-module.sh contract: at least one of the two)"
     fi
   done <<< "$mods"
-  n_sec="$(awk -v sec="## $SEC_REGISTERED" '$0 ~ ("^" sec "[[:space:]]*$") { n++ } END { print n + 0 }' "$AS_ROOT/register.md" 2>/dev/null || true)"
+  n_sec="$(awk -v sec="## $REG_SEC" '$0 ~ ("^" sec "[[:space:]]*$") { n++ } END { print n + 0 }' "$AS_ROOT/register.md" 2>/dev/null || true)"
   if [ "${n_sec:-0}" -eq 0 ]; then
-    warn "register.md: the \"## $SEC_REGISTERED\" section is missing — an update cannot register a module row into it (restore the heading from templates/register.md)"
+    warn "register.md: the \"## $REG_SEC\" section is missing — an update cannot register a module row into it (restore the heading from templates/register.md)"
   elif [ "${n_sec:-0}" -gt 1 ]; then
-    warn "register.md: the \"## $SEC_REGISTERED\" section appears ${n_sec} times — an update would pick the first one"
+    warn "register.md: the \"## $REG_SEC\" section appears ${n_sec} times — an update would pick the first one"
+  fi
+  n_en="$(awk -v sec="## $SEC_REGISTERED" '$0 ~ ("^" sec "[[:space:]]*$") { n++ } END { print n + 0 }' "$AS_ROOT/register.md" 2>/dev/null || true)"
+  n_legacy="$(awk -v sec="## $SEC_REGISTERED_LEGACY" '$0 ~ ("^" sec "[[:space:]]*$") { n++ } END { print n + 0 }' "$AS_ROOT/register.md" 2>/dev/null || true)"
+  if [ "${n_en:-0}" -gt 0 ] && [ "${n_legacy:-0}" -gt 0 ]; then
+    warn "register.md carries both \"## $SEC_REGISTERED\" and \"## $SEC_REGISTERED_LEGACY\" — keep one registry section"
   fi
 fi
 
@@ -1099,7 +1123,6 @@ fi
 # invalidates a workspace. [hint] lines are printed for the agent and the user
 # to act on when convenient; they are not issues and never change the exit code.
 echo "[18] organization hints"
-hint() { printf '  [hint] %s\n' "$*"; }
 for m in data utils; do
   [ -d "$AS_ROOT/$m" ] || continue
   n=0

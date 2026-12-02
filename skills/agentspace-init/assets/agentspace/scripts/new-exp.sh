@@ -96,9 +96,11 @@ as_insert_row "$AS_ROOT/exp.md" "$SEC_TODO" \
 
 # Index append via tmp+mv: atomic (audit R8) — a half-written index row is
 # unrepairable by doctor [16]. 11 columns; commits/configs stay "-" until close.
+# The link is relative to exp/index.md.
+IDX_LINK="$(as_index_link exp/index.md "$FILE")"
 tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
 { cat "$AS_ROOT/exp/index.md" 2>/dev/null || true; \
-  echo "| $ID | $CELL | todo | $PLAN_CELL | $ITER_CELL | - | - | $DATE |  |  | [$FILE]($FILE) |"; } > "$tmp" \
+  echo "| $ID | $CELL | todo | $PLAN_CELL | $ITER_CELL | - | - | $DATE |  |  | [$IDX_LINK]($IDX_LINK) |"; } > "$tmp" \
   && as_atomic_write "$AS_ROOT/exp/index.md" "$tmp"
 
 # Backlink into each linked iteration's readme (id reference only — the manual

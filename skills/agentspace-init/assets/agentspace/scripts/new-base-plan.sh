@@ -35,9 +35,10 @@ as_insert_row "$AS_ROOT/plan.md" "$SEC_BASE" \
   "| base:$ID | $CELL | pending review | $DATE | [$FILE]($FILE) |"
 
 # Full index: Base section, chronological append. 8 columns; Reviewed/Checksum/Notes
-# stay empty until activation / retirement.
+# stay empty until activation / retirement. The link is relative to plan/index.md.
+IDX_LINK="$(as_index_link plan/index.md "$FILE")"
 as_append_to_section "$AS_ROOT/plan/index.md" "$SEC_BASE" \
-  "| base:$ID | $CELL | pending review | $DATE |  |  |  | [$FILE]($FILE) |"
+  "| base:$ID | $CELL | pending review | $DATE |  |  |  | [$IDX_LINK]($IDX_LINK) |"
 
 echo "base:$ID pending review → $FILE"
 echo "Next: fill the Direction/Constraints/Boundaries sections in that file (the draft is mutable until activation)"

@@ -728,10 +728,11 @@ refresh_register_example() {
 # closed: an unreadable entry file or directory refuses the removal. Idempotent:
 # an absent module is "already gone", a registered one "already registered".
 cmd_retire_module() {
-  local name="$1" entry dir rows=0 paths="" npaths=0 today link tracked="" t
+  local name="$1" entry dir rows=0 paths="" npaths=0 today link tracked="" t reg_sec
   [[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ ]] || as_die "retire-module: name must be lowercase alphanumeric/hyphen: $name"
   entry="$WS/$name.md"
   dir="$WS/$name"
+  reg_sec="$(as_register_section "$WS/register.md")"
   if [ ! -e "$entry" ] && [ ! -e "$dir" ]; then
     printf 'already gone %s\n' "$name"
     return 0
@@ -748,7 +749,7 @@ cmd_retire_module() {
     if [ -n "$paths" ]; then npaths="$(printf '%s\n' "$paths" | wc -l | tr -d ' ')"; fi
   fi
   if [ "$rows" -gt 0 ] || [ -n "$paths" ]; then
-    if as_module_registered "$WS/register.md" "$name"; then
+    if as_module_registered "$WS/register.md" "$name" "$reg_sec"; then
       printf 'kept %s (holds content: %s row(s), %s path(s); already registered)\n' "$name" "$rows" "$npaths"
       return 0
     fi
@@ -759,7 +760,7 @@ cmd_retire_module() {
       return 0
     fi
     today="$(as_today)"
-    as_insert_row "$WS/register.md" "$SEC_REGISTERED" \
+    as_insert_row "$WS/register.md" "$reg_sec" \
       "| $name | $(as_cell "module kept by migration (no longer shipped by the plugin)") | $link | $today |"
     add_changed register.md
     printf 'kept %s (holds content: %s row(s), %s path(s); registered as a workspace module)\n' "$name" "$rows" "$npaths"
@@ -767,7 +768,7 @@ cmd_retire_module() {
   fi
   tracked="$(git -C "$WS" ls-files -- "$name.md" "$name" 2>/dev/null || true)"
   if [ "$DRY" -eq 1 ]; then
-    if as_module_registered "$WS/register.md" "$name"; then
+    if as_module_registered "$WS/register.md" "$name" "$reg_sec"; then
       printf 'DRY-RUN retired %s (would remove its register.md row)\n' "$name"
     else
       printf 'DRY-RUN retired %s\n' "$name"
@@ -775,7 +776,7 @@ cmd_retire_module() {
   else
     # the row goes before the files: a failed row removal deletes nothing, and
     # a row never outlives the module it describes
-    if [ -f "$WS/register.md" ] && as_remove_row_name "$WS/register.md" "$SEC_REGISTERED" "$name"; then
+    if [ -f "$WS/register.md" ] && as_remove_row_name "$WS/register.md" "$reg_sec" "$name"; then
       add_changed register.md
     fi
     # the directory first: if it still holds an entry the emptiness check could

@@ -62,9 +62,10 @@ as_insert_row "$AS_ROOT/exp.md" "$SEC_EXP_DOING" \
 
 # exp/index.md: state→doing, completed date / result cleared (commits and
 # configs stay — the points tested so far; the next complete-exp re-snapshots
-# them), link→doing ($4 $10 $11 $12).
+# them), link→doing ($4 $10 $11 $12). The link is relative to exp/index.md.
+IDX_LINK="$(as_index_link exp/index.md "$DEST")"
 as_set_row_cells "$AS_ROOT/exp/index.md" "$ID" "index missing exp_$ID" \
-  "4=doing" "10=" "11=" "12=[$DEST]($DEST)"
+  "4=doing" "10=" "11=" "12=[$IDX_LINK]($IDX_LINK)"
 
 # Move file + rewrite the status line (only after the table operations succeed)
 mv "$SRC" "$AS_ROOT/$DEST"

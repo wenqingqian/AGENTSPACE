@@ -76,7 +76,7 @@ fi
 # disable never leaves a row that describes a module without either half
 removed_row=0
 if [ -f "$AS_ROOT/register.md" ]; then
-  if as_remove_row_name "$AS_ROOT/register.md" "$SEC_REGISTERED" "$NAME"; then
+  if as_remove_row_name "$AS_ROOT/register.md" "$(as_register_section "$AS_ROOT/register.md")" "$NAME"; then
     removed_row=1
   fi
 fi

@@ -81,11 +81,11 @@ PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
 as_insert_row "$AS_ROOT/plan.md" "$SEC_TODO" \
   "| $ID | $CELL | $BASE_CELL | $DATE | [$FILE]($FILE) |"
 
-# Index append via tmp+mv: atomic (audit R8) — a `>>` crash window leaves a
-# half-written index row that doctor [2] cannot repair
-tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-{ cat "$AS_ROOT/plan/index.md" 2>/dev/null || true; echo "| $ID | $CELL | todo | $BASE_CELL | $DATE |  |  | [$FILE]($FILE) |"; } > "$tmp" \
-  && as_atomic_write "$AS_ROOT/plan/index.md" "$tmp"
+# Index row goes into the main Plans table (before the Base plans section),
+# with a target relative to plan/index.md (the file lives in plan/).
+IDX_LINK="$(as_index_link plan/index.md "$FILE")"
+as_insert_row_first_table "$AS_ROOT/plan/index.md" \
+  "| $ID | $CELL | todo | $BASE_CELL | $DATE |  |  | [$IDX_LINK]($IDX_LINK) |"
 
 echo "plan:$ID created$( [ -n "$CLAIM_ARG" ] && printf ' (claimed)') → $FILE (base: $BASE_CELL)"
 echo "Next: write the goal/background/plan-steps in that file"

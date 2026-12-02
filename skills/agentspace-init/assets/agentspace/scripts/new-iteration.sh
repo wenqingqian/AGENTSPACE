@@ -52,9 +52,11 @@ fi
 as_insert_row "$AS_ROOT/iterations.md" "$SEC_PROGRESS" \
   "| $ID | plan:$PLAN_ID | $CELL | $DATE | [$DIR/readme.md]($DIR/readme.md) |"
 
-# Index append via tmp+mv: atomic (audit R8) — same rationale as new-plan.sh
+# Index append via tmp+mv: atomic (audit R8) — same rationale as new-plan.sh.
+# The link is relative to iterations/index.md.
+IDX_LINK="$(as_index_link iterations/index.md "$DIR/readme.md")"
 tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
-{ cat "$AS_ROOT/iterations/index.md" 2>/dev/null || true; echo "| $ID | plan:$PLAN_ID | $CELL | in progress | $DATE |  |  | [$DIR/readme.md]($DIR/readme.md) |"; } > "$tmp" \
+{ cat "$AS_ROOT/iterations/index.md" 2>/dev/null || true; echo "| $ID | plan:$PLAN_ID | $CELL | in progress | $DATE |  |  | [$IDX_LINK]($IDX_LINK) |"; } > "$tmp" \
   && as_atomic_write "$AS_ROOT/iterations/index.md" "$tmp"
 
 # Append to the plan document's "Related iterations" section

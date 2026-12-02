@@ -2,11 +2,16 @@
 set -euo pipefail
 
 # update-verify.sh — read-only convergence check after an update.
-# Usage: update-verify.sh <PROJECT_ROOT> <RECORDED_VERSION> <TAG> [--retired <token>...] [--synced <baseline>...]
+# Usage: update-verify.sh <PROJECT_ROOT> <RECORDED_VERSION> <TAG> [--current] [--retired <token>...] [--synced <baseline>...]
 #
 # Prints key: value lines, then VERIFY: PASS (exit 0) or VERIFY: FAIL (exit 1).
 # <TAG> is the pre-update rollback tag: it supplies the state to compare against
 # for the workspace-owned AGENTS.md sections and for the broken-link set.
+# --current is the post-update audit mode: it still checks managed files,
+# architecture, links, sync and retired tokens, but skips the user-owned
+# AGENTS.md section invariant (a later session may legitimately correct its own
+# prose under the discovery-correction rule). It reports current and
+# pre-existing broken-link counts in addition to new links.
 # --retired tokens are path/id tokens the update was supposed to eliminate
 # outside the immutable plan/base/ area. --synced names the baselines the
 # AGENTS.md sync ran with (repeatable: every --baseline file of the changelog's
@@ -20,7 +25,7 @@ set -euo pipefail
 # Nothing under the workspace is written.
 
 usage() {
-  printf 'Usage: update-verify.sh <PROJECT_ROOT> <RECORDED_VERSION> <TAG> [--retired <token>...] [--synced <baseline>...]\n' >&2
+  printf 'Usage: update-verify.sh <PROJECT_ROOT> <RECORDED_VERSION> <TAG> [--current] [--retired <token>...] [--synced <baseline>...]\n' >&2
   exit 3
 }
 
@@ -31,8 +36,12 @@ TAG="$3"
 shift 3
 RETIRED=()
 SYNCED=()
+CURRENT=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --current)
+      CURRENT=1; shift
+      ;;
     --retired)
       shift
       _n=0
@@ -62,6 +71,7 @@ ul_ver_valid "$RECORDED" || usage
 ul_kv workspace "$WS"
 ul_kv recorded_version "$RECORDED"
 ul_kv tag "$TAG"
+ul_kv verify_mode "$( [ "$CURRENT" -eq 1 ] && printf current || printf update )"
 
 if [ ! -d "$WS" ] || [ ! -d "$WS/scripts" ]; then
   printf 'error: not an AGENTSPACE workspace: %s (no scripts/)\n' "$WS" >&2
@@ -150,7 +160,8 @@ owned_by_workspace() {
   if printf '%s\n' "$tag_managed" | grep -Fqx -- "$1"; then return 1; fi
   return 0
 }
-if git -C "$WS" show "$TAG:AGENTS.md" > "$TMP/AGENTS.at-tag.md" 2>/dev/null; then
+if [ "$CURRENT" -eq 0 ]; then
+  if git -C "$WS" show "$TAG:AGENTS.md" > "$TMP/AGENTS.at-tag.md" 2>/dev/null; then
   ul_md_headings "$TMP/AGENTS.at-tag.md" > "$TMP/tag.headings"
   ul_md_headings "$WS/AGENTS.md" > "$TMP/ws.headings"
   asset_keys="$(ul_asset_heading_keys)"
@@ -197,6 +208,9 @@ else
   ul_kv agents_md_user_sections unknown
   fail_one "cannot read AGENTS.md at $TAG"
 fi
+else
+  ul_kv agents_md_user_sections "not-checked (--current)"
+fi
 
 # ---- light -> full: the edition block is gone ----
 # The update always installs the full asset, so a light workspace is a full
@@ -237,6 +251,12 @@ while IFS=$'\t' read -r _f _t; do
   FAILS=$((FAILS + 1))
 done < "$TMP/links.new"
 ul_kv new_broken_links "$n_links"
+n_now=0
+[ -f "$TMP/links.now" ] && n_now="$(grep -c . "$TMP/links.now" 2>/dev/null || true)"
+n_then=0
+[ -f "$TMP/links.then" ] && n_then="$(grep -c . "$TMP/links.then" 2>/dev/null || true)"
+ul_kv current_broken_links "${n_now:-0}"
+ul_kv pre_existing_broken_links "${n_then:-0}"
 
 # ---- sync enforcement: with a declared baseline, the workspace's managed
 # text and the asset's must name each other — every managed line the asset

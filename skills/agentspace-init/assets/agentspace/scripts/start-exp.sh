@@ -29,9 +29,11 @@ as_remove_row_section "$AS_ROOT/exp.md" "$SEC_TODO" "$ID"
 as_insert_row "$AS_ROOT/exp.md" "$SEC_EXP_DOING" \
   "| $ID | $TITLE | $DATE | [$DEST]($DEST) |"
 
-# exp/index.md: state todo→doing, link→doing ($4 $12).
+# exp/index.md: state todo→doing, link→doing ($4 $12). The link is relative to
+# exp/index.md.
+IDX_LINK="$(as_index_link exp/index.md "$DEST")"
 as_set_row_cells "$AS_ROOT/exp/index.md" "$ID" "index missing exp_$ID" \
-  "4=doing" "12=[$DEST]($DEST)"
+  "4=doing" "12=[$IDX_LINK]($IDX_LINK)"
 
 # Move file + update status line (only after the table operations succeed)
 mv "${SRC[0]}" "$AS_ROOT/$DEST"

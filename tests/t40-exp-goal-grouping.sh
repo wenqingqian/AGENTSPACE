@@ -73,7 +73,7 @@ sed -n '/^## Recently done/,$p' "$WS/exp.md" | grep -q "^| $XID |" \
   && fail "Recently done still holds the reopened row"
 # index: state doing, completion snapshot cleared (completed date / result), link→doing
 assert_contains "$WS/exp/index.md" "| $XID | latency goal | doing |"
-assert_contains "$WS/exp/index.md" "exp/doing/exp_$XID-"
+assert_contains "$WS/exp/index.md" "doing/exp_$XID-"
 awk -F'|' -v id="$XID" '
   $0 ~ ("^\\| *" id " *\\|") { c10=$10; c11=$11; gsub(/^ +| +$/, "", c10); gsub(/^ +| +$/, "", c11); print (c10=="" && c11=="") ? "cleared" : "left<" c10 "|" c11 ">"; exit }
 ' "$WS/exp/index.md" | grep -q cleared || fail "completed date / result not cleared on reopen"

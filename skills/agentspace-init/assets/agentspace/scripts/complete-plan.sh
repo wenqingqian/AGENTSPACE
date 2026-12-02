@@ -45,9 +45,10 @@ as_insert_row "$AS_ROOT/plan.md" "$SEC_DONE" \
 as_truncate_section "$AS_ROOT/plan.md" "$SEC_DONE" 10
 
 # plan/index.md: status / completed date / result / link ($4 $7 $8 $9; $5=Base
-# stays untouched).
+# stays untouched). The link is relative to plan/index.md.
+IDX_LINK="$(as_index_link plan/index.md "$DEST")"
 as_set_row_cells "$AS_ROOT/plan/index.md" "$ID" "index missing plan:$ID" \
-  "4=$STATUS_CN" "7=$DATE" "8=$RESULT_CELL" "9=[$DEST]($DEST)"
+  "4=$STATUS_CN" "7=$DATE" "8=$RESULT_CELL" "9=[$IDX_LINK]($IDX_LINK)"
 
 # Move file + update status line (only after above operations succeed)
 mv "${SRC[0]}" "$AS_ROOT/$DEST"

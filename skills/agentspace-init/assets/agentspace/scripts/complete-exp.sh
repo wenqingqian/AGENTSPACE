@@ -116,9 +116,10 @@ as_insert_row "$AS_ROOT/exp.md" "$SEC_RECENT" \
 as_truncate_section "$AS_ROOT/exp.md" "$SEC_RECENT" 10
 
 # exp/index.md: state / commits / configs / completed date / result / link
-# ($4 $7 $8 $10 $11 $12).
+# ($4 $7 $8 $10 $11 $12). The link is relative to exp/index.md.
+IDX_LINK="$(as_index_link exp/index.md "$DEST")"
 as_set_row_cells "$AS_ROOT/exp/index.md" "$ID" "index missing exp_$ID" \
-  "4=$STATUS_CN" "7=$COMMITS_CELL" "8=$CONFIG_CELL" "10=$DATE" "11=$RESULT_CELL" "12=[$DEST]($DEST)"
+  "4=$STATUS_CN" "7=$COMMITS_CELL" "8=$CONFIG_CELL" "10=$DATE" "11=$RESULT_CELL" "12=[$IDX_LINK]($IDX_LINK)"
 
 # Move file + update status line (only after the table operations succeed)
 mv "$SRC" "$AS_ROOT/$DEST"

@@ -24,18 +24,19 @@ fi
 as_require_module register.md register
 
 DATE="$(as_today)"
+REG_SEC="$(as_register_section "$AS_ROOT/register.md")"
 
 if [ "$MODE" = adopt ]; then
   if [ ! -e "$AS_ROOT/$NAME.md" ] && [ ! -e "$AS_ROOT/$NAME" ]; then
     as_die "nothing to adopt: neither $NAME.md nor $NAME/ exists"
   fi
-  if as_module_registered "$AS_ROOT/register.md" "$NAME"; then
+  if as_module_registered "$AS_ROOT/register.md" "$NAME" "$REG_SEC"; then
     as_die "module already registered: $NAME (register.md carries its row)"
   fi
   [ -n "$PURPOSE" ] || PURPOSE="existing module (migration-adopted; see its entry file)"
   if [ -f "$AS_ROOT/$NAME.md" ]; then LINK="[$NAME.md]($NAME.md)"; else LINK="-"; fi
   as_lock
-  as_insert_row "$AS_ROOT/register.md" "$SEC_REGISTERED" \
+  as_insert_row "$AS_ROOT/register.md" "$REG_SEC" \
     "| $NAME | $(as_cell "$PURPOSE") | $LINK | $DATE |"
   echo "Module adopted: $NAME (registered without creating anything)"
   exit 0
@@ -51,7 +52,7 @@ touch "$AS_ROOT/$NAME/.gitkeep"
 PH_NAME="$NAME" PH_PURPOSE="$PURPOSE" PH_DATE="$DATE" \
   as_fill_template "$AS_ROOT/templates/module-entry.md" "$AS_ROOT/$NAME.md"
 
-as_insert_row "$AS_ROOT/register.md" "$SEC_REGISTERED" \
+as_insert_row "$AS_ROOT/register.md" "$REG_SEC" \
   "| $NAME | $(as_cell "$PURPOSE") | [$NAME.md]($NAME.md) | $DATE |"
 
 echo "Module registered: $NAME.md + $NAME/ (entry template needs what/when/how)"
