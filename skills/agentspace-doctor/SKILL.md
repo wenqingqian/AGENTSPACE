@@ -21,10 +21,12 @@ Proceed ONLY when the user explicitly executes `/agentspace-doctor`. Never trigg
 
 ## 2. Phase A — Deterministic Core
 
-Run `AGENTSPACE/scripts/doctor.sh [--fix]` first. Its output is the baseline:
+Run `AGENTSPACE/scripts/doctor.sh [--fix] [--data-links]` first. Its output is the baseline:
 - exit 0 → deterministic layer green; exit 1 → red items listed
 - Report every deterministic finding verbatim with the [script] source label — do not re-litigate or paraphrase script output. doctor.sh issues are red (hard errors) — never downgrade them to yellow
-- doctor.sh [19]-[21] hints (data artifacts, plan lifecycle, notes Status/Current/index consistency) are report-only; carry them into the audit and never upgrade them to red
+- The `snapshot:` header (HEAD, dirty-set hash, date) is the audited tree; quote it in the report so two runs are comparable
+- [19]-[22] hints (data artifacts, plan lifecycle, notes Status/Current/index consistency, data symlinks) are report-only; carry them into the audit and never upgrade them to red. [0]'s dirty-owner grouping is a hint too — it names the objects to commit, not a separate finding
+- `--data-links` is opt-in: the default scan prunes `exp/exp_data/`, `data/` and `iterations/*/data/`; the flag aggregates absolute data symlinks by area and suggests relative links
 - Do not skip this phase in major mode; major layers build on top of it
 
 ## 3. Phase B — Minor: Per-File Content Review

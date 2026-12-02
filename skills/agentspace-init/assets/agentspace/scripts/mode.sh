@@ -86,7 +86,7 @@ case "${1:-}" in
   --standalone) set_mode standalone ;;
   --list)
     if [ -f "$WHITELIST" ]; then
-      n="$(grep -vc '^#' "$WHITELIST" || true)"
+      n="$(grep -vcE '^(#|[[:space:]]*$)' "$WHITELIST" || true)"
       echo "whitelist ($n entries):"
       grep -v '^#' "$WHITELIST" | grep -v '^[[:space:]]*$' || true
     else

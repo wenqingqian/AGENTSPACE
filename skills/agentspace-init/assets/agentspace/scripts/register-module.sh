@@ -56,3 +56,4 @@ as_insert_row "$AS_ROOT/register.md" "$REG_SEC" \
   "| $NAME | $(as_cell "$PURPOSE") | [$NAME.md]($NAME.md) | $DATE |"
 
 echo "Module registered: $NAME.md + $NAME/ (entry template needs what/when/how)"
+as_commit_hint "module: register $NAME" register.md "$NAME.md" "$NAME/.gitkeep"

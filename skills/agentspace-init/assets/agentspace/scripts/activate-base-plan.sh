@@ -38,3 +38,4 @@ as_set_row_cells "$AS_ROOT/plan.md" "$KEY" "plan.md Base section missing $KEY" "
 
 echo "$KEY → active (checksum pinned: $HASH)"
 echo "The file is now immutable — any modification is reported by doctor [17]; a direction change can only be a NEW base plan superseding this one (retire-base-plan.sh $ID replaced \"reason\" --by <new-id>)"
+as_commit_hint "base plan: activate $KEY" plan/index.md plan.md

@@ -70,7 +70,9 @@ bash "$WS/scripts/optional-module.sh" enable data >/dev/null
 mkdir -p "$WS/data"
 ln -s "$EXT/big.bin" "$WS/data/big-link"
 ln -s "$EXT/small.sh" "$WS/data/small-link"
-ln -s "../../ext-rel.txt" "$WS/data/rel-link"       # a relative link escaping the workspace
+# v1.8.3: data/ symlinks are runtime data and the [13] scan prunes the data
+# trees; plant the relative escape at the workspace root (still scanned).
+ln -s "../ext-rel.txt" "$WS/rel-link"               # a relative link escaping the workspace
 ln -s "../notes" "$WS/data/in-link"                 # points inside the workspace -> not reported
 printf '| big | 大 | 软连接到 %s | [link](data/big-link) |\n' "$EXT/big.bin" >> "$WS/data.md"
 printf '| small | 小 | 软连接到 %s | [link](data/small-link) |\n' "$EXT/small.sh" >> "$WS/data.md"

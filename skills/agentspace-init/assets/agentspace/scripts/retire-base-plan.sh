@@ -63,3 +63,4 @@ as_remove_row "$AS_ROOT/plan.md" "$KEY"
 
 echo "$KEY → $STATUS_CN ($NOTE_CELL)"
 echo "note: the base plan file stays in plan/base/ unchanged — retired base plans are immutable history"
+as_commit_hint "base plan: retire $KEY" plan/index.md plan.md

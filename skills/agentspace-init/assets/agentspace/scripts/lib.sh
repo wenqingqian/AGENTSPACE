@@ -331,7 +331,7 @@ as_external_refs() {
   {
     # 1) symlinks — relative targets joined to the link's dir (cd -P resolves
     #    ..), then canonicalized by the shared post-filter
-    find "$AS_ROOT" \( -path "$AS_ROOT/.git" -o -path "$AS_ROOT/.scripts.lock" -o -path "$AS_ROOT/.scripts-tmp.*" \) -prune -o -type l -print 2>/dev/null \
+    find "$AS_ROOT" \( -path "$AS_ROOT/.git" -o -path "$AS_ROOT/.scripts.lock" -o -path "$AS_ROOT/.scripts-tmp.*" -o -path "$AS_ROOT/exp/exp_data" -o -path "$AS_ROOT/data" -o -path "$AS_ROOT/iterations/iteration_*/data" \) -prune -o -type l -print 2>/dev/null \
       | while IFS= read -r l; do
           t="$(readlink "$l" 2>/dev/null || true)"
           [ -n "$t" ] || continue
@@ -380,6 +380,22 @@ as_external_refs() {
     esac
     printf '%s\n' "$p"
   done | sort -u || true
+}
+
+# Symlinks under the gitignored data trees whose target is absolute. They are
+# runtime data links, not external dependencies: as_external_refs prunes these
+# trees, and doctor --data-links reports them as a data-hygiene hint.
+as_data_links() {
+  local d l t
+  for d in "$AS_ROOT/exp/exp_data" "$AS_ROOT/data" "$AS_ROOT"/iterations/iteration_*/data; do
+    [ -d "$d" ] || continue
+    find "$d" -type l 2>/dev/null | while IFS= read -r l; do
+      t="$(readlink "$l" 2>/dev/null || true)"
+      case "$t" in
+        /*) printf '%s\t%s\n' "$l" "$t" ;;
+      esac
+    done
+  done | sort
 }
 
 # ---- Key code-repo registry (.agentspace-repos) + commit discipline ----

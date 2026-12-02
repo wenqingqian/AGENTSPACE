@@ -21,10 +21,12 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 
 ## 2. 阶段 A — 确定性核心
 
-先运行 `AGENTSPACE/scripts/doctor.sh [--fix]`, 其输出是基线:
+先运行 `AGENTSPACE/scripts/doctor.sh [--fix] [--data-links]`, 其输出是基线:
 - exit 0 → 确定性层全绿; exit 1 → 列出红色项
 - 逐字报告每条确定性发现, 标注 [script] 来源 — 不重新争辩、不改写脚本输出。doctor.sh 的问题一律为红(硬错误)— 不得降级为黄
-- doctor.sh [19]-[21] 的提示(数据工件、plan 生命周期、notes Status/Current/索引一致性)只报告; 带入审计, 绝不升级为红
+- `snapshot:` 报告头(HEAD、脏文件集哈希、日期)标明被审计的树; 在报告中引用它, 两次报告才可比较
+- [19]-[22] 的提示(数据工件、plan 生命周期、notes Status/Current/索引一致性、数据软链接)只报告; 带入审计, 绝不升级为红。[0] 的脏文件 owner 分组也是提示 — 它指出应提交的对象, 不是独立发现
+- `--data-links` 默认关闭: 默认扫描跳过 `exp/exp_data/`、`data/` 与 `iterations/*/data/`; 该开关按区域聚合绝对数据软链接, 并建议改为相对路径
 - major 模式不跳过本阶段; major 的各层叠加在它之上
 
 ## 3. 阶段 B — Minor: 逐文件内容审查

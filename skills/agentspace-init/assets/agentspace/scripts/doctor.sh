@@ -5,14 +5,16 @@
 # [18] is report-only: organization hints ([hint] lines) never change the exit
 # code and never block a wrap-up.
 # Semantic issues are always reported, never auto-fixed.
-# Usage: doctor.sh [--fix]
+# Usage: doctor.sh [--fix] [--data-links]
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
 FIX=0
+DATA_LINKS=0
 for a in "$@"; do
   case "$a" in
     --fix) FIX=1 ;;
+    --data-links) DATA_LINKS=1 ;;
     *) printf 'error: unknown argument: %s\n' "$a" >&2; exit 2 ;;
   esac
 done
@@ -72,6 +74,22 @@ if [ "$FIX" -eq 1 ]; then
 fi
 
 echo "== AGENTSPACE doctor: $AS_ROOT =="
+# Snapshot identity (audit feedback): a report without the tree it describes
+# cannot be compared across sessions — HEAD moved four commits during the audit
+# that produced this check. Date + HEAD + a hash of the dirty set make two
+# reports provably comparable.
+if [ -e "$AS_ROOT/.git" ]; then
+  snap_head="$(git -C "$AS_ROOT" rev-parse --short HEAD 2>/dev/null || true)"
+  snap_status="$(git -C "$AS_ROOT" status --porcelain --untracked-files=all 2>/dev/null || true)"
+  snap_dirty="$(printf '%s' "$snap_status" | grep -c . 2>/dev/null || true)"
+  snap_hash="$(printf '%s' "$snap_status" | git -C "$AS_ROOT" hash-object --stdin 2>/dev/null | cut -c1-12 || true)"
+  [ -n "$snap_dirty" ] || snap_dirty=0
+  if [ "$snap_dirty" -eq 0 ]; then
+    printf 'snapshot: HEAD %s · clean · %s\n' "${snap_head:-none}" "$(date '+%Y-%m-%d %H:%M:%S')"
+  else
+    printf 'snapshot: HEAD %s · dirty %s file(s) %s · %s\n' "${snap_head:-none}" "$snap_dirty" "${snap_hash:-?}" "$(date '+%Y-%m-%d %H:%M:%S')"
+  fi
+fi
 echo
 
 # ---- 0. git worktree: uncommitted changes (milestone commit may have been skipped) ----
@@ -95,6 +113,25 @@ if [ -e "$AS_ROOT/.git" ]; then  # -e covers git worktrees (.git as file), match
     else
       warn "uncommitted changes ($dirty file(s)); run a milestone commit"
     fi
+    # Owner grouping (audit feedback): one total tells nothing about what to
+    # commit. Group by the object the path belongs to, largest first.
+    owners="$(printf '%s\n' "$snap_status" | sed 's/^...//' | awk '
+      function owner(p) {
+        if (p ~ /^plan\/(todo|done)\/[0-9][0-9][0-9][0-9]/) { match(p, /[0-9][0-9][0-9][0-9]/); return "plan:" substr(p, RSTART, 4) }
+        if (p ~ /^plan\//) return "plan"
+        if (p ~ /^iterations\/iteration_[0-9]+/) { match(p, /iteration_[0-9]+/); return substr(p, RSTART, RLENGTH) }
+        if (p ~ /^iterations\//) return "iterations"
+        if (p ~ /^exp\//) return "exp"
+        if (p ~ /^notes\//) return "notes"
+        if (p ~ /^tests\//) return "tests"
+        if (p ~ /^examples\//) return "examples"
+        if (p ~ /^handoff\//) return "handoff"
+        return "other"
+      }
+      { c[owner($0)]++ }
+      END { for (k in c) printf "%d\t%s\n", c[k], k }
+    ' | sort -rn | head -6 | awk -F'\t' '{printf "%s%s (%s)", (n++ ? ", " : ""), $2, $1} END { print "" }')"
+    [ -n "$owners" ] && printf '  [hint] dirty owners: %s\n' "$owners"
   fi
 else
   enclosing="$(git -C "$AS_ROOT" rev-parse --show-toplevel 2>/dev/null || true)"
@@ -1227,6 +1264,37 @@ if [ -f "$AS_ROOT/scripts/doctor-content.py" ] && [ -f "$AS_ROOT/notes.md" ]; th
     [ -n "$_msg" ] || continue
     hint "$_msg"
   done < <(python3 "$AS_ROOT/scripts/doctor-content.py" "$AS_ROOT" notes 2>/dev/null || true)
+fi
+
+# [22] data symlinks (opt-in): gitignored data trees use symlinks to reuse
+# checkpoint directories. Absolute targets break when the mount prefix changes
+# (container /workspace vs host /nfs); relative targets resolve under both.
+# They are runtime data, not external dependencies, so the default [13] scan
+# prunes the data dirs and this check is report-only behind --data-links.
+if [ "$DATA_LINKS" -eq 1 ]; then
+  echo "[22] data symlinks"
+  data_rows="$(as_data_links || true)"
+  if [ -z "$data_rows" ]; then
+    printf '  [ok] no absolute symlinks under exp/exp_data, data/ or iterations/*/data\n'
+  else
+    data_total="$(printf '%s\n' "$data_rows" | grep -c . 2>/dev/null || true)"
+    [ -n "$data_total" ] || data_total=0
+    printf '  [hint] %s absolute data symlink(s) — rewrite them as relative links (the same tree then works under every mount prefix)\n' "$data_total"
+    printf '%s\n' "$data_rows" | awk -F'\t' -v root="$AS_ROOT/" '
+      {
+        p=$1; sub(root, "", p); n=split(p, a, "/")
+        if (a[1] == "exp" && a[2] == "exp_data" && n >= 3) area="exp/exp_data/" a[3]
+        else if (a[1] == "data") area="data"
+        else if (a[1] == "iterations" && n >= 2) area="iterations/" a[2] "/data"
+        else area="other"
+        c[area]++
+      }
+      END { for (k in c) printf "%d\t%s\n", c[k], k }
+    ' | sort -rn | head -10 | awk -F'\t' '{printf "  [hint] %s: %s link(s)\n", $2, $1}'
+    printf '%s\n' "$data_rows" | head -3 | while IFS="$(printf '\t')" read -r link target; do
+      printf '  [hint] sample: %s -> %s\n' "${link#"$AS_ROOT"/}" "$target"
+    done
+  fi
 fi
 
 echo

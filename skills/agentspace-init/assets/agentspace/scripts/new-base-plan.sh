@@ -43,3 +43,4 @@ as_append_to_section "$AS_ROOT/plan/index.md" "$SEC_BASE" \
 echo "base:$ID pending review → $FILE"
 echo "Next: fill the Direction/Constraints/Boundaries sections in that file (the draft is mutable until activation)"
 echo "Next [MUST]: base-plan creation and edits must go to the user for review — once written, END this session and ask the user to comment in that file (never the agent plan-mode review). After the user approves (next session) run activate-base-plan.sh $ID"
+as_commit_hint "base plan: open base:$ID" plan.md plan/index.md "$FILE"

@@ -114,8 +114,21 @@ EOF
 OUT="$(bash "$WS/scripts/close-iteration.sh" "$IID3" "x" 2>&1 || true)"
 assert_output_contains "$OUT" "Status: in progress"
 
+# v1.8.3: complete-plan refuses while a linked iteration is still In progress.
+# The anomaly probe left IID3 open with a hand-edited status line; restore the
+# status, prove the refusal fires, then close it and complete the plan.
+python3 - "$R3" <<'EOF'
+import sys
+p = sys.argv[1]
+s = open(p).read().replace("> Status: done", "> Status: in progress")
+open(p, "w").write(s)
+EOF
 DOC2="$(ls "$WS"/plan/todo/"$ID2"*.md)"
 fill_results "$DOC2" "结论: hint probe done"
+OUT_REFUSE="$(bash "$WS/scripts/complete-plan.sh" "$ID2" done "must refuse" 2>&1 || true)"
+assert_output_contains "$OUT_REFUSE" "still has 1 iteration(s) in the In progress table"
+bash "$WS/scripts/close-iteration.sh" "$IID3" "anomaly probe closed" >/dev/null || fail "closing IID3 failed"
+
 OUT="$(bash "$WS/scripts/complete-plan.sh" "$ID2" done "hint complete")"
 assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
 assert_output_contains "$OUT" "notes.md notes/"

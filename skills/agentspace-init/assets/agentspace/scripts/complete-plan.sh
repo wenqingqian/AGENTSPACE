@@ -35,6 +35,21 @@ grep -qx "$STATUS_TODO" "${SRC[0]}" || as_die "plan:$ID status line is not $STAT
 if ! as_section_filled "${SRC[0]}" "Result"; then
   as_die "Results section is empty: ${SRC[0]} — write the one-line conclusion under '## Result' (template guidance comments don't count as content)"
 fi
+# A plan is done only when its iterations are done (audit feedback): the
+# In-progress table must not still reference this plan. Full edition only —
+# a light workspace has no iterations module.
+if [ -f "$AS_ROOT/iterations.md" ]; then
+  open_iters="$(awk -F'|' -v sec="$SEC_PROGRESS" -v pid="plan:$ID" '
+    $0 ~ ("^## " sec "[[:space:]]*$") { f=1; next }
+    /^## / { f=0 }
+    f && /^\| [0-9]/ {
+      c=$3; gsub(/^ +| +$/, "", c)
+      if (index(c, pid)) n++
+    }
+    END { print n+0 }
+  ' "$AS_ROOT/iterations.md" 2>/dev/null || true)"
+  [ "${open_iters:-0}" -eq 0 ] || as_die "plan:$ID still has $open_iters iteration(s) in the In progress table — close them first: scripts/close-iteration.sh <id> \"result\""
+fi
 
 as_lock
 

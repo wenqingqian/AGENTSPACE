@@ -121,9 +121,6 @@ OUT="$(bash "$WS/scripts/doctor.sh" || true)"
 assert_output_contains "$OUT" "empty or blank"
 
 # --- 6) [13] exemption: standalone + symlink into a registered repo ---
-# The link must resolve OUT of the workspace into the registered host tree:
-# from AGENTSPACE/data that is ../../shared-data (../shared-data would land
-# inside AGENTSPACE and never surface as an external ref at all).
 # data/ is an on-demand module: enable it before using its directory
 HINT="$(bash "$WS/scripts/optional-module.sh" enable data 2>&1)"
 # the [MUST] hint must name paths `git add` accepts: data/ is gitignored by
@@ -133,15 +130,19 @@ CMD="$(printf '%s\n' "$HINT" | sed -n 's/^  \(git .*\) && git .*commit .*$/\1/p'
 [ -n "$CMD" ] || fail "enable data printed no git add command: $HINT"
 eval "$CMD" >/dev/null 2>&1 || fail "the printed enable hint command fails: $CMD"
 git -C "$WS" status --porcelain | grep -q '^A  data.md' || fail "the enable hint did not stage data.md"
+# v1.8.3: the [13] scan prunes data/ (runtime data); keep the exemption probe
+# at the workspace root so it stays a scanned symlink.
+# The link must resolve OUT of the workspace into the registered host tree:
+# from the workspace root that is ../shared-data.
 mkdir -p "$SB/shared-data" && echo payload > "$SB/shared-data/blob.bin"
-ln -sfn ../../shared-data "$WS/data/via-host"
+ln -sfn ../shared-data "$WS/via-host"
 bash "$WS/scripts/mode.sh" --standalone >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
 assert_output_contains "$OUT" "registered repo"
 assert_output_not_contains "$OUT" "external reference target missing"
 assert_output_not_contains "$OUT" "external reference not whitelisted"
 bash "$WS/scripts/mode.sh" --hybrid >/dev/null 2>&1
-rm -f "$WS/data/via-host"
+rm -f "$WS/via-host"
 mc; hc "t19 cleanup"
 
 # --- 7) status: multi-repo rendering ---
