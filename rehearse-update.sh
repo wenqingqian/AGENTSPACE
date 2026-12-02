@@ -172,7 +172,9 @@ classify() {  # <project-root> <agents-md> <out-file>
     done
   ' _ "$US" "$2" > "$3"
 }
-if [ "$HAS_SYNC" = yes ]; then
+# The light path always needs the marker harness: a light workspace expands
+# through an AGENTS.md sync even when the changelog itself has no sync line.
+if [ "$HAS_SYNC" = yes ] || [ "$HAS_LIGHT" = yes ]; then
   cat > "$SB/canary.py" <<'PY'
 import sys
 

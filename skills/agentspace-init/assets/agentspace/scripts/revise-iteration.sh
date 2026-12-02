@@ -44,7 +44,10 @@ README="$AS_ROOT/iterations/iteration_$ID/readme.md"
 [ -f "$AS_ROOT/iterations/index.md" ] || as_die "iterations/index.md is missing"
 [ -f "$AS_ROOT/iterations.md" ] || as_die "iterations.md is missing"
 
-STATE="$(as_row_cell "$AS_ROOT/iterations/index.md" "$ID" 4 2>/dev/null || true)"
+# iterations/index.md columns: ID|Plan|Summary|Status|Started|Completed|Result|Link;
+# awk -F'|' sees the leading empty field, so Status is column 5 (v1.8.2 fixes the
+# v1.8.1 off-by-one that compared the Summary cell instead).
+STATE="$(as_row_cell "$AS_ROOT/iterations/index.md" "$ID" 5 2>/dev/null || true)"
 [ -n "$STATE" ] || as_die "iteration_$ID not found in iterations/index.md"
 if [ "$HAVE_RESULT" -eq 1 ] && [ "$STATE" = "in progress" ]; then
   as_die "iteration_$ID is still in progress — close it first; the In progress table has no Result column"
@@ -60,7 +63,7 @@ fi
 
 SUMMARY_CELL="$(as_cell "$SUMMARY")"
 RESULT_CELL="$(as_cell "$RESULT")"
-CURRENT_SUMMARY="$(as_row_cell "$AS_ROOT/iterations/index.md" "$ID" 3 2>/dev/null || true)"
+CURRENT_SUMMARY="$(as_row_cell "$AS_ROOT/iterations/index.md" "$ID" 4 2>/dev/null || true)"
 CURRENT_RESULT="$(as_row_cell "$AS_ROOT/iterations/index.md" "$ID" 8 2>/dev/null || true)"
 
 CHANGE=""
@@ -94,17 +97,15 @@ fi
 
 if [ "$HAVE_SUMMARY" -eq 1 ]; then
   as_set_row_cells "$AS_ROOT/iterations/index.md" "$ID" "iterations/index.md missing iteration_$ID" \
-    "3=$SUMMARY_CELL"
-  case "$SECTION" in
-    "## Recently done"*) as_set_row_cells "$AS_ROOT/iterations.md" "$ID" "iterations.md missing iteration_$ID" "3=$SUMMARY_CELL" ;;
-    *)                    as_set_row_cells "$AS_ROOT/iterations.md" "$ID" "iterations.md missing iteration_$ID" "4=$SUMMARY_CELL" ;;
-  esac
+    "4=$SUMMARY_CELL"
+  # Both iterations.md tables carry Summary at column 4 (In progress and Recently done).
+  as_set_row_cells "$AS_ROOT/iterations.md" "$ID" "iterations.md missing iteration_$ID" "4=$SUMMARY_CELL"
 fi
 if [ "$HAVE_RESULT" -eq 1 ]; then
   as_set_row_cells "$AS_ROOT/iterations/index.md" "$ID" "iterations/index.md missing iteration_$ID" \
     "8=$RESULT_CELL"
   case "$SECTION" in
-    "## Recently done"*) as_set_row_cells "$AS_ROOT/iterations.md" "$ID" "iterations.md missing iteration_$ID" "4=$RESULT_CELL" ;;
+    "## Recently done"*) as_set_row_cells "$AS_ROOT/iterations.md" "$ID" "iterations.md missing iteration_$ID" "5=$RESULT_CELL" ;;
     *) as_die "iteration_$ID is not in the Recently done table but has a Result — close it first" ;;
   esac
 fi

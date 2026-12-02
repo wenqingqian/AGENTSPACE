@@ -1,6 +1,6 @@
 ---
 name: agentspace-handoff
-description: Workflow behind the explicit /agentspace-handoff-produce and /agentspace-handoff-consume commands. Never triggered automatically.
+description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-handoff-produce'); never auto-triggered. One-shot session handoff between produce and consume."
 ---
 
 # AGENTSPACE Handoff

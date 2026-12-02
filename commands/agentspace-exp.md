@@ -1,5 +1,5 @@
 ---
-description: Record an experiment goal into the AGENTSPACE exp module (enrollment gate plus manual lifecycle)
+description: "Record an experiment goal into AGENTSPACE (enrollment gate plus manual lifecycle)."
 argument-hint: "[english experiment title]"
 skills: agentspace-exp
 ---

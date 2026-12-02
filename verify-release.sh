@@ -487,25 +487,87 @@ for f in "$ROOT/skills/agentspace/SKILL.md" "$ROOT/skills/agentspace/SKILL.zh-CN
   echo "  $(basename "$f"): $(wc -l < "$f" | tr -d ' ') lines"
 done
 
-# description lengths, consumed by [17]: per command-only skill and in total
+# description lengths, consumed by [17]: class budgets from skills/SKILL-TAXONOMY.md
+# active = explicit-only routing label with the xskills fixed opening (short);
+# passive = auto-trigger match text.
 DESC_OUT="$(python3 - "$ROOT" <<'EOF'
 import glob, os, re, sys
 root = sys.argv[1]
-COMMAND_ONLY = ("agentspace-init", "agentspace-init-light", "agentspace-mode", "agentspace-status",
-                "agentspace-doctor", "agentspace-handoff", "agentspace-update")
-total = 0
-for d in sorted(glob.glob(f"{root}/skills/*/")):
-    name = os.path.basename(d.rstrip("/"))
-    p = d + "SKILL.md"
-    if not os.path.exists(p):
-        continue
-    m = re.search(r"^description:[ \t]*(.*)$", open(p, encoding="utf-8").read(), re.M)
-    n = len(m.group(1).strip().strip('"')) if m else 0
-    total += n
-    if name in COMMAND_ONLY and n > 150:
-        print(f"{name} description {n} chars > 150 (invoked by name; say what the command does)")
-if total > 6000:
-    print(f"skill descriptions total {total} chars > 6000 (every session carries the listing)")
+ACTIVE = {"agentspace-init", "agentspace-init-light", "agentspace-update", "agentspace-doctor",
+          "agentspace-status", "agentspace-mode", "agentspace-handoff", "agentspace-parallel"}
+PASSIVE = {"agentspace", "agentspace-base-plan", "agentspace-exp", "agentspace-better-exp",
+           "agentspace-better-exp-report", "agentspace-code-clean"}
+CLASS_OF = {name: "active" for name in ACTIVE}
+CLASS_OF.update({name: "passive" for name in PASSIVE})
+ACTIVE_PREFIX = {".md": "Explicit-only:", ".zh-CN.md": "仅显式:"}
+# The xskills active template: a fixed opening, then one identity line. The
+# deprecated parallel skill is the deliberate exception (minimal label).
+ACTIVE_OPENING = {
+    ".md": "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords",
+    ".zh-CN.md": "仅显式: 仅在用户显式指名该 skill 或其关键词",
+}
+PARALLEL_BANNED = ("work on two plans", "parallel development", "parallel plans",
+                   "并行启动", "同时做第二个", "set up a parallel workspace")
+taxonomy = ""
+tax_path = f"{root}/skills/SKILL-TAXONOMY.md"
+if os.path.exists(tax_path):
+    taxonomy = open(tax_path, encoding="utf-8").read()
+
+
+def description(path):
+    m = re.search(r"^description:[ \t]*(.*)$", open(path, encoding="utf-8").read(), re.M)
+    return m.group(1).strip().strip('"') if m else ""
+
+
+def check_tree(suffix, limit):
+    total = 0
+    for d in sorted(glob.glob(f"{root}/skills/*/")):
+        name = os.path.basename(d.rstrip("/"))
+        path = d + "SKILL" + suffix
+        if not os.path.exists(path):
+            continue
+        text = description(path)
+        n = len(text)
+        total += n
+        cls = CLASS_OF.get(name)
+        if cls is None:
+            print(f"{name} is not classified in skills/SKILL-TAXONOMY.md")
+            continue
+        budget = 256 if cls == "active" else 1024
+        if n > budget:
+            print(f"{name}{suffix} description {n} chars > {budget} ({cls})")
+        prefix = ACTIVE_PREFIX[suffix]
+        if cls == "active" and not text.startswith(prefix):
+            print(f"{name}{suffix} is active but its description does not start with {prefix!r}")
+        if cls == "active" and name != "agentspace-parallel" and not text.startswith(ACTIVE_OPENING[suffix]):
+            print(f"{name}{suffix} active description must use the fixed opening {ACTIVE_OPENING[suffix]!r}")
+        if cls == "passive" and text.startswith(prefix):
+            print(f"{name}{suffix} is passive — its description must be auto-trigger text, not an explicit-only label")
+        if f"| `{name}` | `{cls}` |" not in taxonomy:
+            print(f"{name} is not listed as {cls} in skills/SKILL-TAXONOMY.md")
+        if name == "agentspace-parallel":
+            low = text.lower()
+            if "deprecated" not in low and "已弃用" not in low:
+                print(f"{name}{suffix} description does not say it is deprecated")
+            if "forbidden" not in low and "禁止" not in low:
+                print(f"{name}{suffix} description does not say it is forbidden to use")
+            for phrase in PARALLEL_BANNED:
+                if phrase in low:
+                    print(f"{name}{suffix} description carries the generic trigger '{phrase}' — deprecated skills must stay explicit-only")
+    if total > limit:
+        print(f"skill descriptions{suffix} total {total} chars > {limit} (every session carries the listing)")
+
+
+check_tree(".md", 6000)
+check_tree(".zh-CN.md", 6000)
+cmd_total = 0
+for path in sorted(glob.glob(f"{root}/commands/*.md")):
+    n = len(description(path))
+    cmd_total += n
+    if n > 256:
+        print(f"{os.path.basename(path)} description {n} chars > 256 (thin command wrapper)")
+if cmd_total > 1800:
+    print(f"command descriptions total {cmd_total} chars > 1800")
 EOF
 )"
 

@@ -1,6 +1,6 @@
 ---
 name: agentspace-init-light
-description: 显式 /agentspace-init-light 命令的工作流 — 初始化轻量 AGENTSPACE 工作区(仅 plan 模块)。绝不自动触发。
+description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如“/agentspace-init-light”）时调用; 永不自动触发。 初始化仅含 plan 的轻量 AGENTSPACE 工作区。"
 ---
 
 # AGENTSPACE 初始化流程(Light)

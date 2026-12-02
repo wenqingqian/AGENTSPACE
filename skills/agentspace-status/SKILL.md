@@ -1,6 +1,6 @@
 ---
 name: agentspace-status
-description: Workflow behind the explicit /agentspace-status command — the workspace status workbench. Never triggered automatically.
+description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-status'); never auto-triggered. Render the workspace status workbench."
 ---
 
 # AGENTSPACE Status Workbench

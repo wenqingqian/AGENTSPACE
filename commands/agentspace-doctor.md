@@ -1,5 +1,5 @@
 ---
-description: Deep health check of an AGENTSPACE workspace (--minor | --major [--fix]) — consistency, per-file content, history audit, tiered repairs.
+description: "Deep AGENTSPACE workspace health check (--minor | --major [--fix])."
 argument-hint: "[--minor | --major] [--fix]"
 skills: agentspace-doctor
 ---

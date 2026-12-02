@@ -90,9 +90,11 @@ cp "$REPO/skills/agentspace/SKILL.md" "$SKF"
 
 # [14] negative, length class: a description over 1000 characters (valid YAML,
 # over the cap) must fail the same check — the cap value itself is guarded
-# (1024 vs 1000 regressions pass silently without this case). The filler is
-# appended on the same line so the description stays one YAML scalar.
-awk 'NR==3 { printf "%s ", $0; for (i = 0; i < 1100; i++) printf "x"; printf "\n"; next } { print }' "$SKF" > "$SKF.tmp" \
+# (1024 vs 1000 regressions pass silently without this case). v1.8.2 quotes
+# every description (the active labels contain ": "), so the planted scalar
+# must be a quoted string too: appending to a quoted line would be a YAML
+# error and would exercise the syntax branch, not the length branch.
+awk 'NR==3 { printf "description: \""; for (i = 0; i < 1050; i++) printf "x"; printf "\"\n"; next } { print }' "$SKF" > "$SKF.tmp" \
   && mv "$SKF.tmp" "$SKF"
 OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "[fail]"

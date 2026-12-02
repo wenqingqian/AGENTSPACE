@@ -1,6 +1,6 @@
 ---
 name: agentspace-init-light
-description: Workflow behind the explicit /agentspace-init-light command — initializes a light (plan-only) AGENTSPACE workspace. Never triggered automatically.
+description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-init-light'); never auto-triggered. Initialize a plan-only light AGENTSPACE workspace."
 ---
 
 # AGENTSPACE Initialization Flow (Light)

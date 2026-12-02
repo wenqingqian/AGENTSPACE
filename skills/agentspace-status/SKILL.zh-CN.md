@@ -1,6 +1,6 @@
 ---
 name: agentspace-status
-description: 显式 /agentspace-status 命令的工作流 — 工作区状态工作台。绝不自动触发。
+description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如“/agentspace-status”）时调用; 永不自动触发。 渲染工作区状态工作台。"
 ---
 
 # AGENTSPACE 状态工作台

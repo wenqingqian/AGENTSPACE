@@ -1,6 +1,6 @@
 ---
 name: agentspace-better-exp-report
-description: Experiment-report writing guidance for AGENTSPACE workspaces — figure craft and prose standards when summarizing experiment results (typically from exp/exp_data records). Activate when the user asks for an experiment report, summary, analysis or figures from recorded experiment data, or when a registered exp closes with reporting requested. Covers figures (reuse the project's utils/ plotting tools first; colorblind-safe palette with one series-to-color mapping; units on every axis; error bars with stated n and semantics; self-contained labels) and prose (define every symbol, acronym and abbreviation at first use; cite the figure, table and data path behind each claim — readers cannot see the agent's memory).
+description: "Experiment-report writing guidance for AGENTSPACE workspaces. Activate when the user asks for an experiment report, summary, analysis or figures from recorded experiment data, or when a registered exp closes with reporting requested. Cover figures (reuse the project's plotting tools, colorblind-safe palette, units, error bars with n) and prose (define symbols at first use, cite the figure/table/data path behind every claim); the tracked summary goes into the exp manual."
 ---
 
 # Better Experiment Reports (agentspace-better-exp-report)

@@ -1,5 +1,5 @@
 ---
-description: Initialize a light AGENTSPACE workspace (plan module only) in the current project
+description: "Initialize a plan-only light AGENTSPACE workspace."
 argument-hint: "(no arguments)"
 skills: agentspace-init-light
 ---

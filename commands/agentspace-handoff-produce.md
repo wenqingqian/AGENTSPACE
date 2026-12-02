@@ -1,5 +1,5 @@
 ---
-description: Produce a one-shot session handoff for the next session (the file is deleted when that session consumes it)
+description: "Produce a one-shot AGENTSPACE handoff for the next session."
 argument-hint: "[--name <name>] [--description <text>]"
 skills: agentspace-handoff
 ---

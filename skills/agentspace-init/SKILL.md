@@ -1,6 +1,6 @@
 ---
 name: agentspace-init
-description: Workflow behind the explicit /agentspace-init command — initializes the AGENTSPACE workspace. Never triggered automatically.
+description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-init'); never auto-triggered. Initialize the full AGENTSPACE workspace (plans, iterations, exp, notes)."
 ---
 
 # AGENTSPACE Initialization Flow

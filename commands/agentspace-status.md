@@ -1,5 +1,5 @@
 ---
-description: AGENTSPACE workspace status workbench — project overview, current state, soft alerts
+description: "AGENTSPACE workspace status workbench."
 argument-hint: ""
 skills: agentspace-status
 ---

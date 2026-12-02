@@ -1,5 +1,5 @@
 ---
-description: Update an existing AGENTSPACE workspace to match the current plugin version
+description: "Update the AGENTSPACE workspace to the installed plugin version."
 argument-hint: "[--force]"
 skills: agentspace-update
 ---

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# t41: agentspace-parallel deprecation contract (v1.7.0) — the skill is kept but
-# no longer the default route: bilingual descriptions carry the deprecated marker
-# and the two-case gate (generic trigger phrases gone), the body opens with the
-# gate before §0 and §2 starts with it, the asset AGENTS.md convention line makes
-# native worktrees the default (light asset byte-identical), templates and the
-# daily skill stop pointing at it, and the machinery still runs end to end.
+# t41: agentspace-parallel deprecation contract — the skill is kept but no
+# longer the default route: the bilingual descriptions are one-line deprecated
+# markers (v1.8.2 description diet, no generic triggers), the body opens with
+# the two-case gate before §0 and §2 starts with it, the asset AGENTS.md
+# convention line makes native worktrees the default (light asset
+# byte-identical), templates and the daily skill stop pointing at it, and the
+# machinery still runs end to end.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -16,34 +17,42 @@ CL="$REPO/skills/agentspace-update/versions/v1.7.0/CHANGELOG.md"
 CL_V100="$REPO/skills/agentspace-update/versions/v1.0.0/CHANGELOG.md"
 TMP="$(mktemp -d /tmp/as-test-t41-XXXXXX)" || fail "mktemp"
 
-# --- A. skill texts: description = deprecation marker + the two-case gate ----
-en_desc="$(grep -m1 '^description:' "$EN")" || fail "SKILL.md description line missing"
-zh_desc="$(grep -m1 '^description:' "$ZH")" || fail "SKILL.zh-CN.md description line missing"
+# --- A. skill texts: one-line active (explicit-only) deprecated description
+en_line="$(grep -m1 '^description:' "$EN")" || fail "SKILL.md description line missing"
+zh_line="$(grep -m1 '^description:' "$ZH")" || fail "SKILL.zh-CN.md description line missing"
+en_desc="${en_line#description: }"; en_desc="${en_desc#\"}"; en_desc="${en_desc%\"}"
+zh_desc="${zh_line#description: }"; zh_desc="${zh_desc#\"}"; zh_desc="${zh_desc%\"}"
 case "$en_desc" in
-  "description: DEPRECATED since v1.7.0"*) ;;
-  *) fail "EN description must start with the v1.7.0 deprecation marker" ;;
+  "Explicit-only:"*) ;;
+  *) fail "EN description must be an active Explicit-only routing label" ;;
 esac
 case "$zh_desc" in
-  "description: 【已弃用 · 自 v1.7.0 起"*) ;;
-  *) fail "ZH description must start with the v1.7.0 deprecation marker" ;;
+  "仅显式:"*) ;;
+  *) fail "ZH description must be an active 仅显式 routing label" ;;
 esac
-# budget: the gate caps the description VALUE at 1000 characters — 950 leaves
-# headroom for wording tweaks without silently re-entering the cap. Counted in
-# python (utf-8 mode): ${#var} follows the shell locale and turns multibyte
-# text into a byte count under LC_ALL=C
-desc_len() { python3 -X utf8 -c 'import sys; print(len(sys.argv[1]) - len("description: "))' "$1"; }
+# v1.8.2 taxonomy budget: active routing labels are <= 256; detail stays in the body.
+desc_len() { python3 -X utf8 -c 'import sys; print(len(sys.argv[1]))' "$1"; }
 en_len="$(desc_len "$en_desc")"
 zh_len="$(desc_len "$zh_desc")"
-[ "$en_len" -le 950 ] || fail "EN description $en_len chars over the 950 budget"
-[ "$zh_len" -le 950 ] || fail "ZH description $zh_len chars over the 950 budget"
-assert_output_contains "$en_desc" "Use this skill ONLY when (1) the user explicitly asks for agentspace-parallel, or (2) native worktrees are unsuitable and this skill is the better fit"
-assert_output_contains "$en_desc" "that is the default for running parallel plans"
-assert_output_contains "$zh_desc" "仅两种情况使用本 skill — (1) 用户明确要求用 agentspace-parallel; (2) 原生 worktree 不适用且本 skill 更合适"
-assert_output_contains "$zh_desc" "跑并行 plan 的默认方式"
+[ "$en_len" -le 256 ] || fail "EN description $en_len chars over the 256 budget"
+[ "$zh_len" -le 256 ] || fail "ZH description $zh_len chars over the 256 budget"
+assert_output_contains "$en_desc" "deprecated"
+assert_output_contains "$en_desc" "forbidden to use"
+assert_output_contains "$zh_desc" "已弃用"
+assert_output_contains "$zh_desc" "绝对禁止使用"
+# The minimal label must NOT carry the old routing detail: no native-worktree
+# default, no fix-only scope, no skill name trigger. Those live in the body.
+assert_output_not_contains "$en_desc" "native worktrees are the default"
+assert_output_not_contains "$en_desc" "fix-only"
+assert_output_not_contains "$zh_desc" "宿主原生 worktree"
+assert_output_not_contains "$zh_desc" "只修缺陷"
 # generic trigger phrases must be gone from the DESCRIPTION lines only — the EN
 # body quotes "work on two plans at once" as a negative example
 assert_output_not_contains "$en_desc" "work on two plans at once"
 assert_output_not_contains "$zh_desc" "同时做第二个 plan"
+# the detailed deprecation contract stays in the body, not the description
+assert_contains "$EN" "that is the default for running parallel plans"
+assert_contains "$ZH" "跑并行 plan 的默认方式"
 
 # --- A. body: the gate section precedes §0 and §2 opens with it -------------
 assert_contains "$EN" "## Deprecation gate (read this first)"

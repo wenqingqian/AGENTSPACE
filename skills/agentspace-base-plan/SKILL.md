@@ -1,6 +1,6 @@
 ---
 name: agentspace-base-plan
-description: Base-plan trigger for AGENTSPACE workspaces — creating, reviewing, activating and retiring base plans under plan/base/. A base plan is an immutable direction anchor that constrains every plan, iteration and experiment derived from it (new-plan.sh --base NNNN). Activate when the user asks to create or change a base plan, wants a direction anchored because plans keep drifting, or asks what a base plan says. The draft is written and the session ends for the user's review on the file; activation needs the user's explicit approval in a later session. Once activated the file is frozen — if the anchor proves wrong, tell the user; only the user changes direction.
+description: "Base-plan trigger for AGENTSPACE workspaces. Activate when the user asks to create or change a base plan, wants a direction anchored because plans keep drifting, or asks what a base plan says. A base plan is an immutable direction anchor that constrains every plan, iteration and experiment derived from it; the draft is written and the session ends for the user's review on the file, and activation needs the user's explicit approval."
 ---
 
 # Base Plans (agentspace-base-plan)

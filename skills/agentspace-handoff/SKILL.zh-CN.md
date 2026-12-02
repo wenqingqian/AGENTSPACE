@@ -1,6 +1,6 @@
 ---
 name: agentspace-handoff
-description: 显式 /agentspace-handoff-produce 与 /agentspace-handoff-consume 命令的工作流 — 一次性会话交接。绝不自动触发。
+description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如“/agentspace-handoff-produce”）时调用; 永不自动触发。 produce/consume 之间的一次性会话交接。"
 ---
 
 # AGENTSPACE Handoff(一次性会话交接)

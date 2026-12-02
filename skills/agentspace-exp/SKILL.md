@@ -1,6 +1,6 @@
 ---
 name: agentspace-exp
-description: Experiment-record (exp module) trigger for AGENTSPACE workspaces — the enrollment gate and manual lifecycle. Activate on /agentspace-exp, a request to record an experiment into exp, or an upcoming-experiment mention (then this skill makes the one-time enrollment offer). One exp = one goal holding a group of rounds — a NEW exp is a new goal and stays opt-in (explicit user confirmation); follow-up rounds fold into the open exp (no new exp, no re-confirmation); a closed goal is reopened first. Correctness-verification runs at development close are not enrolled unless the user confirms. Design alignment and reports delegate to agentspace-better-exp and agentspace-better-exp-report.
+description: "Experiment-record trigger for AGENTSPACE workspaces. Activate on /agentspace-exp, a request to record an experiment, or an upcoming-experiment mention (then make the one-time enrollment offer). One exp = one goal holding a group of rounds: a new exp is a new goal and stays opt-in; follow-up rounds fold into the open exp; a closed goal is reopened first. Correctness-verification runs are not enrolled; design alignment goes through agentspace-better-exp and reports through agentspace-better-exp-report."
 ---
 
 # Experiment Records Trigger (agentspace-exp)

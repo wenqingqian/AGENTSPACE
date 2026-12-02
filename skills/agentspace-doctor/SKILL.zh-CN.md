@@ -1,6 +1,6 @@
 ---
 name: agentspace-doctor
-description: 显式 /agentspace-doctor 命令的工作流 — 对 AGENTSPACE 工作区做深度健康检查(--minor | --major [--fix])。绝不自动触发。
+description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如“/agentspace-doctor”）时调用; 永不自动触发。 工作区深度健康检查(--minor | --major [--fix])。"
 ---
 
 # AGENTSPACE Doctor 命令

@@ -1,6 +1,6 @@
 ---
 name: agentspace-init
-description: 显式 /agentspace-init 命令的工作流 — 初始化 AGENTSPACE 工作区。绝不自动触发, 也绝不自行初始化。
+description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如“/agentspace-init”）时调用; 永不自动触发。 初始化完整的 AGENTSPACE 工作区(plan、iteration、exp、notes)。"
 ---
 
 # AGENTSPACE 初始化流程

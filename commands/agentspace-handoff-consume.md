@@ -1,5 +1,5 @@
 ---
-description: Consume a one-shot session handoff — read it to rebuild session context, then delete it (and its index row); --keep preserves both
+description: "Consume a one-shot AGENTSPACE handoff (read, then delete; --keep preserves)."
 argument-hint: "[--name <name>] [--keep]"
 skills: agentspace-handoff
 ---

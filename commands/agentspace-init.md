@@ -1,5 +1,5 @@
 ---
-description: Initialize the AGENTSPACE workspace (git-managed file-based project management) in the current project
+description: "Initialize the full AGENTSPACE workspace."
 argument-hint: "(no arguments)"
 skills: agentspace-init
 ---

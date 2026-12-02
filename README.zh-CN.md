@@ -54,6 +54,8 @@
 
 Skill 是功能交付单元 — 在所有受支持平台上行为一致。标注"仅显式"的 skill 只在用户点名时触发(在 ZCode 上也可用下方命令)。
 
+分类与描述预算见 [skills/SKILL-TAXONOMY.md](skills/SKILL-TAXONOMY.md): active 仅显式调用, 描述只是短路由标签; passive 由 agent 依据描述自动判断触发, 描述需要足够上下文; 已弃用的 parallel 属于 active(仅显式)。
+
 | Skill | 触发方式 | 功能 |
 | --- | --- | --- |
 | `agentspace` | 自动(带守卫) | 涉及实验/代码改动/迭代的会话中的日常管理; 项目无关会话不介入 |
@@ -161,6 +163,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 | 版本 | 日期 | 更新内容 |
 | --- | --- | --- |
+| v1.8.2 | 2026-12-02 | 技能分类与描述瘦身 — 14 个 skill 在 `skills/SKILL-TAXONOMY.md` 中明确为 **active**(仅显式, ≤256 字符, 采用 xskills 固定开头 `Explicit-only: invoked ONLY when …; never auto-triggered.` 加一行身份说明) 或 **passive**(agent 依据 ≤1024 字符的描述自动判断触发); passive 描述保留触发上下文; 已弃用的 `agentspace-parallel` 属于 active, 描述压成最小标签 `Explicit-only: deprecated — absolutely forbidden to use.`; `verify-release [17]` 与 `t56` 把开头与预算变成门禁; dogfood 发现并修复 `revise-iteration.sh` / doctor 的列错位。仅插件侧变更, 8a 更新两个工作区脚本, 用户内容不变 |
 | v1.8.1 | 2026-12-02 | 生命周期实验修复包 — 1.6.1 → 1.8.1 文档链在保留模块上可执行（registry heading 回退）；索引链接改为文件相对并提供 normalize-index / fix-plan-index 迁移；update-verify 新增 --current 供升级后审计；修正规则获得合法的 revise-iteration 路径与三档边界；doctor 以提示报告内容链接/数据工件/plan 生命周期/notes Status/Current/索引一致性；notes 新增 Status/Supersedes/Current 与 notes-migrate / refresh-note-index；plan/run-log 表头与模板对齐；light edition 不能靠手建目录绕过；status、exp 报告语言与文档漂移修复 |
 | v1.8.0 | 2026-12-01 | 历史知识修正 — 记录与可验证事实(代码/commit、`env.md`、当前索引)矛盾时, 发现即修正或删除, 用 `corrected:` 行写明证据并做里程碑提交; 不设关闭闸门。生效的 `plan/base/` 文件不改写(报告用户), plan 文档正文与用户规则需用户确认; doctor 对缺少证据后缀的修正行只做提示 |
 | v1.7.4 | 2026-12-01 | 纯英文界面 — 除 `.zh-CN` 中文版外, 插件产出全部改为英文: 工作区脚本(注释、输出、错误、提交提示)、模板、入口视图与索引表、英文 skill 与命令、README 与 DEVELOPMENT; 用户自己写的工作区内容不翻译。结构层也改为英文(节名、表头、状态词、占位注释), 既有工作区用一次幂等的 `rename-schema` 动词迁移, 配永久的新旧映射表; `plan/base/` 保持不可变, 迁移后校验引用完整性; `.gitignore` 的管理区标记改为英文, `replace` 仍识别旧标记并原样保留用户区 |

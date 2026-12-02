@@ -1,6 +1,6 @@
 ---
 name: agentspace-doctor
-description: Workflow behind the explicit /agentspace-doctor command — a deep health check of an AGENTSPACE workspace. Never triggered automatically.
+description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-doctor'); never auto-triggered. Deep workspace health check (--minor | --major [--fix])."
 ---
 
 # AGENTSPACE Doctor Command

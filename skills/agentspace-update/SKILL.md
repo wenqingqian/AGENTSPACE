@@ -1,6 +1,6 @@
 ---
 name: agentspace-update
-description: Workflow behind the explicit /agentspace-update command — brings a workspace to the current plugin version. Never triggered automatically.
+description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-update'); never auto-triggered. Migrate the workspace to the installed plugin version; conservative by default, --force aggressive."
 ---
 
 # AGENTSPACE Update Flow

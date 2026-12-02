@@ -1,6 +1,6 @@
 ---
 name: agentspace-mode
-description: 显式 /agentspace-mode 命令的工作流 — 工作区模式切换与外部依赖白名单。绝不自动触发。
+description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如“/agentspace-mode”）时调用; 永不自动触发。 hybrid/standalone 模式与依赖白名单控制。"
 ---
 
 # AGENTSPACE 模式

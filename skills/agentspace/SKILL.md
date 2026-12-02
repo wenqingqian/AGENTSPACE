@@ -1,6 +1,6 @@
 ---
 name: agentspace
-description: Work in a project that has an AGENTSPACE workspace (plans, iterations, experiment records, notes). Activate ONLY when BOTH hold — an AGENTSPACE/ directory exists in the project root, AND the conversation involves this project's experiments, code changes, iteration or state tracking. Not for unrelated chat or Q&A with no state change. Never create AGENTSPACE — initialization is the explicit /agentspace-init command only.
+description: "AGENTSPACE workspace flow for projects that already have an AGENTSPACE/ directory. Activate when the session involves this project's experiments, plan/iteration work, code changes, experiment records, notes or state queries; read AGENTSPACE/AGENTS.md first and follow its rules. Do not activate for unrelated chat or pure Q&A with no state change, and never initialize a workspace (that is the explicit /agentspace-init command)."
 ---
 
 # AGENTSPACE Daily Management

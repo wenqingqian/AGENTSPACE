@@ -1,6 +1,6 @@
 ---
 name: agentspace-exp
-description: 实验记录(exp 模块)触发器(AGENTSPACE 工作区)— 登记门与手册生命周期。当用户调用 /agentspace-exp、要求把实验登记进 exp、或提到要做实验(此时本 skill 发起一次性登记提议)时激活。一个 exp = 一个大目标下的一组实验轮次 — 登记新 exp 即新的大目标, 仅限主动登记(用户显式确认); 同一目标的后续轮次归并进已有 exp(不新开 exp、无需再次确认), 已关闭的先经 reopen-exp.sh 重开。开发收尾的正确性验证未经用户确认不登记。设计对齐交给 agentspace-better-exp, 报告交给 agentspace-better-exp-report。
+description: "AGENTSPACE 工作区的实验记录触发器。用户调用 /agentspace-exp、要求把实验登记进 exp、或提到即将做实验(发起一次性登记提议)时激活。一个 exp = 一个大目标下的一组轮次: 新 exp 即新目标且仅限主动登记; 后续轮次归并进进行中的 exp; 已关闭的先重开。开发收尾的正确性验证不登记; 设计对齐走 agentspace-better-exp, 报告走 agentspace-better-exp-report。"
 ---
 
 # 实验记录触发器 (agentspace-exp)

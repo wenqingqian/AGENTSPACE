@@ -1178,7 +1178,9 @@ done
 for d in "$AS_ROOT"/iterations/iteration_[0-9]*; do
   [ -d "$d" ] || continue
   id="$(basename "$d" | sed 's/iteration_//')"
-  summary="$(as_row_cell "$AS_ROOT/iterations/index.md" "$id" 3 2>/dev/null || true)"
+  # index columns: ID|Plan|Summary|... — the leading empty awk field puts
+  # Summary at 4 (v1.8.2: was 3, which compared the Plan cell with the H1).
+  summary="$(as_row_cell "$AS_ROOT/iterations/index.md" "$id" 4 2>/dev/null || true)"
   h1="$(sed -n '1s/^# iteration_[0-9][0-9]*[[:space:]]*//p' "$d/readme.md" 2>/dev/null | sed 's/[[:space:]]*$//' || true)"
   [ -n "$summary" ] && [ -n "$h1" ] || continue
   if [ "$summary" != "$h1" ]; then

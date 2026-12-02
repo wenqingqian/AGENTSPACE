@@ -1,6 +1,6 @@
 ---
 name: agentspace-mode
-description: Workflow behind the explicit /agentspace-mode command — workspace mode switch and the external-dependency whitelist. Never triggered automatically.
+description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-mode'); never auto-triggered. Hybrid/standalone mode and dependency whitelist control."
 ---
 
 # AGENTSPACE Mode

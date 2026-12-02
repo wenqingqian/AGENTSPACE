@@ -1,6 +1,6 @@
 ---
 name: agentspace-better-exp
-description: Experiment-design interrogation for AGENTSPACE workspaces (x-grilling style). Activate ONLY when BOTH hold — (1) an AGENTSPACE workspace exists in the project root, AND (2) enrollment was confirmed via the agentspace-exp trigger. Interview one question at a time over five axes — scope; baseline/control fairness; measurement accuracy; data completeness; reproducibility and stopping criteria — each with a recommended answer; look up what the environment can answer instead of asking; act only after shared understanding is confirmed. Do NOT activate for casual experiment discussion — enrollment always requires explicit user confirmation, never automatic.
+description: "Experiment-design interrogation for AGENTSPACE workspaces after the user opted into recording an experiment through the agentspace-exp trigger. Interview one question at a time over five axes — scope, baseline/control fairness, measurement accuracy, data completeness, reproducibility and stopping criteria — each with a recommended answer; look up what the environment can answer instead of asking; enrollment always requires explicit user confirmation, never automatic; do not launch before consensus."
 ---
 
 # Better Experiments (agentspace-better-exp)
@@ -9,7 +9,7 @@ description: Experiment-design interrogation for AGENTSPACE workspaces (x-grilli
 
 ## 0. Iron rules
 
-1. **Post-consent only** — this skill activates after the user opted into recording the experiment through the agentspace-exp trigger (explicit /agentspace-exp request, or accepted your one-time offer). Never activate to make the offer itself; never enroll correctness-verification runs.
+1. **Post-consent only** — this skill activates after the user opted into recording the experiment through the agentspace-exp trigger (explicit /agentspace-exp request, or accepted your one-time offer). Never activate to make the offer itself; enrollment always requires explicit user confirmation, never automatic. Never enroll correctness-verification runs.
 2. **One question at a time** — wait for each answer before the next; every question carries your recommended answer (the interviewer is never a blank interrogator).
 3. **Facts vs decisions** — anything readable from the environment (repo state, existing configs, the env.md environment, utils tools when enabled, prior notes/iterations) is looked up, never asked. Only genuine decisions go to the user.
 4. **No launch before consensus** — the experiment is neither registered nor run until the user confirms shared understanding; the manual's "Question and scope" and "Hypotheses and expectations" sections are the written proof of that consensus.
