@@ -4,7 +4,7 @@
 #   mode.sh --hybrid           → switch to hybrid (idempotent; relax, no clean-up)
 #   mode.sh --standalone       → switch to standalone (idempotent; rewrites the
 #                                ## agentspace mode block, auto-whitelists large
-#                                external refs, points to the explicit doctor)
+#                                external refs, runs doctor.sh, reports the rest)
 #   mode.sh --list             → print whitelist entries (non-comment lines)
 #   mode.sh --allow <path>     → add a whitelist entry (atomic; caller confirms)
 #   mode.sh --deny <path>      → remove a whitelist entry (atomic)
@@ -67,7 +67,8 @@ set_mode() {
         fi
       fi
     done < <(as_external_refs || true)
-    echo "Next: doctor is explicit-only — run /agentspace-doctor when you want to review the remaining references"
+    echo "== standalone: doctor check =="
+    bash "$AS_ROOT/scripts/doctor.sh" || true
   fi
 }
 

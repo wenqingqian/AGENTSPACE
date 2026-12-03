@@ -9,7 +9,7 @@ Audit an existing AGENTSPACE workspace: deterministic consistency (doctor.sh), p
 
 ## 0. Trigger Guard
 
-Proceed ONLY when the user explicitly executes `/agentspace-doctor`. Never trigger automatically, and never run as part of wrap-up or any daily step — the script itself is explicit-only too; no automatic caller runs it. Never run against a project that has no AGENTSPACE workspace (state that plainly and stop).
+Proceed ONLY when the user explicitly executes `/agentspace-doctor`. Never trigger automatically, and never run as part of wrap-up or any daily rule. The script is a health check; status and mode may run it as part of their own checks, but the skill and any audit are explicit-only. Never run against a project that has no AGENTSPACE workspace (state that plainly and stop).
 
 ## 1. Flags and Modes
 
@@ -103,4 +103,4 @@ stdout only — never write report files into the workspace (the workspace repo 
 - No workspace file writes, no report files, no auto-memory writes
 - `data/` payload never read; plugin dev data never read (user projects)
 - Environment claims are verified by static dry-run analysis — never execute the test suite
-- both the skill and `doctor.sh` are explicit on-demand only; no wrap-up, status, init or mode step runs doctor automatically
+- the skill is explicit on-demand only; the script has no fixed wrap-up or init step, while status and mode may call it as part of their own checks

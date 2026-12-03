@@ -100,11 +100,18 @@ NOTES="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/notes.md" 2>/dev/null | awk -F'|' '
   seen && /^\| / { n++ }
   END { print n+0 }
 ' || true)"
-# Doctor is explicit-only: status never runs it. The field is a fixed label,
-# not a result — run /agentspace-doctor when the user asks for an audit.
+# doctor.sh always prints `== Done: N issues ==` (the regex matches that form, not a bare "Done:")
+DOC="$( { bash "$AS_ROOT/scripts/doctor.sh" 2>/dev/null || true; } | sed -n 's/^==* *Done: *\([0-9]*\) issues.*/\1/p' | head -1 || true)"
+DOC="${DOC:-?}"
+case "$DOC" in
+  0) DOC_MSG="0 issues ✓" ;;
+  "?") DOC_MSG="unavailable" ;;
+  *) DOC_MSG="$DOC issues ⚠" ;;
+esac
+
 echo "## Project overview"
 echo "- Project: —"
-echo "- State: workspace v$WS_VERSION | $AP plan / $AI iteration in progress | base $BASE_ACTIVE active / $BASE_DRAFT pending review | exp $EXP_TODO todo / $EXP_DOING doing | $NOTES notes | next: plan $(as_next_plan_id) / base $(as_next_base_id) / iteration $(as_next_iteration_id) / exp $(as_next_exp_id) | doctor explicit"
+echo "- State: workspace v$WS_VERSION | $AP plan / $AI iteration in progress | base $BASE_ACTIVE active / $BASE_DRAFT pending review | exp $EXP_TODO todo / $EXP_DOING doing | $NOTES notes | next: plan $(as_next_plan_id) / base $(as_next_base_id) / iteration $(as_next_iteration_id) / exp $(as_next_exp_id) | doctor $DOC_MSG"
 echo
 
 # --- key code repos: registry-driven (one line of mechanical fact per repo: branch/dirty/latest/upstream).
@@ -539,7 +546,11 @@ fi
 if [ "$git_ok" -eq 1 ] && [ "${dirty:-0}" != "0" ]; then
   alerts+="  ⚠ git: $dirty uncommitted change(s)"$'\n'
 fi
-# No doctor alert: status never runs doctor (explicit-only in v1.9.1).
+case "$DOC" in
+  0) ;;
+  "?") alerts+="  ⚠ doctor: cannot run"$'\n' ;;
+  *) alerts+="  ⚠ doctor: $DOC issues (run /agentspace-doctor)"$'\n' ;;
+esac
 n_alerts="$(printf '%s' "$alerts" | grep -c '^  ⚠' || true)"
 
 echo "## Soft alerts (${n_alerts:-0})"
