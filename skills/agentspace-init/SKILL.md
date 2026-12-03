@@ -52,7 +52,7 @@ Only proceed when the user explicitly executes `/agentspace-init`. Under no othe
 5. **Proactively ask three questions** (may use AskUserQuestion to collect all at once; for any unanswered, leave placeholder comments — never fabricate):
    1. **goal**: what the project mainly does — implement/maintain what feature, optimize what, achieve what effect
    2. **code runtime environment**: how to run code — container / conda / GPU / key dependencies and startup commands
-   3. **key code repositories**: workspaces often contain multiple repos; ask the user to identify project-critical repos and existing relevant code files within them (these are the objects for deep analysis in the next step) — **including repos located OUTSIDE the project root** (the find above only sees the project tree; ask for external paths explicitly)
+   3. **key code repositories**: Workspaces often contain multiple repos. Ask the user to identify project-critical repos and existing relevant code files within them (these are the objects for deep analysis in the next step) — **including repos located OUTSIDE the project root**. The find above only sees the project tree, so ask for external paths explicitly
 
 6. **Deep analysis of key code repositories** (only for repos/files confirmed in the previous step): read README, directory structure, entry files, core modules and dependencies; understand each key repo's responsibility, key paths, and entry points. Goal: accurately describe project background and key file inventory — no need to read code line by line.
 

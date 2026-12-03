@@ -28,14 +28,14 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-preflight.sh" "$PROJE
 ```
 
 - `PREFLIGHT: STOP` → show every `blocked:` line to the user and stop. Never work around a blocked preflight: no stash, no cleanup, no tag moved by hand.
-- `PREFLIGHT: ALREADY-CURRENT (consistent)` → run `"$WS/scripts/status.sh"`. With `edition: full`: report "Already up to date (v<TARGET>)" and stop. With `edition: light`: the version is current but the workspace can still be expanded to the full one — say so and offer it; only on the user's yes run the transaction (step 6) with an empty chain.
+- `PREFLIGHT: ALREADY-CURRENT (consistent)` → run `"$WS/scripts/status.sh"`. With `edition: full`: report "Already up to date (v<TARGET>)" and stop. With `edition: light`: the version is current but the workspace can still be expanded to the full one. Say so and offer the expansion. Only on the user's yes run the transaction (step 6) with an empty chain.
 - `PREFLIGHT: GO` → keep the output: `current_version`, `chain`, `will_change`, `gitignore_user_lines` and the `warn:` lines feed the plan.
 
 Preflight is read-only and may be re-run at any time.
 
 ### 2. Mode
 
-Default **conservative**: the plan is confirmed before anything is touched. **Aggressive** only when the user passed `--force` or explicitly said "aggressive update" in this conversation; it skips the step-5 confirmation and nothing else — deletions, schema changes and operations on user content are listed and confirmed individually in every mode.
+Default **conservative**: the plan is confirmed before anything is touched. **Aggressive** applies only when the user passed `--force` or explicitly said "aggressive update" in this conversation. It skips the step-5 confirmation and nothing else: deletions, schema changes and operations on user content are listed and confirmed individually in every mode.
 
 ### 3. Load the changelog chain
 
@@ -60,13 +60,13 @@ e. The plan lists, completely: managed files that will change; the `.gitignore` 
 Show the plan. The user may proceed, refuse an item, or cancel.
 
 - **Cancel or refuse any item** → stop; nothing has been touched. A refused item means this update does not happen: report it and let the user decide whether to re-run.
-- **Proceed** → the transaction. From here on there is no further per-item choice; only failures (step 6.9).
+- **Proceed** → the transaction. From here on there is no further per-item choice. Only failures (step 6.9) stop the transaction.
 
 ### 6. Transaction
 
 **6.1 Re-check, doctor baseline, rollback tag** — in this order, before anything is written:
 
-1. Re-run the preflight (step 1) and require `PREFLIGHT: GO` again (a same-version expansion: `PREFLIGHT: ALREADY-CURRENT (consistent)` with `edition: light` stands in for GO — nothing else about the report may differ). Anything in the ledger that is not clean at that moment — including edits made while the plan was discussed — is not part of this update and would be destroyed by the rollback; not GO → stop and report.
+1. Re-run the preflight (step 1) and require `PREFLIGHT: GO` again (a same-version expansion: `PREFLIGHT: ALREADY-CURRENT (consistent)` with `edition: light` stands in for GO — nothing else about the report may differ). Anything in the ledger that is not clean at that moment — including edits made while the plan was discussed — is not part of this update and would be destroyed by the rollback. If the preflight is not GO, stop and report.
 2. Run `"$WS/scripts/doctor.sh"` once, read-only, and keep its issue lines: they are the pre-update issue list that 6.6 and 6.9 compare against.
 3. Create the tag and verify it:
 
@@ -102,7 +102,7 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
 
 Record every `CHANGED` line: they are the commit manifest. The script replaces scripts and templates and rebuilds `.gitignore` keeping the workspace's own ignore rules — never edit `.gitignore` by hand in this flow.
 
-**6.4 Changelog blocks (8b)** — apply in chain order under the global rules below. Mechanical steps go through the script: `seed <rel>`, `relocate <src> <dst>`, `rewrite-path <old> <new>`, `retire-module <name>`, `rename-schema`, `normalize-index`, `notes-migrate`, `refresh-note-index`, `prune <start version>` — `prune` takes the version the update started from (preflight's `current_version`); text operations on files other than AGENTS.md are executed by you. `normalize-index` rewrites index links file-relative and moves misplaced plan rows into the main Plans table; `notes-migrate` adds the Status/Current fields to legacy notes; `refresh-note-index` mirrors each note's Current into notes.md. All three are idempotent and run inside the transaction lock. AGENTS.md is never edited by hand once the sync mechanism exists: a changelog from the first sync-carrying release on that changes it carries one sync line, run once for that version with every baseline its line names (the previous release's archived assets, one per workspace edition). Changelogs older than that carry a hand-written `**AGENTS.md (step 8b` block instead: execute each of its operations verbatim under the one-anchor rules below — that is the sanctioned exception:
+**6.4 Changelog blocks (8b)** — apply in chain order under the global rules below. Mechanical steps go through the script: `seed <rel>`, `relocate <src> <dst>`, `rewrite-path <old> <new>`, `retire-module <name>`, `rename-schema`, `normalize-index`, `notes-migrate`, `refresh-note-index`, `prune <start version>` — `prune` takes the version the update started from (preflight's `current_version`). Text operations on files other than AGENTS.md are executed by you. `normalize-index` rewrites index links file-relative and moves misplaced plan rows into the main Plans table; `notes-migrate` adds the Status/Current fields to legacy notes; `refresh-note-index` mirrors each note's Current into notes.md. All three are idempotent and run inside the transaction lock. AGENTS.md is never edited by hand once the sync mechanism exists: a changelog from the first sync-carrying release on that changes it carries one sync line, run once for that version with every baseline its line names (the previous release's archived assets, one per workspace edition). Changelogs older than that carry a hand-written `**AGENTS.md (step 8b` block instead: execute each of its operations verbatim under the one-anchor rules below — that is the sanctioned exception:
 
 ```bash
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous X.Y.Z>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous X.Y.Z>/agents-md-light.md" --dry-run
@@ -126,9 +126,9 @@ cp "$PLUGIN_ROOT/skills/agentspace-update/versions/v<TARGET>/architecture.json" 
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-verify.sh" "$PROJECT_ROOT" "$TARGET" "pre-update-v<current_version>" --retired <RETIRED paths>
 ```
 
-`VERIFY: PASS` is required. `new_broken_link:` and `retired_ref:` lines name references to rewrite (per the changelog's mapping table) before re-running. A mismatch of managed files, markers, or of the lines the workspace wrote in the user-owned AGENTS.md sections, is a failed update → 6.9. `managed_drift:` lines are information: confirm each is either intended by a changelog block or a deliberate workspace customization. For each changelog in the chain that carries a sync line, add one `--synced <file>` per `--baseline <file>` of that line, and one for the baseline of the expansion sync (6.2); omit them when there is none. Omit `--retired` when the RETIRED list is empty. A `verify_fail:` naming a doctor issue the pre-update run (6.1) already listed is pre-existing: handle it per 6.6, not as a failed update.
+`VERIFY: PASS` is required. `new_broken_link:` and `retired_ref:` lines name references to rewrite (per the changelog's mapping table) before re-running. A mismatch of managed files, markers, or of the lines the workspace wrote in the user-owned AGENTS.md sections, is a failed update → 6.9. `managed_drift:` lines are information: confirm each is either intended by a changelog block or a deliberate workspace customization. For each changelog in the chain that carries a sync line, add one `--synced <file>` per `--baseline <file>` of that line, and one for the baseline of the expansion sync (6.2). Omit these `--synced` flags when there is no baseline to name. Omit `--retired` when the RETIRED list is empty. A `verify_fail:` naming a doctor issue the pre-update run (6.1) already listed is pre-existing: handle it per 6.6, not as a failed update.
 
-After the update, a later session may re-run the recorded command with `--current`: it skips the user-owned AGENTS.md section invariant and reports current/pre-existing broken-link counts. Use it when the workspace has legitimately corrected its own prose under the discovery rule; the update-time verification above stays unchanged.
+After the update, a later session may re-run the recorded command with `--current`: it skips the user-owned AGENTS.md section invariant and reports current/pre-existing broken-link counts. Use it when the workspace has legitimately corrected its own prose under the discovery rule. The update-time verification above stays unchanged.
 
 **6.8 Commit — manifest only.**
 
@@ -146,7 +146,7 @@ Every line of the status output must be a path in the manifest; anything else wa
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" rollback "pre-update-v<current_version>"
 ```
 
-The workspace is back at `<current_version>`. Report what failed and why; nothing is recorded.
+The workspace is back at `<current_version>`. Report what failed and why. Nothing is recorded.
 
 ### 7. Report
 
@@ -154,12 +154,12 @@ Versions; files replaced; relocations and reference rewrites with their counts (
 
 ## 8b Global Rules (text operations on workspace files)
 
-- **AGENTS.md migrates only through `sync-agents-md`.** It is idempotent by construction and needs no anchors; inside a managed section, the line `<!-- workspace additions kept by the update -->` starts the block of workspace lines the sync kept. A `**AGENTS.md (step 8b` block in a changelog that predates the sync mechanism is the one exception: execute it verbatim under the one-anchor rule.
+- **AGENTS.md migrates only through `sync-agents-md`.** It is idempotent by construction and needs no anchors. Inside a managed section, the line `<!-- workspace additions kept by the update -->` starts the block of workspace lines the sync kept. A `**AGENTS.md (step 8b` block in a changelog that predates the sync mechanism is the one exception: execute it verbatim under the one-anchor rule.
 - **One anchor, one match.** Before a replacement or insertion the anchor must occur exactly once. No match → check the end state: target text already present ⇒ `applied (already present)`; otherwise ⇒ failed. More than one match ⇒ failed. Never guess, never replace the first hit.
 - **User-owned content is never rewritten**: inside the user-owned and workspace-custom `## ` sections of AGENTS.md every line the workspace wrote comes through unchanged and in its order (verified in 6.7); the plugin's own lines there — its guidance, its placeholder — follow the asset, and only the plugin's headings are renamed.
 - **Custom sections keep names of their own**: a workspace section titled like a plugin section (`## Layout`, `## Discipline`, …, in either language) is that plugin section to the sync — its body is treated as managed text.
 - **View-file schema rebuilds**: extract the existing data rows first, write the new header from the target architecture.json, re-insert the rows (new columns empty), re-apply the `maxRows` truncation.
-- **Reference rewrites** use the changelog's mapping table; `plan/base/` files are immutable and are never rewritten (the mapping table is the permanent record for reading them).
+- **Reference rewrites** use the changelog's mapping table. `plan/base/` files are immutable and are never rewritten — the mapping table is the permanent record for reading them.
 
 ## Notes
 

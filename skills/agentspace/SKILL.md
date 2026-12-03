@@ -47,12 +47,12 @@ AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"   # after the readm
 ```
 In the readme — keep "Current state · next steps" and "Log" current while working:
 - "Code changes (diff)": one `- File: path/to/file` line per touched file; for a code change also save `git -C <host> diff <start>..<end> > data/diff-<start>..<end>.patch` and register it.
-- Runs: one row per run in the readme's Run log table (parameters / config / result / run dir) with artifacts under `iteration_NNNN/data/runs/r<N>/`; other experiment output also goes to `iteration_NNNN/data/` (gitignored).
+- Runs: one row per run in the readme's Run log table (parameters / config / result / run dir) with artifacts under `iteration_NNNN/data/runs/r<N>/`. Experiment output not tied to a run also goes to `iteration_NNNN/data/` (gitignored).
 - After closing (SHOULD): transferable lessons become a note (`templates/note.md`, source `iteration_NNNN`) that back-links this readme.
 
 ### Experiment → the agentspace-exp skill
 
-**[MUST]** Experiment records go through the agentspace-exp skill only — the explicit `/agentspace-exp` command, or its one-time offer that the user accepts. One exp = one goal: follow-up rounds fold into the open exp, never a new exp per round; a closed goal is reopened first. Routine correctness-verification runs are not enrolled unless the user confirms. The lifecycle scripts are the execution mechanism of this flow, not a substitute for it: enrollment/design alignment comes first.
+**[MUST]** Experiment records go through the agentspace-exp skill only — the explicit `/agentspace-exp` command, or its one-time offer that the user accepts. One exp = one goal: follow-up rounds fold into the open exp, never a new exp per round. A closed goal is reopened before the next round. Routine correctness-verification runs are not enrolled unless the user confirms. The lifecycle scripts are the execution mechanism of this flow, not a substitute for it: enrollment/design alignment comes first.
 
 **[MUST] Correct historical errors on discovery** — if a record contradicts verified current facts (code/commit, `env.md`, current tables), fix or delete the wrong statement in this session and append `- <date> corrected: … (evidence: …)` to its Log/Related section (or a `> correction: …` line); then milestone-commit. For a script-maintained Summary/Result cell use `scripts/revise-iteration.sh` — never hand-edit `iterations.md` or `iterations/index.md`. Three tiers: an active `plan/base/` file is report-only; plan facts/bookkeeping are evidence-correctable; plan goals/direction/acceptance and user rules need user confirmation. No closing gate.
 

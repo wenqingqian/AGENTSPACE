@@ -28,14 +28,14 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-preflight.sh" "$PROJE
 ```
 
 - `PREFLIGHT: STOP` → 把每一行 `blocked:` 原样出示给用户并停止。绝不绕过被阻断的前置检查: 不 stash、不清理、不手动移动标签。
-- `PREFLIGHT: ALREADY-CURRENT (consistent)` → 运行 `"$WS/scripts/status.sh"`。`edition: full` 时: 报告"已是最新 (v<TARGET>)"并停止。`edition: light` 时: 版本已是最新, 但工作区仍可扩展为完整工作区 — 说明这一点并提议; 仅在用户同意后以空链条执行事务（第 6 步）。
+- `PREFLIGHT: ALREADY-CURRENT (consistent)` → 运行 `"$WS/scripts/status.sh"`。`edition: full` 时: 报告"已是最新 (v<TARGET>)"并停止。`edition: light` 时: 版本已是最新, 但工作区仍可扩展为完整工作区。说明这一点并提议扩展。仅在用户同意后, 以空链条执行事务（第 6 步）。
 - `PREFLIGHT: GO` → 保留输出: `current_version`、`chain`、`will_change`、`gitignore_user_lines` 与各行 `warn:` 构成更新计划的输入。
 
 前置检查是只读的, 随时可以重跑。
 
 ### 2. 模式
 
-默认**保守模式**: 动任何文件之前先确认更新计划。仅当用户传入 `--force` 或在本次对话中明确说"激进更新" / "aggressive update" 时进入**激进模式**; 它只跳过第 5 步的确认, 不跳过别的 — 删除、结构变更与涉及用户内容的操作在任何模式下都逐项列出并单独确认。
+默认**保守模式**: 动任何文件之前先确认更新计划。仅当用户传入 `--force` 或在本次对话中明确说"激进更新" / "aggressive update" 时进入**激进模式**。激进模式只跳过第 5 步的确认, 不跳过别的 — 删除、结构变更与涉及用户内容的操作在任何模式下都逐项列出并单独确认。
 
 ### 3. 加载变更日志链
 
@@ -59,14 +59,14 @@ e. 更新计划须完整列出: 将被替换的托管文件; 将被保留的 `.g
 
 向用户出示更新计划。用户可以继续、拒绝某一项, 或取消。
 
-- **取消或拒绝任何一项** → 停止; 此时什么都没有动。被拒绝意味着本次更新不做: 报告它, 由用户决定是否重跑。
-- **继续** → 进入事务。此后不再有逐项选择, 只会有失败（见 6.9）。
+- **取消或拒绝任何一项** → 停止。此时什么都没有动。被拒绝意味着本次更新不做: 报告它, 由用户决定是否重跑。
+- **继续** → 进入事务。此后不再有逐项选择。只有失败（见 6.9）会停止事务。
 
 ### 6. 事务
 
 **6.1 事务前的复查、doctor 基线、回滚标签** — 按此顺序, 先于任何写入:
 
-1. 重跑前置检查（第 1 步）并再次要求 `PREFLIGHT: GO`（同版本扩展时, 带 `edition: light` 的 `PREFLIGHT: ALREADY-CURRENT (consistent)` 等同于 GO — 报告的其余部分不得有任何变化）。此刻台账里任何不干净的东西 — 包括讨论计划期间发生的改动 — 都不属于本次更新, 会被回滚销毁; 非 GO → 停下并报告。
+1. 重跑前置检查（第 1 步）并再次要求 `PREFLIGHT: GO`（同版本扩展时, 带 `edition: light` 的 `PREFLIGHT: ALREADY-CURRENT (consistent)` 等同于 GO — 报告的其余部分不得有任何变化）。此刻台账里任何不干净的东西 — 包括讨论计划期间发生的改动 — 都不属于本次更新, 会被回滚销毁。前置检查不是 GO 时, 停下并报告。
 2. 只读运行一次 `"$WS/scripts/doctor.sh"` 并保留它的问题行: 这是 6.6 与 6.9 对照用的更新前问题清单。
 3. 创建标签并核对:
 
@@ -102,7 +102,7 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
 
 记录每一行 `CHANGED`: 它们就是提交清单。脚本替换 scripts 与 templates, 并在保留工作区自有忽略规则的前提下重建 `.gitignore` — 本流程中绝不手工编辑 `.gitignore`。
 
-**6.4 变更块（8b）** — 按链条顺序应用, 遵守下文的全局规则。机械步骤走脚本: `seed <rel>`、`relocate <src> <dst>`、`rewrite-path <old> <new>`、`retire-module <name>`、`rename-schema`、`normalize-index`、`notes-migrate`、`refresh-note-index`、`prune <起始版本>` — `prune` 取的是更新开始时的版本（前置检查的 `current_version`）; AGENTS.md 之外文件上的文本操作由你执行。`normalize-index` 把索引链接改写为文件相对并把错位的 plan 行移回主表; `notes-migrate` 给旧笔记补 Status/Current; `refresh-note-index` 把每条笔记的 Current 同步进 notes.md。三者幂等, 并在事务锁内运行。同步机制存在之后 AGENTS.md 绝不手工编辑: 自首个携带同步机制的版本起, 改动它的变更日志带有一行同步指令, 每个这样的版本用它那行指令列出的全部基线（上一版归档的资产, 每种工作区 edition 一份）执行一次。更早的变更日志携带的则是手写的 `**AGENTS.md (step 8b` 块: 按下文一个锚点恰好一次的规则逐字执行其中的每一处操作 — 这是被认可的例外:
+**6.4 变更块（8b）** — 按链条顺序应用, 遵守下文的全局规则。机械步骤走脚本: `seed <rel>`、`relocate <src> <dst>`、`rewrite-path <old> <new>`、`retire-module <name>`、`rename-schema`、`normalize-index`、`notes-migrate`、`refresh-note-index`、`prune <起始版本>` — `prune` 取的是更新开始时的版本（前置检查的 `current_version`）。AGENTS.md 之外文件上的文本操作由你执行。`normalize-index` 把索引链接改写为文件相对并把错位的 plan 行移回主表; `notes-migrate` 给旧笔记补 Status/Current; `refresh-note-index` 把每条笔记的 Current 同步进 notes.md。三者幂等, 并在事务锁内运行。同步机制存在之后 AGENTS.md 绝不手工编辑: 自首个携带同步机制的版本起, 改动它的变更日志带有一行同步指令, 每个这样的版本用它那行指令列出的全部基线（上一版归档的资产, 每种工作区 edition 一份）执行一次。更早的变更日志携带的则是手写的 `**AGENTS.md (step 8b` 块: 按下文一个锚点恰好一次的规则逐字执行其中的每一处操作 — 这是被认可的例外:
 
 ```bash
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous X.Y.Z>/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v<previous X.Y.Z>/agents-md-light.md" --dry-run
@@ -126,9 +126,9 @@ cp "$PLUGIN_ROOT/skills/agentspace-update/versions/v<TARGET>/architecture.json" 
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-verify.sh" "$PROJECT_ROOT" "$TARGET" "pre-update-v<current_version>" --retired <RETIRED 路径>
 ```
 
-必须得到 `VERIFY: PASS`。`new_broken_link:` 与 `retired_ref:` 行点名了需要改写的引用（按变更日志的映射表）, 改完后重跑。托管文件、版本标记, 或 AGENTS.md 用户节里工作区自己写的行不一致, 属于更新失败 → 6.9。`managed_drift:` 行是信息: 逐条确认它要么是某个变更块有意为之, 要么是工作区的有意定制。链条中每个带同步指令的变更日志, 为它那行指令里的每个 `--baseline <文件>` 在命令上加一个 `--synced <文件>`, 扩展同步（6.2）的基线也加一个; 一个都没有时省略。`RETIRED` 清单为空时省略 `--retired`。点名的问题中, 更新前运行（6.1）已列出的 doctor 问题属于既有问题: 按 6.6 处理, 不作为更新失败。
+必须得到 `VERIFY: PASS`。`new_broken_link:` 与 `retired_ref:` 行点名了需要改写的引用（按变更日志的映射表）, 改完后重跑。托管文件、版本标记, 或 AGENTS.md 用户节里工作区自己写的行不一致, 属于更新失败 → 6.9。`managed_drift:` 行是信息: 逐条确认它要么是某个变更块有意为之, 要么是工作区的有意定制。链条中每个带同步指令的变更日志, 为它那行指令里的每个 `--baseline <文件>` 在命令上加一个 `--synced <文件>`, 扩展同步（6.2）的基线也加一个。没有基线可点名时, 省略这些 `--synced` 参数。`RETIRED` 清单为空时省略 `--retired`。点名的问题中, 更新前运行（6.1）已列出的 doctor 问题属于既有问题: 按 6.6 处理, 不作为更新失败。
 
-更新之后, 后续会话可以给记录的命令加 `--current` 重跑: 它跳过用户自有 AGENTS.md 节的不变量, 并报告当前/既有的断链计数。工作区已按发现即修正规则合法改写自己的正文时使用它; 上面的更新时校验保持不变。
+更新之后, 后续会话可以给记录的命令加 `--current` 重跑: 它跳过用户自有 AGENTS.md 节的不变量, 并报告当前/既有的断链计数。工作区已按发现即修正规则合法改写自己的正文时使用它。上面的更新时校验保持不变。
 
 **6.8 提交 — 只按清单。**
 
@@ -146,7 +146,7 @@ git -C "$WS" commit -m "update: AGENTSPACE v<current_version> → v<TARGET>"
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" rollback "pre-update-v<current_version>"
 ```
 
-工作区回到 `<current_version>`。报告失败的内容与原因; 不记录任何版本。
+工作区回到 `<current_version>`。报告失败的内容与原因。不记录任何版本。
 
 ### 7. 汇报
 
@@ -154,12 +154,12 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
 
 ## 8b 全局规则（对工作区文件的文本操作）
 
-- **AGENTS.md 只经 `sync-agents-md` 迁移。** 它按构造幂等, 不需要锚点; 托管节内以 `<!-- workspace additions kept by the update -->` 开头的区块是同步保留下来的工作区行。早于同步机制的变更日志中的 `**AGENTS.md (step 8b` 块是唯一例外: 按一个锚点恰好一次的规则逐字执行。
+- **AGENTS.md 只经 `sync-agents-md` 迁移。** 它按构造幂等, 不需要锚点。托管节内以 `<!-- workspace additions kept by the update -->` 开头的区块是同步保留下来的工作区行。早于同步机制的变更日志中的 `**AGENTS.md (step 8b` 块是唯一例外: 按一个锚点恰好一次的规则逐字执行。
 - **一个锚点, 恰好一次匹配。** 替换或插入之前, 锚点必须恰好出现一次。零次匹配 → 核对终态: 目标文本已存在 ⇒ `applied (already present)`; 否则 ⇒ 失败。多于一次匹配 ⇒ 失败。绝不猜测, 绝不只替换第一处。
 - **用户内容永不改写**: AGENTS.md 中用户自有的节与工作区自定义的 `## ` 节里, 工作区自己写的每一行都原样、按原顺序保留（6.7 中校验）; 其中插件自己的行(指引、占位注释)随资产更新, 被改名的只有插件的标题。
 - **自定义节不用插件的节名**: 工作区节若与插件节同名(`## Layout`、`## Discipline` 等, 中英拼写皆然), 同步时即视为该插件节 — 正文按托管文本处理。
 - **视图文件的结构重建**: 先提取既有数据行, 按目标 architecture.json 写新表头, 重新插入数据行（新列留空）, 重新应用 `maxRows` 截断。
-- **引用改写**按变更日志的映射表进行; `plan/base/` 下的文件不可变, 永不改写（映射表是解读它们的永久记录）。
+- **引用改写**按变更日志的映射表进行。`plan/base/` 下的文件不可变, 永不改写 — 映射表是解读它们的永久记录。
 
 ## 备注
 

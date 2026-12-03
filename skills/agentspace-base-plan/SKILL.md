@@ -5,7 +5,7 @@ description: "Base-plan trigger for AGENTSPACE workspaces. Activate when the use
 
 # Base Plans (agentspace-base-plan)
 
-> Workflow entry for base plans — creation gate, user review flow, lifecycle. Semantics and discipline live in the workspace AGENTS.md Modules: plan; this skill is the trigger and holds the review-flow contract.
+> Workflow entry for base plans — creation gate, user review flow, lifecycle. Semantics and discipline live in the workspace AGENTS.md Modules: plan. This skill is the trigger and holds the review-flow contract.
 
 ## 0. Activation guard
 
@@ -15,7 +15,7 @@ Check in order; if any condition fails, exit silently (handle as a normal reques
 
 ## 1. Creation gate (MUST)
 
-- **User-driven only** — create a base plan when the user asks for a direction anchor, never on your own initiative (you may propose once when drift is visibly hurting, with evidence; a declined proposal is not repeated).
+- **User-driven only** — create a base plan when the user asks for a direction anchor, never on your own initiative (you may propose once when drift is visibly hurting, with evidence. Once declined, the proposal is not repeated).
 - **Direction, not a plan of record** — a base plan describes where to go; implementation work stays in regular plans, linked via `--base NNNN`.
 - English titles only (the title becomes the filename); content language is free.
 
@@ -23,7 +23,7 @@ Check in order; if any condition fails, exit silently (handle as a normal reques
 
 1. `AGENTSPACE/scripts/new-base-plan.sh "English direction title"` → a draft with status pending review under plan/base/.
 2. Fill the draft's Direction / Constraints / Boundaries sections (the draft is mutable until activation).
-3. **Immediately end the session** — the review IS the user commenting directly on the file. Output the file path, ask the user to review it with inline comments; never self-approve, never activate in the creating session.
+3. **Immediately end the session** — the review IS the user commenting directly on the file. Output the file path and ask the user to review it with inline comments. Never self-approve, and never activate in the creating session.
 4. Next session: read the user's comments on the file. Revise the draft accordingly (each revision is re-submitted the same way) or, on the user's explicit approval, run `AGENTSPACE/scripts/activate-base-plan.sh <id>`.
 
 ## 3. Lifecycle
@@ -39,4 +39,4 @@ Derived plans carry `new-plan.sh "title" --base NNNN` (linkage lands in the Base
 ## 4. Immutability & direction changes (MUST)
 
 - **Never modify an activated file under plan/base/** — the checksum pinned at activation is audited by doctor; a mismatch is corruption, not drift, and is never auto-repaired.
-- **Unimplementable or wrong anchor → tell the user and stop** — the user alone decides the direction change: create a successor base plan, retire the old one as replaced/voided; the old file is never edited.
+- **Unimplementable or wrong anchor → tell the user and stop** — the user alone decides the direction change: create a successor base plan and retire the old one as replaced/voided. The old file is never edited.

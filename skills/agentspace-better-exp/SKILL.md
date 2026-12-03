@@ -9,10 +9,10 @@ description: "Experiment-design interrogation for AGENTSPACE workspaces after th
 
 ## 0. Iron rules
 
-1. **Post-consent only** — this skill activates after the user opted into recording the experiment through the agentspace-exp trigger (explicit /agentspace-exp request, or accepted your one-time offer). Never activate to make the offer itself; enrollment always requires explicit user confirmation, never automatic. Never enroll correctness-verification runs.
+1. **Post-consent only** — this skill activates after the user opted into recording the experiment through the agentspace-exp trigger (explicit /agentspace-exp request, or accepted your one-time offer). Never activate merely to make the offer. Enrollment always requires explicit user confirmation, never an automatic step. Never enroll correctness-verification runs.
 2. **One question at a time** — wait for each answer before the next; every question carries your recommended answer (the interviewer is never a blank interrogator).
 3. **Facts vs decisions** — anything readable from the environment (repo state, existing configs, the env.md environment, utils tools when enabled, prior notes/iterations) is looked up, never asked. Only genuine decisions go to the user.
-4. **No launch before consensus** — the experiment is neither registered nor run until the user confirms shared understanding; the manual's "Question and scope" and "Hypotheses and expectations" sections are the written proof of that consensus.
+4. **No launch before consensus** — the experiment is neither registered nor run until the user confirms shared understanding. The manual's "Question and scope" and "Hypotheses and expectations" sections are the written proof of that consensus.
 5. **Coverage before depth** — every axis in §1 is touched at least once; an axis is skipped only when the user explicitly says it does not apply.
 
 ## 1. The five axes
@@ -27,7 +27,7 @@ Walk the axes in order — earlier answers unlock later questions. For each axis
 
 ### Axis 2 — Baseline and control fairness
 
-- What is compared against what; the baseline is real, reproducible and equally tuned — same data, same environment, same measurement pipeline on both sides.
+- State what is compared against what. The baseline must be real, reproducible and equally tuned — same data, same environment, same measurement pipeline on both sides.
 - Single-variable principle — one meaningful difference per comparison arm; everything else pinned.
 - Seeds, repeats and variance — equal run counts per arm; the seed list pinned in the config; error-bar semantics (std vs confidence interval, with n) decided before launch.
 - Probing questions — "Is the baseline number produced by the same code path and harness as the candidate, or quoted from a paper?"; "Are the run counts equal across arms?"
@@ -36,7 +36,7 @@ Walk the axes in order — earlier answers unlock later questions. For each axis
 
 - Metric definitions pinned first — exact formula, unit, aggregation, and WHERE in the pipeline each metric is computed. A number without a pinned definition is unfalsifiable.
 - Iteration counts and warmup — how many measured iterations, how many warmup iterations discarded, and why exactly those numbers.
-- Timing hygiene — the timed region contains only the measured target; setup, IO, logging, compilation and synchronization sit outside it; state what could leak in.
+- Timing hygiene — the timed region contains only the measured target, with setup, IO, logging, compilation and synchronization outside it. State what could leak in.
 - Environment noise — known noise sources (contention, thermals, background jobs) declared and equalized across arms.
 - Probing questions — "Does the timer bracket the kernel only, or does it also swallow the host-to-device copy?"; "Why 10 warmup iterations and not 2 or 50?"
 
@@ -66,4 +66,4 @@ Then register — `scripts/new-exp.sh "title" [--plan NNNN] [--iteration NNNN]` 
 
 - This skill does not replace plan/iteration workflows — a measurement inside a plan's code change still happens inside iterations; exp records the experiment.
 - Report and figure writing belongs to agentspace-better-exp-report.
-- If the user declines recording mid-alignment — stop; the experiment proceeds unrecorded, and the offer is not repeated in the same session.
+- If the user declines recording mid-alignment, stop the alignment. The experiment then proceeds unrecorded, and the offer is not repeated in the same session.

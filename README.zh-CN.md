@@ -2,18 +2,18 @@
 
 跨平台插件, 为实验/迭代型项目提供 **git 管理的 agent 工作区**。
 
-全部功能以 agent skill 交付 — 三个受支持平台(ZCode / Codex / Kimi)都从 `skills/` 加载; 支持斜杠命令的平台(ZCode)额外获得委托给 skill 的轻量 `/agentspace-*` 命令包装。通过显式初始化(ZCode: `/agentspace-init`; 其他平台: 让 agent 运行 `agentspace-init` skill)在项目根目录创建 `AGENTSPACE/`(独立 git 仓库) + 项目根 `AGENTS.md` 引导文件 — 或 `/agentspace-init-light`(skill `agentspace-init-light`)创建仅含 plan 模块的轻量工作区; 之后 agent 在涉及实验/代码改动/项目迭代的会话中自动按规范维护工作区状态, 并在里程碑时自动提交。
+全部功能以 agent skill 交付 — 三个受支持平台(ZCode / Codex / Kimi)都从 `skills/` 加载。支持斜杠命令的平台(ZCode)额外获得委托给 skill 的轻量 `/agentspace-*` 命令包装。通过显式初始化(ZCode: `/agentspace-init`; 其他平台: 让 agent 运行 `agentspace-init` skill)在项目根目录创建 `AGENTSPACE/`(独立 git 仓库) + 项目根 `AGENTS.md` 引导文件 — 或 `/agentspace-init-light`(skill `agentspace-init-light`)创建仅含 plan 模块的轻量工作区。之后 agent 在涉及实验/代码改动/项目迭代的会话中自动按规范维护工作区状态, 并在里程碑时自动提交。
 
-**轻量工作区**只含 plan 模块 — `plan.md` + `plan/`(含完整 base plan 生命周期), 但 scripts/ + templates/ 整套照常部署; 模块流转脚本(iterations/exp/register/handoff)会拒绝并给出可操作提示, `/agentspace-update` 可扩展为完整工作区(plan 数据与用户内容全保留)。
+**轻量工作区**只含 plan 模块 — `plan.md` + `plan/`(含完整 base plan 生命周期), 但 scripts/ + templates/ 整套照常部署。模块流转脚本(iterations/exp/register/handoff)会拒绝并给出可操作提示, `/agentspace-update` 可扩展为完整工作区(plan 数据与用户内容全保留)。
 
 ## 核心概念
 
-- **plan → iteration 严格一对多**: 一个任务写成一个或多个 plan(全局递增索引, 永不复用); 每个 iteration 是 plan 内的一次代码/状态变更, 必属且仅属一个 plan
-- **基准计划是不可变方向锚点**: 跨多个 plan 的方向在 `plan/base/` 锚定一次(独立 base:NNNN 计数); 派生 plan 经 `--base NNNN` 声明归属; 用户审核后文件按校验和冻结, 偏离锚点成为必须交用户决断的显性事件
-- **入口是视图, 文件系统是真源**: `plan.md` 只维护 Todo + 最近 10 条 Done, `iterations.md` 只维护进行中 + 最近 10 条完成; 完整历史在 `plan/index.md`/`iterations/index.md`; 所有索引由 `AGENTSPACE/scripts/` 下的脚本改写, agent 不手编表格
+- **plan → iteration 严格一对多**: 一个任务写成一个或多个 plan(全局递增索引, 永不复用)。每个 iteration 是 plan 内的一次代码/状态变更, 必属且仅属一个 plan
+- **基准计划是不可变方向锚点**: 跨多个 plan 的方向在 `plan/base/` 锚定一次(独立 base:NNNN 计数)。派生 plan 经 `--base NNNN` 声明归属。用户审核后文件按校验和冻结, 偏离锚点成为必须交用户决断的显性事件
+- **入口是视图, 文件系统是真源**: `plan.md` 只维护 Todo + 最近 10 条 Done, `iterations.md` 只维护进行中 + 最近 10 条完成。完整历史在 `plan/index.md`/`iterations/index.md`。所有索引由 `AGENTSPACE/scripts/` 下的脚本改写, agent 不手编表格
 - **内容文档由 agent 撰写**: plan 文档、iteration readme、notes 等使用 `templates/` 模板直接生成
 - **实验产物全量本地保存**: `iteration_NNNN/data/` 已 gitignore, 不入 git
-- **关键代码仓库 commit 规范**: 关键仓库登记在 `.agentspace-repos`(登记须用户确认); 每次 commit 前必须先通过 `commit-check.sh` 门 — 记账 id 与实验产物永不泄漏进代码仓库(见下文"关键代码仓库与 commit 规范")
+- **关键代码仓库 commit 规范**: 关键仓库登记在 `.agentspace-repos`(登记须用户确认)。每次 commit 前必须先通过 `commit-check.sh` 门 — 记账 id 与实验产物永不泄漏进代码仓库(见下文"关键代码仓库与 commit 规范")
 
 ## 工作区结构
 
@@ -54,7 +54,7 @@
 
 Skill 是功能交付单元 — 在所有受支持平台上行为一致。标注"仅显式"的 skill 只在用户点名时触发(在 ZCode 上也可用下方命令)。
 
-分类与描述预算见 [skills/SKILL-TAXONOMY.md](skills/SKILL-TAXONOMY.md): active 仅显式调用, 描述只是短路由标签; passive 由 agent 依据描述自动判断触发, 描述需要足够上下文; 已弃用的 parallel 属于 active(仅显式)。
+分类与描述预算见 [skills/SKILL-TAXONOMY.md](skills/SKILL-TAXONOMY.md): active 仅显式调用, 描述只是短路由标签。passive 由 agent 依据描述自动判断触发, 描述需要足够上下文。已弃用的 parallel 属于 active(仅显式)。
 
 | Skill | 触发方式 | 功能 |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Skill 是功能交付单元 — 在所有受支持平台上行为一致。标注
 
 ### 命令(ZCode 便捷入口)
 
-ZCode 上每个显式 skill 另有斜杠命令, 经命令的 `skills:` 前置字段委托给对应 skill; 无斜杠命令的平台直接让 agent 运行对应 skill — 如"用 --minor 跑 agentspace-doctor"。
+ZCode 上每个显式 skill 另有斜杠命令, 经命令的 `skills:` 前置字段委托给对应 skill。无斜杠命令的平台直接让 agent 运行对应 skill — 如"用 --minor 跑 agentspace-doctor"。
 
 ```text
 /agentspace-init                                # 初始化            (skill agentspace-init)
@@ -103,18 +103,18 @@ AGENTSPACE/scripts/status.sh      # 状态摘要
 AGENTSPACE/scripts/doctor.sh      # 一致性检查/修复
 ```
 
-plan 标题必须能产出合规文件名 slug — 只接受小写英文词、数字与单连字符(空格转为连字符; 含中文/大写/标点的标题在任何写入前被硬拒, 且不消耗 id); iteration 标题自由。
+plan 标题必须能产出合规文件名 slug — 只接受小写英文词、数字与单连字符(空格转为连字符。含中文/大写/标点的标题在任何写入前被硬拒, 且不消耗 id)。iteration 标题自由。
 
-一次性交接在任何会话都可用, 不要求有进行中 plan: `/agentspace-handoff-produce` 采用语义命名 — 冲突会拒绝, 绝不自动改名。doctor 审计该模块(残留一致性、过时 — 超 7 天未消费只报告, 绝不自动删除); `AGENTSPACE/scripts/status.sh` 列出待消费 handoff。
+一次性交接在任何会话都可用, 不要求有进行中 plan。`/agentspace-handoff-produce` 采用语义命名 — 冲突会拒绝, 绝不自动改名。doctor 审计该模块的残留一致性与过时情况(超 7 天未消费只报告, 绝不自动删除)。`AGENTSPACE/scripts/status.sh` 列出待消费 handoff。
 
 ## 关键代码仓库与 commit 规范
 
 实验型项目通常在台账之外还有若干关键代码仓库。AGENTSPACE 让代码仓库保持干净, 记账全部留在工作区:
 
-- **登记处**: 关键仓库登记在 `AGENTSPACE/.agentspace-repos`(一行一路径; 登记/出册始终须用户显式确认, 只能由 `scripts/repos.sh` 改写)
+- **登记处**: 关键仓库登记在 `AGENTSPACE/.agentspace-repos`(一行一路径)。登记/出册始终须用户显式确认, 只能由 `scripts/repos.sh` 改写
 - **commit 门(MUST)**: 在登记仓库执行任何 `git commit` 前, agent 先运行 `AGENTSPACE/scripts/commit-check.sh <仓库> "<message>"`, 仅 PASS 才提交。阻断项: message **与新增代码/注释行**中的记账 id(`plan:NNNN` / `base:NNNN` / `iteration_NNNN` / `exp_NNNN` 及变体拼写)、实验输出特征(`events.out.tfevents.*`、顶层 `wandb/` `mlruns/` `lightning_logs/`)、≥50MB blob、任何 `AGENTSPACE/` 内容泄漏进代码仓库。被阻断的实验产物移入本轮 iteration 的 `data/` 而非删除
-- **commit 文本质量**: 标题=对实际改动的一句话描述 — 无实验/run 标识、无记账叙述; 归属由 iteration readme 的宿主起始/结束 commit SHA 承担, 永不进入代码仓库
-- **代码卫生(内置)**: 登记仓库内的代码、注释与 commit 文本默认遵循 agentspace-code-clean 规则(注释 MUST: 禁反馈驱动与缺失上下文残留/冗余复述/测试实例引用/过程叙述/机器标识与秘密; commit 标题与正文规范); 对既有代码/历史的清理仅在用户显式要求时按该 skill 的 CLEANUP 流程执行
+- **commit 文本质量**: 标题=对实际改动的一句话描述 — 无实验/run 标识、无记账叙述。归属由 iteration readme 的宿主起始/结束 commit SHA 承担, 永不进入代码仓库
+- **代码卫生(内置)**: 登记仓库内的代码、注释与 commit 文本默认遵循 agentspace-code-clean 规则。注释 MUST 禁止反馈驱动与缺失上下文残留、冗余复述、测试实例引用、过程叙述、机器标识与秘密。commit 标题与正文遵循文本规范。对既有代码/历史的清理仅在用户显式要求时按该 skill 的 CLEANUP 流程执行
 - **事后审计**: `scripts/doctor.sh`(关键仓库登记一致性、近期 commit 纪律审计)加上 `/agentspace-doctor`, 报告违规 — 只报告, 绝不自动改写历史
 
 ## 插件结构
@@ -155,7 +155,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 ## 版本管理
 
-每个插件版本在 `skills/agentspace-update/versions/` 下维护版本档案(`CHANGELOG.md` + `architecture.json`)。`/agentspace-update` 命令使用这些档案迁移工作区: 只读的前置检查脚本先把关(台账必须干净、是独立 git 仓库、且不比插件新, 否则不写入任何东西), 确定性脚本替换插件管理的文件、同步 AGENTS.md 并校验结果; 更新是原子的 — 任一步失败即回滚到更新前。默认保守模式在动任何文件之前确认计划; `--force` 只跳过这一步确认。
+每个插件版本在 `skills/agentspace-update/versions/` 下维护版本档案(`CHANGELOG.md` + `architecture.json`)。`/agentspace-update` 命令使用这些档案迁移工作区。只读的前置检查脚本先把关: 台账必须干净、是独立 git 仓库、且不比插件新, 否则不写入任何东西。确定性脚本随后替换插件管理的文件、同步 AGENTS.md 并校验结果。更新是原子的 — 任一步失败即回滚到更新前。默认保守模式在动任何文件之前确认计划。`--force` 只跳过这一步确认。
 
 详见 `skills/agentspace-update/DEVELOPMENT.md`(英文)获取添加新版本的贡献指南。
 
@@ -163,6 +163,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 | 版本 | 日期 | 更新内容 |
 | --- | --- | --- |
+| v1.9.3 | 2026-12-03 | 文档文字整理 — 核心文档删除历史/过程残留, 拆分压缩的分号句; 活跃 skill 正文做同样审查; 已弃用的 parallel skill 不再要求每次收尾运行 doctor; 工作区 AGENTS.md 两版与两个模板同步调整(8a + 同步); code-clean 示例 IP 改为文档专用地址。无结构或行为变更 |
 | v1.9.2 | 2026-12-03 | doctor 规则修正 — `status.sh` 与 `mode --standalone` 恢复在各自检查中运行 doctor; 工作区 AGENTS.md 两版不再把 doctor 写成固定步骤(收尾为两步, 深度审计显式); doctor skill 仅显式, 同时说明脚本可由 status/mode 调用; `t59` 固化这一分工 |
 | v1.9.1 | 2026-12-03 | doctor 改为完全仅显式调用 — 收尾规则、`status.sh`、`mode --standalone` 与两个 init 脚本都不再运行它; 工作区 AGENTS.md 两版、doctor skill 与脚本报错文字均写明; 仅剩的脚本级调用在显式 `/agentspace-update` 事务内; `t59` 用标记脚本证明 status 与 mode 都不会触发它 |
 | v1.9.0 | 2026-12-02 | 根 agent 文档沟通增强 — `/agentspace-init` 与 `/agentspace-init-light` 安装的项目根 `AGENTS.md` 以 `## 中文场景沟通` 及 `### 禁词表` 结尾(用户原文, 仅调整标题层级); 两版模板一致, 根模板预算提升到 6144 字节, `t58` 固化段落位置与两条 init 路径。既有工作区不改写(该文件在台账之外) |

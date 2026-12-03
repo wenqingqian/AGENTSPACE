@@ -15,9 +15,9 @@ Check in order; if any condition fails, exit silently (handle as a normal reques
 
 ## 1. Enrollment gate (MUST)
 
-- **One exp = one goal** — an exp registers a BIG GOAL (a group of experiment rounds under it), never one round. Register at goal granularity and confirm the GOAL with the user — only when the user explicitly asks for agentspace-exp, or accepts your one-time offer made when they mentioned an upcoming experiment. Offer at most once per session; if declined, the experiment proceeds unrecorded and the offer is not repeated.
-- **Fold follow-up rounds into the open exp, never a new exp per round** — a new parameter round, re-measurement or incremental result under the SAME goal belongs to the open (todo/doing) exp: append a run entry in the manual's Rounds section, add run-prefixed configs to exp/exp_spec/exp_NNNN/, land data in exp/exp_data/exp_NNNN/ (per-run subdirectory). State what you are appending — no new confirmation (the goal-level enrollment already covers it), no new exp. Goal already closed: reopen it first (`reopen-exp.sh <id>`), then append. Ambiguous whether it is a follow-up or a NEW goal — ask the user; a new goal goes through the full gate above.
-- **Not every experiment qualifies** — routine correctness-verification runs at development close stay out unless the user confirms. exp records measurements, verifications and investigations the user chose to register; plan/iteration workflows are unaffected.
+- **One exp = one goal** — an exp registers a BIG GOAL (a group of experiment rounds under it), never one round. Register at goal granularity and confirm the GOAL with the user — only when the user explicitly asks for agentspace-exp, or accepts your one-time offer made when they mentioned an upcoming experiment. Make the offer at most once per session. If the user declines, the experiment proceeds unrecorded and the offer is not repeated.
+- **Fold follow-up rounds into the open exp, never a new exp per round** — a new parameter round, re-measurement or incremental result under the SAME goal belongs to the open (todo/doing) exp: append a run entry in the manual's Rounds section, add run-prefixed configs to exp/exp_spec/exp_NNNN/, land data in exp/exp_data/exp_NNNN/ (per-run subdirectory). State what you are appending — no new confirmation (the goal-level enrollment already covers it), no new exp. Goal already closed: reopen it first (`reopen-exp.sh <id>`), then append. Ambiguous whether it is a follow-up or a NEW goal — ask the user. A new goal goes through the full gate above.
+- **Not every experiment qualifies** — routine correctness-verification runs at development close stay out unless the user confirms. exp records measurements, verifications and investigations the user chose to register. This does not affect plan/iteration workflows.
 - Context and discipline rules (AGENTS.md reading sequence, scripts-only indexes) follow the agentspace skill and the workspace AGENTS.md Modules: exp.
 
 ## 2. Lifecycle (after opt-in)
@@ -38,5 +38,5 @@ AGENTSPACE/scripts/complete-exp.sh <id> <done|failed|abandoned> "result" [--comm
 
 ## 3. Division of labor
 
-- plan = why/what, iteration = change the code, exp = measure the code; an exp needs no plan/iteration; a linked exp copies iteration data/ into exp_data.
-- If the user declines recording mid-alignment — stop; the experiment proceeds unrecorded and the offer is not repeated this session.
+- plan = why/what, iteration = change the code, exp = measure the code. An exp needs no plan or iteration. A linked exp copies iteration data/ into exp_data.
+- If the user declines recording mid-alignment, stop the alignment. The experiment then proceeds unrecorded, and the offer is not repeated this session.

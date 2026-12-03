@@ -200,9 +200,9 @@ and keeps working outside the lock — no spinning.
 
 ### 6.4 Routine and symptoms
 
-- Every session runs `doctor.sh` at every wrap-up; race symptoms (lost/duplicated index rows,
-  broken links) go to doctor — per the script-error discipline, never hand-edit indexes; repair
-  plans are confirmed with the user.
+- Race symptoms (lost/duplicated index rows, broken links) go to doctor — per the script-error
+  discipline, never hand-edit indexes; repair plans are confirmed with the user. Doctor is not a
+  fixed wrap-up step.
 - One handoff per session, named with the plan-id (handoffs already support coexistence).
 - **Session re-entry while lanes are active goes ONLY through handoff** — the `latest` symlink
   flips between lanes and means nothing during parallelism.

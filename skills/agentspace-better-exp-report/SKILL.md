@@ -10,8 +10,8 @@ description: "Experiment-report writing guidance for AGENTSPACE workspaces. Acti
 ## 0. Before writing
 
 1. **Utils first** — check utils.md / utils/ for the project's existing plotting tools and reuse them; write a fresh matplotlib script only when nothing fits. New scripts you do write go into utils/ and are registered.
-2. **Read the complete record** — exp_data holds the full detail (raw logs, per-run metadata, configs); a report built from the summary table alone wastes the data that was captured.
-3. **Know the reader** — ask or infer whether the report targets the user, a paper, or an issue tracker; depth and formality follow.
+2. **Read the complete record** — exp_data holds the full detail (raw logs, per-run metadata, configs). A report built from the summary table alone wastes the detail already captured.
+3. **Know the reader** — ask or infer whether the report targets the user, a paper, or an issue tracker. Depth and formality follow from that target.
 
 ## 1. Figures
 
@@ -24,7 +24,7 @@ description: "Experiment-report writing guidance for AGENTSPACE workspaces. Acti
 
 ### 1.2 Data handling
 
-- Classify before plotting — main comparison / ablation / scaling / variance; each figure answers exactly one question the report asks.
+- Classify before plotting — main comparison / ablation / scaling / variance. Each figure must answer exactly one question the report asks.
 - Cleaning rules declared, never silent — outlier exclusion criteria stated with the affected run count; dropped runs reported in the text.
 - Variance shown — error bars with n and fixed semantics (std or CI, chosen once for the whole report); single-run numbers labeled as single-run.
 - Full data used — derived metrics (speedups, normalized scores) computed from the raw records, never eyeballed; every plotted number traceable to a file under exp_data.
@@ -32,14 +32,14 @@ description: "Experiment-report writing guidance for AGENTSPACE workspaces. Acti
 ### 1.3 Text in figures
 
 - Self-contained labels — a figure plus its legend must survive being quoted alone: series defined (what "A" and "B" actually are), conditions stated, units present.
-- No bare symbols — an axis labeled "x" or a legend entry "m3" carries no meaning alone; write what they are.
+- No bare symbols — an axis labeled "x" or a legend entry "m3" carries no meaning alone. Write what each one represents.
 - Language — follow the workspace/user language; keep community-default terms in English, matching the prose rules in §2.
 
 ## 2. Prose
 
 - **Workspace language first** — write in the language the workspace/user uses. Keep a term in English when the field's community uses it by default, never because of a fixed whitelist; a term the community already expresses in its language is written in that language. Coin neither awkward compounds nor invented English.
-- **No ambiguous shorthand** — a bare single character used as shorthand (one standing for gate, another for arm / expert path) carries no meaning out of context; replace with the full common description or the English term itself.
-- **Completeness over compression** — do not compress into ambiguity; a longer clear sentence beats a shorter cryptic one. Brevity comes from cutting what does not matter, never from cryptic wording.
+- **No ambiguous shorthand** — a bare single character used as shorthand (one standing for gate, another for arm / expert path) carries no meaning out of context. Replace it with the full common description or the English term itself.
+- **Completeness over compression** — do not compress into ambiguity. A longer clear sentence beats a shorter cryptic one. Brevity comes from cutting what does not matter, never from cryptic wording.
 - **Self-containment (core rule)** — the reader cannot see your memory or context: every symbol, acronym, condition and abbreviation is defined at first use; every claim carries its evidence (figure or table number plus the data path under exp_data); assumptions stated; negative and inconclusive results reported, not buried.
 
 ## 3. Structure

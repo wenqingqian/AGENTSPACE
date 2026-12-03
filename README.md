@@ -4,18 +4,18 @@
 
 A cross-platform plugin providing git-managed agent workspaces for experiment/iteration-driven projects.
 
-All functionality ships as agent skills — every supported platform (ZCode / Codex / Kimi) loads them from `skills/`; platforms with slash commands (ZCode) additionally get thin `/agentspace-*` command wrappers that delegate to the skills. Initialize explicitly (ZCode: `/agentspace-init`; elsewhere: ask the agent to run the `agentspace-init` skill) to create `AGENTSPACE/` (independent git repo) + root `AGENTS.md` guide in your project — or `/agentspace-init-light` (skill `agentspace-init-light`) for a plan-only light workspace. The agent then maintains workspace state automatically in sessions involving experiments, code changes, or project iteration, with milestone commits.
+All functionality ships as agent skills. Every supported platform (ZCode / Codex / Kimi) loads them from `skills/`, and platforms with slash commands (ZCode) additionally get thin `/agentspace-*` command wrappers that delegate to the skills. Initialize explicitly (ZCode: `/agentspace-init`; elsewhere: ask the agent to run the `agentspace-init` skill) to create `AGENTSPACE/` (independent git repo) + root `AGENTS.md` guide in your project — or `/agentspace-init-light` (skill `agentspace-init-light`) for a plan-only light workspace. The agent then maintains workspace state automatically in sessions involving experiments, code changes, or project iteration, with milestone commits.
 
-A **light workspace** contains only the plan module — `plan.md` + `plan/` with the full base-plan lifecycle — while shipping the complete `scripts/` + `templates/` set; module-bound transition scripts (iterations, exp, register, handoff) refuse with an actionable hint, and `/agentspace-update` expands the workspace to the full shape (plans and user content preserved).
+A **light workspace** contains only the plan module — `plan.md` + `plan/` with the full base-plan lifecycle — while shipping the complete `scripts/` + `templates/` set. Module-bound transition scripts (iterations, exp, register, handoff) refuse with an actionable hint, and `/agentspace-update` expands the workspace to the full shape (plans and user content preserved).
 
 ## Core Concepts
 
-- **Plan → Iteration strict one-to-many**: a task becomes one or more plans (globally incrementing index, never reused); each iteration is a code/state change step within a plan, belonging to exactly one plan
-- **Base plans are immutable direction anchors**: a direction spanning many plans is anchored once in `plan/base/` (separate base:NNNN counter); derived plans declare lineage via `--base NNNN`; after user review the file is checksum-frozen, and drift from the anchor becomes an explicit user decision
-- **Entry files are views, filesystem is source of truth**: `plan.md` keeps Todo + latest 10 Done, `iterations.md` keeps in-progress + latest 10 completed; full history in `plan/index.md`/`iterations/index.md`; all indexes written exclusively by `AGENTSPACE/scripts/`
+- **Plan → Iteration strict one-to-many**: a task becomes one or more plans (globally incrementing index, never reused). Each iteration is a code/state change step within a plan, belonging to exactly one plan
+- **Base plans are immutable direction anchors**: a direction spanning many plans is anchored once in `plan/base/` (separate base:NNNN counter). Derived plans declare lineage via `--base NNNN`. After user review the file is checksum-frozen, and drift from the anchor becomes an explicit user decision
+- **Entry files are views, filesystem is source of truth**: `plan.md` keeps Todo + latest 10 Done, `iterations.md` keeps in-progress + latest 10 completed. Full history lives in `plan/index.md`/`iterations/index.md`. All indexes are written exclusively by `AGENTSPACE/scripts/`
 - **Content documents authored by agent**: plan docs, iteration readmes, notes use `templates/` scaffolds
 - **Experiment data saved locally, excluded from git**: `iteration_NNNN/data/` is gitignored regardless of size
-- **Commit discipline for key code repos**: key repos are registered in `.agentspace-repos` (user-confirmed); every commit must first pass the `commit-check.sh` gate — bookkeeping ids and experiment artifacts never leak into code repos (see "Key Code Repos & Commit Discipline" below)
+- **Commit discipline for key code repos**: key repos are registered in `.agentspace-repos` (user-confirmed). Every commit must first pass the `commit-check.sh` gate — bookkeeping ids and experiment artifacts never leak into code repos (see "Key Code Repos & Commit Discipline" below)
 
 ## Workspace Structure
 
@@ -48,7 +48,7 @@ A **light workspace** contains only the plan module — `plan.md` + `plan/` with
 
 ## Installation
 
-Install this repository through the plugin mechanism supported by your platform and enable it — the repository ships native manifests for the supported platforms (ZCode / Codex / Kimi); installation is always performed by the user.
+Install this repository through the plugin mechanism supported by your platform and enable it — the repository ships native manifests for the supported platforms (ZCode / Codex / Kimi). Installation is always performed by the user.
 
 ## Usage
 
@@ -105,19 +105,19 @@ AGENTSPACE/scripts/status.sh <plugin-version>   # Status summary (the version is
 AGENTSPACE/scripts/doctor.sh          # Consistency check / repair
 ```
 
-Plan titles must yield a compliant filename slug — lowercase english words, digits and single hyphens only (spaces become hyphens; titles with CJK, uppercase or punctuation are refused before anything is written, never consuming an id); iteration titles are free-form.
+Plan titles must yield a compliant filename slug — lowercase english words, digits and single hyphens only (spaces become hyphens. Titles with CJK, uppercase or punctuation are refused before anything is written, never consuming an id). Iteration titles are free-form.
 
-One-shot session handoffs work in any session, with or without in-progress plans: `/agentspace-handoff-produce` names the snapshot semantically — conflicts are refused, never auto-renamed. Doctor audits the module (residue consistency; staleness — unconsumed > 7 days is reported, never auto-deleted); `AGENTSPACE/scripts/status.sh` lists pending handoffs.
+One-shot session handoffs work in any session, with or without in-progress plans. `/agentspace-handoff-produce` names the snapshot semantically — conflicts are refused, never auto-renamed. Doctor audits the module for residue consistency and reports staleness (unconsumed > 7 days), never auto-deleting. `AGENTSPACE/scripts/status.sh` lists pending handoffs.
 
 ## Key Code Repos & Commit Discipline
 
 Experiment projects typically have one or more key code repos alongside the workspace. AGENTSPACE keeps the code repos clean while all bookkeeping stays in the workspace:
 
-- **Registry**: key repos are registered in `AGENTSPACE/.agentspace-repos` (one path per line; registration/removal always requires explicit user confirmation, written only by `scripts/repos.sh`)
+- **Registry**: key repos are registered in `AGENTSPACE/.agentspace-repos` (one path per line). Registration and removal always require explicit user confirmation, written only by `scripts/repos.sh`
 - **Commit gate (MUST)**: before any `git commit` in a registered repo, the agent runs `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and commits only on PASS. Blocked: bookkeeping ids (`plan:NNNN` / `base:NNNN` / `iteration_NNNN` / `exp_NNNN` and variant spellings) in the message **and in ADDED code/comment lines**, experiment-output signatures (`events.out.tfevents.*`, top-level `wandb/` `mlruns/` `lightning_logs/`), blobs ≥ 50MB, and any `AGENTSPACE/` content leaking into the code repo. Blocked experiment output is moved into the iteration's `data/` instead of deleted
-- **Commit-text quality**: the title is a one-line description of the actual change — no experiment/run identifiers, no bookkeeping narrative; attribution lives in the iteration readme (host start/end commit SHAs), never in the code repo
-- **Code hygiene (built-in)**: code, comments, and commit text in registered repos follow the agentspace-code-clean rules by default (comment MUSTs: no feedback-driven or context-missing residue, no redundancy, no test-instance citations, no process narration, no machine fingerprints or secrets; commit title/body rules); cleaning up past code or history runs only on the user's explicit request, per the skill's CLEANUP procedures
-- **Ex-post audit**: `scripts/doctor.sh` (key-repo registry consistency, recent-commit discipline audit) plus `/agentspace-doctor` report violations — report-only; history is never rewritten automatically
+- **Commit-text quality**: the title is a one-line description of the actual change — no experiment/run identifiers, no bookkeeping narrative. Attribution lives in the iteration readme (host start/end commit SHAs), never in the code repo
+- **Code hygiene (built-in)**: code, comments, and commit text in registered repos follow the agentspace-code-clean rules by default. The comment MUSTs ban feedback-driven or context-missing residue, redundancy, test-instance citations, process narration, and machine fingerprints or secrets. The commit title and body follow the commit-text rules. Cleaning up past code or history runs only on the user's explicit request, per the skill's CLEANUP procedures
+- **Ex-post audit**: `scripts/doctor.sh` (key-repo registry consistency, recent-commit discipline audit) plus `/agentspace-doctor` report violations — report-only. History is never rewritten automatically
 
 ## Plugin Structure
 
@@ -157,7 +157,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 ## Version Management
 
-Each plugin version maintains a version archive (`CHANGELOG.md` + `architecture.json`) under `skills/agentspace-update/versions/`. The `/agentspace-update` command uses these archives to migrate workspaces: a read-only preflight script gates the run (nothing is written unless the ledger is clean, is its own git repo and is not newer than the plugin), deterministic scripts replace the plugin-managed files, sync AGENTS.md and verify the result, and an update is atomic — a failure at any step rolls the workspace back. Conservative mode (default) confirms the plan before anything is touched; `--force` only skips that confirmation.
+Each plugin version maintains a version archive (`CHANGELOG.md` + `architecture.json`) under `skills/agentspace-update/versions/`. The `/agentspace-update` command uses these archives to migrate workspaces. A read-only preflight script gates the run: nothing is written unless the ledger is clean, is its own git repo and is not newer than the plugin. Deterministic scripts then replace the plugin-managed files, sync AGENTS.md and verify the result. An update is atomic — a failure at any step rolls the workspace back. Conservative mode (default) confirms the plan before anything is touched. `--force` only skips that confirmation.
 
 See `skills/agentspace-update/DEVELOPMENT.md` for the contributor guide on adding new versions.
 
@@ -165,6 +165,7 @@ See `skills/agentspace-update/DEVELOPMENT.md` for the contributor guide on addin
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| v1.9.3 | 2026-12-03 | Documentation prose pass — the core docs drop history/process residue and split compressed semicolon sentences; the active skill bodies get the same review; the deprecated parallel skill no longer tells every session to run doctor at wrap-up; the workspace AGENTS.md editions and two templates follow (step 8a + sync); the code-clean example IP becomes a documentation-range address. No schema or behavior change |
 | v1.9.2 | 2026-12-03 | Doctor rules refined — `status.sh` and `mode --standalone` run doctor again as part of their own checks; the workspace AGENTS.md editions no longer list doctor as a fixed step (wrap-up is two steps; deeper audits are explicit); the doctor skill is explicit-only while noting the script may be called by status/mode; `t59` pins the split |
 | v1.9.1 | 2026-12-03 | Doctor is explicit-only — the wrap-up rule, `status.sh`, `mode --standalone` and both init scripts no longer run it; the workspace AGENTS.md editions, the doctor skill and script error messages say so; the only remaining script-level calls are inside the explicit `/agentspace-update` transaction; `t59` proves status and mode never reach the script |
 | v1.9.0 | 2026-12-02 | Humanize root agent document — the project-root `AGENTS.md` installed by `/agentspace-init` and `/agentspace-init-light` ends with the `## 中文场景沟通` section and its `### 禁词表` (the user's text verbatim, heading levels adapted); both editions share the section, the root-template budget rises to 6144 bytes, and `t58` pins the section position and both init paths. Existing workspaces are not rewritten (the file sits outside the ledger) |

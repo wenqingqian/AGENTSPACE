@@ -47,12 +47,12 @@ AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"   # readme 的"结�
 ```
 readme 约定 — 工作过程中保持"当前状态 · 下一步"与"日志"更新:
 - "代码变更 (diff)": 每个涉及文件一行 `- 文件: path/to/file`; 涉及代码变更时另存 `git -C <host> diff <start>..<end> > data/diff-<start>..<end>.patch` 并在此登记。
-- 运行记录: readme 的"运行记录"表每轮一行(参数 / 配置 / 结果 / 运行目录), 产物放 `iteration_NNNN/data/runs/r<N>/`; 其余实验产物也进 `iteration_NNNN/data/`(已 gitignore)。
+- 运行记录: readme 的"运行记录"表每轮一行(参数 / 配置 / 结果 / 运行目录), 产物放 `iteration_NNNN/data/runs/r<N>/`。不属于某次运行的实验产物也进 `iteration_NNNN/data/`(已 gitignore)。
 - 关闭之后(SHOULD): 可迁移的教训写成 notes(`templates/note.md`, 来源 `iteration_NNNN`), 回链本 readme。
 
 ### 实验 → agentspace-exp skill
 
-**[MUST]** 实验记录一律经 agentspace-exp skill — 显式 `/agentspace-exp` 命令, 或用户接受其一次性提议。一个 exp = 一个大目标: 同一目标的后续轮次归并进行中 exp, 绝不一轮一个新 exp; 已关闭的先重开。开发收尾的正确性验证未经用户确认不登记。生命周期脚本是该流程的执行机制, 不是替代品: 登记/设计对齐先行。
+**[MUST]** 实验记录一律经 agentspace-exp skill — 显式 `/agentspace-exp` 命令, 或用户接受其一次性提议。一个 exp = 一个大目标: 同一目标的后续轮次归并进行中 exp, 绝不一轮一个新 exp。目标已关闭时, 先重开 exp 再做后续轮次。开发收尾的正确性验证未经用户确认不登记。生命周期脚本是该流程的执行机制, 不是替代品: 登记/设计对齐先行。
 
 **[MUST] 发现历史错误当场修正** — 记录与可验证的当前事实(代码/commit、`env.md`、当前索引表)矛盾时, 在本会话内修正或删除错误表述, 并在其 Log/相关迭代节追加 `- <日期> corrected: … (evidence: …)`(无该节时用 `> correction: …` 行), 然后做里程碑提交。脚本维护的 Summary/Result 单元格用 `scripts/revise-iteration.sh` 修正 — 绝不手改 `iterations.md` / `iterations/index.md`。三档: 生效的 `plan/base/` 文件只报告; plan 事实与簿记可凭证据修正; plan 目标/方向/验收与用户规则须用户确认。不设关闭闸门。
 

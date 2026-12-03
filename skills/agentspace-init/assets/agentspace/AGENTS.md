@@ -17,9 +17,9 @@ hybrid
 
 - **Registry**: `.agentspace-repos`, written only by `scripts/repos.sh` (`--add` / `--remove` / `--list`); one path per line, relative to the project root or absolute outside it.
 - **Confirmation**: registering or removing a repo needs the user's explicit confirmation; the ledger itself is never registered.
-- **Forms**: embedded (the host ignores `AGENTSPACE/` via `.gitignore` or `.git/info/exclude`) or separated (outside the tree); derived, never stored.
+- **Forms**: embedded (the host ignores `AGENTSPACE/` via `.gitignore` or `.git/info/exclude`) or separated (outside the tree). The form is derived, never stored.
 - **[MUST] Commit gate**: before `git commit` in a registered repo run `scripts/commit-check.sh <repo> "<message>"` and commit only on exit 0; an unregistered repo (exit 2) is registered first, with the user's confirmation. Exit codes and hygiene rules: agentspace-code-clean skill.
-- **Messages**: no bookkeeping id (`plan:NNNN` / `base:NNNN` / `iteration_NNNN` / `exp_NNNN`) and no ledger narration in a code commit; attribution lives in the iteration readme's host SHAs.
+- **Messages**: no bookkeeping id (`plan:NNNN` / `base:NNNN` / `iteration_NNNN` / `exp_NNNN`) and no ledger narration in a code commit. Attribution lives in the iteration readme's host SHAs.
 - **Files**: the gate blocks experiment artifacts and large blobs and warns on data files (thresholds and patterns: agentspace-code-clean skill). On a block: unstage, move the file into `iteration_NNNN/data/`, offer a `.gitignore` line (the user decides).
 - **Standalone mode**: registered repos are the work object, exempt from the whitelist semantics (doctor [13] stays silent).
 - **Audits**: doctor [14] (registry consistency, embedded shield, hot unregistered repos) and [15] (recent commits — report-only).
@@ -48,23 +48,23 @@ Where content goes — pick the row by what the content is:
 
 ### plan and iterations — tasks and code-change steps
 - One task = one or more plans; ids increase globally and are never reused. An iteration is one code state change inside a plan, belongs to exactly one plan, and closes when its results are on disk.
-- The readme's Environment section records the host repo's start and end SHAs; a key change saves `git diff <start>..<end>` into `iteration_NNNN/data/`. A run gets one row in the readme's Run log table (parameters, config, result, run dir) and its artifacts under `iteration_NNNN/data/runs/r<N>/` — one run's inputs and outputs stay together.
+- The readme Environment section records the host repo's start and end SHAs. For a key change save `git diff <start>..<end>` into `iteration_NNNN/data/`. A run gets one row in the readme Run log table (parameters, config, result, run dir) and its artifacts under `iteration_NNNN/data/runs/r<N>/` — one run's inputs and outputs stay together.
 - Base plans (`plan/base/`, ids `base:NNNN`) are direction anchors — the base constraint of every plan, iteration and exp derived from them (a derived plan passes `--base NNNN`). Lifecycle and user review: agentspace-base-plan skill.
 
 ### exp — experiment records (exp.md + exp/)
-- A registered experiment GOAL (measurement / verification / survey); one exp = one goal holding a group of rounds. Plans say why/what, iterations change code, exp measures it; an exp may link a plan or an iteration (the Links index columns). Enroll only what the user designates as important — ordinary runs live in their iteration.
+- A registered experiment GOAL (measurement / verification / survey); one exp = one goal holding a group of rounds. Plans say why and what; iterations change code; exp measures the result. An exp may link a plan or an iteration (Links index columns). Enroll only what the user designates as important — ordinary runs live in their iteration.
 - Enrollment: only a new goal, only on the user's `/agentspace-exp` or a proposal the user confirms; routine correctness-verification runs are not enrolled by default. Follow-up rounds fold into the open exp (report them, no second confirmation); a closed exp is reopened first (`scripts/reopen-exp.sh`); unclear ownership → ask the user.
 - Configs in `exp/exp_spec/exp_NNNN/` (tracked — the config contract), local records in `exp/exp_data/`: the exp skill holds the lifecycle, the better-exp skills the design and the reports.
 
 ### env, data and utils — environment and on-demand modules
-- `env.md` is the single source of truth for how the project runs; update it the same day the environment changes.
-- `data/` and `utils/` exist only when needed: `scripts/optional-module.sh enable data|utils` creates one (confirm with the user first), `disable` removes one that holds nothing; a module a migration kept (`examples`, `tests`) is registered with `scripts/register-module.sh --adopt <name>`.
-- `data/` holds inputs several experiments share (registered in `data.md`, entirely gitignored); `utils/` holds frequently used helpers (registered in `utils.md`, reuse before rewriting). Organize both by topic, not as a flat dump; a run's outputs belong to the iteration that produced them, and an output that becomes an input for others is registered in `data.md`.
+- `env.md` is the single source of truth for how the project runs. Update it the same day the environment changes.
+- `data/` and `utils/` exist only when needed: `scripts/optional-module.sh enable data|utils` creates one (confirm with the user first), `disable` removes one that holds nothing. A module a migration kept (`examples`, `tests`) is registered via `scripts/register-module.sh --adopt <name>`.
+- `data/` holds inputs several experiments share (registered in `data.md`, entirely gitignored); `utils/` holds frequently used helpers (registered in `utils.md`, reuse before rewriting). Organize both by topic, not as a flat dump. A run's outputs belong to the iteration that produced them; an output that becomes an input for others is registered in `data.md`.
 
 ### notes, register and handoff
 - `notes/`: transferable conclusions and pitfalls; distill when a plan completes (review its iterations) and when a pitfall turns up. Every note names its Source (`plan:NNNN` / `iteration_NNNN` / `exp_NNNN`); an iteration-sourced note links that readme in Details.
 - `register.md`: modules added as needed (`scripts/register-module.sh <name> "purpose"`, `--adopt <name>` for one that exists).
-- `handoff/`: one-time context snapshots written at session close and destroyed when read; several can coexist (`handoff/index.md`); only via `/agentspace-handoff-produce` and `/agentspace-handoff-consume` (every write through `scripts/handoff.sh`).
+- `handoff/`: one-time context snapshots written at session close and destroyed when read; several can coexist (`handoff/index.md`). Create/consume them only via `/agentspace-handoff-produce` and `/agentspace-handoff-consume` (every write through `scripts/handoff.sh`).
 
 ## Reading Rules
 
@@ -84,11 +84,11 @@ Rule levels: `[MUST]` — violation damages or is irreversible · `[SHOULD]` —
 - **[MUST] Parallel work**: parallel plans default to the host agent's native worktree feature. The agentspace-parallel skill (PR-like local lanes) is deprecated — kept, fix-only — and used only on the user's explicit request, or when native worktrees are unsuitable and the agent proposes it once with a reason and the user confirms. Native worktrees:
   - A worktree does not carry `AGENTSPACE/`: call the ledger scripts and the commit gate through the project root that holds it; the gate takes the worktree path as its repo argument.
   - Merge back as exactly one squash commit per repo per plan: absorb the mainline and re-test first; no fast-forward, no merge commit on the mainline.
-  - Parallel sessions coordinate outside the ledger: `.locks/` — take `.locks/ledger/` (mkdir lock, `as_lock` semantics) before writing a content document; scripts lock themselves — and the deprecated skill's `worktrees/` live at the PROJECT ROOT, never inside `AGENTSPACE/`; an embedded-form host repo ignores both.
+  - Parallel sessions coordinate through `.locks/`: take `.locks/ledger/` (mkdir lock, `as_lock` semantics) before writing a content document; scripts lock themselves. The deprecated skill's `worktrees/` live at the PROJECT ROOT, never inside `AGENTSPACE/`; an embedded-form host repo ignores both.
 - **[MUST] Wrap-up**: before ending project work — 1) update Current state · next steps of the in-progress readme 2) milestone commit. Doctor is not a fixed step: deeper audits are explicit (`/agentspace-doctor`).
 - **[MUST] On script errors**: never hand-edit tables; report the error and propose `/agentspace-doctor` — run it only after the user agrees. A one-time manual fix the user explicitly confirmed is the only exception.
 - **[MUST] Guard the user rules**: entries under User Rules change only with the user's explicit confirmation. Propose one only for work in the current session or when the user's instruction has the force of a standing rule (with evidence); a declined proposal is not repeated.
-- **[MUST] Code hygiene**: code, comments and commit messages in a registered repo follow the agentspace-code-clean skill (passive layer, on by default) — comments describe intent and constraints only: no process narration, no machine identifiers or secrets. Violations are reported by the commit gate and the code-clean review; fixes are user-driven, and cleaning existing code or history only on the user's explicit request (CLEANUP flow).
+- **[MUST] Code hygiene**: code, comments and commit messages in a registered repo follow the agentspace-code-clean skill (passive layer, on by default) — comments describe intent and constraints only: no process narration, no machine identifiers or secrets. Violations are reported by the commit gate and the code-clean review. Fixes are user-driven; cleanup of existing code or history only at the user's explicit request (CLEANUP flow).
 - Content documents (plan docs, iteration readmes, exp manuals, notes, env, utils) are written by the agent from the `templates/` templates.
 - Cross-references use ids only — `plan:NNNN` / `base:NNNN` / `iteration_NNNN` / `exp_NNNN`; never paths, never `latest` (it flips).
 - **Milestone commits** (triggers): plan created / completed · base plan created / activated / superseded / voided · iteration created / closed · exp created / completed / reopened · module registered · note written · `env.md` environment changed · data / utils enabled or registered · user rule written · update applied → `git -C AGENTSPACE add -- <changed paths> && git -C AGENTSPACE commit -m "<type>: <summary>"`; tell the user. Stage the change's own paths — never the whole ledger.
