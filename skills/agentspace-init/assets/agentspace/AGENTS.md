@@ -85,15 +85,15 @@ Rule levels: `[MUST]` — violation damages or is irreversible · `[SHOULD]` —
   - A worktree does not carry `AGENTSPACE/`: call the ledger scripts and the commit gate through the project root that holds it; the gate takes the worktree path as its repo argument.
   - Merge back as exactly one squash commit per repo per plan: absorb the mainline and re-test first; no fast-forward, no merge commit on the mainline.
   - Parallel sessions coordinate outside the ledger: `.locks/` — take `.locks/ledger/` (mkdir lock, `as_lock` semantics) before writing a content document; scripts lock themselves — and the deprecated skill's `worktrees/` live at the PROJECT ROOT, never inside `AGENTSPACE/`; an embedded-form host repo ignores both.
-- **[MUST] Wrap-up**: before ending project work — 1) update Current state · next steps of the in-progress readme 2) run `scripts/doctor.sh` (fix hard errors, report warnings) 3) milestone commit.
-- **[MUST] On script errors**: never hand-edit tables; run `scripts/doctor.sh` to locate the problem and agree on a repair with the user — a one-time manual fix the user explicitly confirmed is the only exception.
+- **[MUST] Wrap-up**: before ending project work — 1) update Current state · next steps of the in-progress readme 2) milestone commit. Doctor is explicit-only: never automatic, including wrap-up.
+- **[MUST] On script errors**: never hand-edit tables; report the error and propose `/agentspace-doctor` — run it only after the user agrees. A one-time manual fix the user explicitly confirmed is the only exception.
 - **[MUST] Guard the user rules**: entries under User Rules change only with the user's explicit confirmation. Propose one only for work in the current session or when the user's instruction has the force of a standing rule (with evidence); a declined proposal is not repeated.
 - **[MUST] Code hygiene**: code, comments and commit messages in a registered repo follow the agentspace-code-clean skill (passive layer, on by default) — comments describe intent and constraints only: no process narration, no machine identifiers or secrets. Violations are reported by the commit gate and the code-clean review; fixes are user-driven, and cleaning existing code or history only on the user's explicit request (CLEANUP flow).
 - Content documents (plan docs, iteration readmes, exp manuals, notes, env, utils) are written by the agent from the `templates/` templates.
 - Cross-references use ids only — `plan:NNNN` / `base:NNNN` / `iteration_NNNN` / `exp_NNNN`; never paths, never `latest` (it flips).
 - **Milestone commits** (triggers): plan created / completed · base plan created / activated / superseded / voided · iteration created / closed · exp created / completed / reopened · module registered · note written · `env.md` environment changed · data / utils enabled or registered · user rule written · update applied → `git -C AGENTSPACE add -- <changed paths> && git -C AGENTSPACE commit -m "<type>: <summary>"`; tell the user. Stage the change's own paths — never the whole ledger.
 - agentspace runs git only inside `AGENTSPACE/`; commits in code repos go through the commit gate. Code state is recorded by commit SHA (the diff against host HEAD saved to `data/` when needed).
-- Self-check: `scripts/status.sh`; `scripts/doctor.sh` after every wrap-up and whenever corruption is suspected.
+- Self-check: `scripts/status.sh` (status does not run doctor); doctor is explicit-only — `/agentspace-doctor` on request.
 - Never read plugin development data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json`, …) during project work — except the explicit `/agentspace-update` flow, which must read the changelog chain.
 
 ## User Rules

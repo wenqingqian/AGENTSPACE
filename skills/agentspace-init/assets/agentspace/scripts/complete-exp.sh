@@ -47,9 +47,9 @@ done
 
 # Gate: status line must match the directory the manual sits in
 if [ "$STATUS_OLD" = "doing" ]; then
-  grep -qx "$STATUS_EXP_DOING" "$SRC" || as_die "exp_$ID status line is not $STATUS_EXP_DOING (status anomaly — run doctor.sh)"
+  grep -qx "$STATUS_EXP_DOING" "$SRC" || as_die "exp_$ID status line is not $STATUS_EXP_DOING (status anomaly — report it; run /agentspace-doctor only if the user agrees)"
 else
-  grep -qx "$STATUS_TODO" "$SRC" || as_die "exp_$ID status line is not $STATUS_TODO (status anomaly — run doctor.sh)"
+  grep -qx "$STATUS_TODO" "$SRC" || as_die "exp_$ID status line is not $STATUS_TODO (status anomaly — report it; run /agentspace-doctor only if the user agrees)"
 fi
 # Gate: results section carries a real conclusion (non-comment content —
 # keeping the template guidance comments is fine, they are not content)

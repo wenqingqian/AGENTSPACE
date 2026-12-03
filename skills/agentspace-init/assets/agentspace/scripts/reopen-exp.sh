@@ -26,11 +26,11 @@ for cand in todo doing; do
     && as_die "exp_$ID is still open ($cand) — append the follow-up round into it (manual Rounds section + exp/exp_spec/ + exp_data/); no reopen needed"
 done
 SRC="$(ls "$AS_ROOT/exp/done"/exp_"$ID"-*.md 2>/dev/null | head -1 || true)"
-[ -n "$SRC" ] || as_die "exp_$ID not in exp/done/ (does not exist or not closed — run doctor.sh on status anomalies)"
+[ -n "$SRC" ] || as_die "exp_$ID not in exp/done/ (does not exist or not closed — report it; run /agentspace-doctor only if the user agrees)"
 
 # Gate: status line must be a closed form written by complete-exp.sh
 grep -Eq '^> Status: (done|failed|abandoned) \(' "$SRC" \
-  || as_die "exp_$ID status line is not a closed form (done|failed|abandoned) — status anomaly, run doctor.sh"
+  || as_die "exp_$ID status line is not a closed form (done|failed|abandoned) — status anomaly — report it; run /agentspace-doctor only if the user agrees"
 
 # Previous closure snapshot, read BEFORE any mutation (the index cells are
 # cleared below; the manual Log line is their surviving record).

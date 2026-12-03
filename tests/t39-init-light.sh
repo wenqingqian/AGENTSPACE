@@ -23,7 +23,8 @@ rc=$?
 set -e
 [ "$rc" -eq 0 ] || fail "init-light exited $rc: $OUT"
 assert_output_contains "$OUT" "== AGENTSPACE initialized (light — plan module only) =="
-assert_output_contains "$OUT" "init consistency ✓"
+assert_output_contains "$OUT" "Verification is explicit"
+assert_output_not_contains "$OUT" "init consistency"
 [ -f "$SB/project/AGENTS.md" ] || fail "root AGENTS.md not created"
 assert_contains "$SB/project/AGENTS.md" "light edition"
 

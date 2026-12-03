@@ -25,7 +25,7 @@ ID="$(as_next_base_id)"
 DATE="$(as_today)"
 CELL="$(as_cell "$TITLE")"
 FILE="plan/base/${ID}-${SLUG}.md"
-[ -e "$AS_ROOT/$FILE" ] && as_die "$FILE already exists (id allocation collision — run doctor.sh)"
+[ -e "$AS_ROOT/$FILE" ] && as_die "$FILE already exists (id allocation collision — report it to the user)"
 
 PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
   as_fill_template "$AS_ROOT/templates/base-plan.md" "$AS_ROOT/$FILE"

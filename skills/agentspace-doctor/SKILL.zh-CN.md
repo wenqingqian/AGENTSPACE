@@ -9,7 +9,7 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 
 ## 0. 触发守卫
 
-仅当用户显式执行 `/agentspace-doctor` 时继续。绝不自动触发, 绝不作为收尾协议的一部分运行(低成本闸门 `AGENTSPACE/scripts/doctor.sh` 仍留在收尾协议), 也绝不对没有 AGENTSPACE 工作区的项目运行(直说并停止)。
+仅当用户显式执行 `/agentspace-doctor` 时继续。绝不自动触发, 绝不作为收尾或任何日常步骤的一部分运行 — 脚本本身也仅显式调用, 没有任何自动调用方。也绝不对没有 AGENTSPACE 工作区的项目运行(直说并停止)。
 
 ## 1. 参数与模式
 
@@ -101,4 +101,4 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 - 不写工作区文件、不写报告文件、不写 auto-memory
 - `data/` 载荷绝不读; 插件开发数据绝不读(用户项目)
 - 环境声称用静态 dry-run 分析验证 — 绝不执行测试套件
-- doctor.sh 仍是收尾协议闸门; 本命令仅按需显式运行
+- skill 与 `doctor.sh` 都仅按需显式运行; 收尾、status、init、mode 都不会自动运行 doctor

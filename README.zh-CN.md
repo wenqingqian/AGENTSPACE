@@ -163,6 +163,7 @@ tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  pus
 
 | 版本 | 日期 | 更新内容 |
 | --- | --- | --- |
+| v1.9.1 | 2026-12-03 | doctor 改为完全仅显式调用 — 收尾规则、`status.sh`、`mode --standalone` 与两个 init 脚本都不再运行它; 工作区 AGENTS.md 两版、doctor skill 与脚本报错文字均写明; 仅剩的脚本级调用在显式 `/agentspace-update` 事务内; `t59` 用标记脚本证明 status 与 mode 都不会触发它 |
 | v1.9.0 | 2026-12-02 | 根 agent 文档沟通增强 — `/agentspace-init` 与 `/agentspace-init-light` 安装的项目根 `AGENTS.md` 以 `## 中文场景沟通` 及 `### 禁词表` 结尾(用户原文, 仅调整标题层级); 两版模板一致, 根模板预算提升到 6144 字节, `t58` 固化段落位置与两条 init 路径。既有工作区不改写(该文件在台账之外) |
 | v1.8.3 | 2026-12-02 | 审计反馈修复包 — doctor 增加快照报告头(HEAD / 脏文件集哈希 / 时间)并按 owner 分组脏文件; 外部引用扫描跳过 `exp/exp_data/`、`data/` 与 `iterations/*/data/`, 新增 `--data-links` 按区域聚合绝对数据软链接; `complete-plan` 在仍有未关闭 iteration 时拒绝; `mode --list` 忽略空行; base-plan 与 register-module 流转补上提交提示; changelog 逐项列出反馈中的已采用 / 1.7-1.8 已覆盖 / 明确不采用 |
 | v1.8.2 | 2026-12-02 | 技能分类与描述瘦身 — 14 个 skill 在 `skills/SKILL-TAXONOMY.md` 中明确为 **active**(仅显式, ≤256 字符, 采用 xskills 固定开头 `Explicit-only: invoked ONLY when …; never auto-triggered.` 加一行身份说明) 或 **passive**(agent 依据 ≤1024 字符的描述自动判断触发); passive 描述保留触发上下文; 已弃用的 `agentspace-parallel` 属于 active, 描述压成最小标签 `Explicit-only: deprecated — absolutely forbidden to use.`; `verify-release [17]` 与 `t56` 把开头与预算变成门禁; dogfood 发现并修复 `revise-iteration.sh` / doctor 的列错位。仅插件侧变更, 8a 更新两个工作区脚本, 用户内容不变 |

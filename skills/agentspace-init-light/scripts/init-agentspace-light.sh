@@ -82,12 +82,7 @@ echo "== AGENTSPACE initialized (light — plan module only) =="
 echo "Location: $TARGET"
 echo "First commit: $(git -C "$TARGET" log --oneline -1)"
 echo
-echo "== Self-check (doctor) =="
-if "$TARGET/scripts/doctor.sh"; then
-  echo "init consistency ✓"
-else
-  echo "NOTICE: doctor reported issues (see the output above) — fix them before you start using the workspace"
-fi
+echo "Verification is explicit: run /agentspace-doctor (or scripts/doctor.sh) when you want a full audit."
 echo
 echo "Next steps:"
 echo "  1. Fill AGENTSPACE/AGENTS.md 'Project Overview' and 'Host Repositories'"
