@@ -149,10 +149,10 @@ assert_contains "$WS/AGENTS.md" "default to the host agent's native worktree fea
 assert_not_contains "$WS/AGENTS.md" "多 plan 并行开发走 agentspace-parallel skill"
 
 # --- F. README bilingual sync -----------------------------------------------
-assert_contains "$REPO/README.md" '| `agentspace-parallel` | **Deprecated (v1.7.0)**'
-assert_contains "$REPO/README.md" "| v1.7.0 |"
-assert_contains "$REPO/README.zh-CN.md" '| `agentspace-parallel` | **已弃用(v1.7.0)**'
-assert_contains "$REPO/README.zh-CN.md" "| v1.7.0 |"
+assert_contains "$REPO/README.md" '`agentspace-parallel`** — **deprecated (v1.7.0)**'
+assert_contains "$REPO/README.md" "- **v1.7.0**"
+assert_contains "$REPO/README.zh-CN.md" '`agentspace-parallel`** — **已弃用(v1.7.0)**'
+assert_contains "$REPO/README.zh-CN.md" "- **v1.7.0**"
 
 # --- G. changelog <-> archived asset <-> v1.0.0 history integrity ------------
 # The v1.7.0 changelog's fenced replacement was the asset line of the Chinese

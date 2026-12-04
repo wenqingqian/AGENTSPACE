@@ -575,8 +575,8 @@ EOF
 echo "[10] README release history"
 if [ -n "$LATEST" ]; then
   for f in README.md README.zh-CN.md; do
-    if ! grep -Fq "| v${LATEST#v} |" "$ROOT/$f"; then
-      echo "  [issue] $f Release History is missing the v${LATEST#v} row (maintained by hand, keep it in sync with releases)"
+    if ! grep -Fq -- "- **v${LATEST#v}**" "$ROOT/$f"; then
+      echo "  [issue] $f Release History is missing the v${LATEST#v} entry (maintained by hand, keep it in sync with releases)"
       issues=$((issues+1))
     fi
   done
