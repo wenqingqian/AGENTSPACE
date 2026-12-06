@@ -35,6 +35,7 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 - 管理表: `plan.md`、`iterations.md`、`exp.md`、`notes.md`、`data.md`、`register.md`
 - 环境: `env.md` — 全量阅读; 它是唯一事实源。过期的 `tests.md` 指针或空环境表是当前态问题
 - 条目: `plan/todo/*.md`、`plan/done/*.md`、`iterations/iteration_NNNN/readme.md`、`exp/todo/*.md`、`exp/doing/*.md`、`exp/done/*.md`、`notes/*.md`、`templates/*.md`
+- handoff: `handoff/index.md` + `handoff/handoff_*.md` — curated 各节全量阅读(How to resume 到 References); `Recent window` 仅在需要精确证据时检索 — 它是机械 transcript 摘录, 不是第二份摘要。文件被 gitignore, git status 不会显示它们
 - 范围内的文件缺失时(如从未启用按需模块的工作区没有 `data.md`): 记为蓝级观察 — 不升级为红/黄
 - 宿主根 `AGENTS.md` — 其中的 AGENTSPACE 区块: 只做内部一致性(规则与硬规则存在且不互相矛盾、Layout 节与实际布局一致)。**不要**与插件侧模板比对 — 用户项目中插件开发数据禁读
 - `utils/`、`tests/` — 只做与入口表的存在性/结构对应(如 `utils.md` ↔ `utils/`); `scripts/` — 与架构契约(`AGENTS.md` 的 Layout 节 + `.agentspace-architecture.json`)对应, 因为 `scripts/` 没有入口表; 不对脚本做文字审查

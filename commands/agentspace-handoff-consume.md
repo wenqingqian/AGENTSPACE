@@ -1,11 +1,11 @@
 ---
-description: "Consume a one-shot AGENTSPACE handoff (read, then delete; --keep preserves)."
-argument-hint: "[--name <name>] [--keep]"
+description: "Consume a layered handoff (read, reconcile, then delete/keep/archive)."
+argument-hint: "[--name <name>] [--keep|--archive]"
 skills: agentspace-handoff
 ---
 
-Use the `agentspace-handoff` skill (consume flow) to read a handoff and rebuild session context.
+Use the `agentspace-handoff` skill (consume flow). With no `--name`, run `--list` and ask which handoff to consume.
 
-Consume flow: run `AGENTSPACE/scripts/handoff.sh --list` (or specify `--name`), read the handoff file fully, build context from it, then run `AGENTSPACE/scripts/handoff.sh --consume --name <name>` to delete the file and its index row (`--keep` preserves both).
+Read the file fully in order: How to resume → Objective & constraints → Current state → Session evolution → Next steps; then Decisions, Dead ends, Files & verification, References. Treat Recent window as evidence, not a document to recite. Reconcile with the workspace first (`status.sh` in AGENTSPACE mode, `git status`/`git log` standalone); the workspace wins on conflict. After reading, run `--consume --name <name>` — default deletes the file and index row; `--keep` preserves both; `--archive` moves the file to `handoff/archive/` and removes the row.
 
 $ARGUMENTS

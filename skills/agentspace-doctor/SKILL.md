@@ -35,7 +35,7 @@ Run `AGENTSPACE/scripts/doctor.sh [--fix] [--data-links]` first. Its output is t
 - Management tables: `plan.md`, `iterations.md`, `exp.md`, `notes.md`, `data.md`, `register.md`
 - Environment: `env.md` — read fully; it is the single source of truth. A stale `tests.md` pointer or an empty environment table is a current-state finding
 - Entries: `plan/todo/*.md`, `plan/done/*.md`, `iterations/iteration_NNNN/readme.md`, `exp/todo/*.md`, `exp/doing/*.md`, `exp/done/*.md`, `notes/*.md`, `templates/*.md`
-- Handoffs: `handoff/index.md` + `handoff/handoff_*.md` — read fully (the session-resume entry; the files are gitignored, so git status will not surface them)
+- Handoffs: `handoff/index.md` + `handoff/handoff_*.md` — read the curated sections fully (How to resume through References); read the `Recent window` only when a claim needs exact evidence — it is a mechanical transcript excerpt, not a second summary. The files are gitignored, so git status will not surface them
 - If a scoped file is absent (e.g. `data.md` in a workspace that never enabled the on-demand module): note the absence as a blue observation — do not escalate to red/yellow
 - Host root `AGENTS.md` — the AGENTSPACE section: internal consistency only (rules and hard rules present and non-contradictory, the Layout section matches the workspace layout). Do NOT diff against plugin-side templates — plugin dev data is off-limits in user projects
 - `utils/`, `tests/` — existence/structure correspondence with their entry tables only (e.g. `utils.md` ↔ `utils/`); `scripts/` — correspondence with the architecture contract (`AGENTS.md` Layout section + `.agentspace-architecture.json`), since `scripts/` has no entry table; do NOT prose-review scripts

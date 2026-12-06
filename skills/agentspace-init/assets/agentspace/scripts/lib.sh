@@ -1262,13 +1262,16 @@ as_commit_hint() {
   echo "  git -C \"$AS_ROOT\" add $* && git -C \"$AS_ROOT\" commit -m \"$msg\""
 }
 
-# Fill template placeholders {{ID}} {{TITLE}} {{DATE}} {{PLAN_ID}} {{NAME}} {{PURPOSE}}.
+# Fill template placeholders {{ID}} {{TITLE}} {{DATE}} {{PLAN_ID}} {{NAME}} {{PURPOSE}}
+# plus the handoff profile fields {{PROFILE}} {{BUDGET}} {{TOKENS}} {{SOURCE}} {{EVENTS}} {{SOURCE_TOKENS}}.
 # Usage: PH_ID=.. PH_TITLE=.. as_fill_template <src> <dst>
 # Intentionally direct (no tmp+mv): dst is always a NEW file — there is no
 # existing content that a crash could truncate.
 as_fill_template() {
   PH_ID="${PH_ID:-}" PH_TITLE="${PH_TITLE:-}" PH_DATE="${PH_DATE:-}" \
   PH_PLAN_ID="${PH_PLAN_ID:-}" PH_NAME="${PH_NAME:-}" PH_PURPOSE="${PH_PURPOSE:-}" \
+  PH_PROFILE="${PH_PROFILE:-}" PH_BUDGET="${PH_BUDGET:-}" PH_TOKENS="${PH_TOKENS:-}" \
+  PH_SOURCE="${PH_SOURCE:-}" PH_EVENTS="${PH_EVENTS:-}" PH_SOURCE_TOKENS="${PH_SOURCE_TOKENS:-}" \
   awk '
     function esc(s) { gsub(/\\/, "\\\\", s); gsub(/&/, "\\\\&", s); return s }
     {
@@ -1279,6 +1282,12 @@ as_fill_template() {
       gsub(/{{PLAN_ID}}/, esc(ENVIRON["PH_PLAN_ID"]), line)
       gsub(/{{NAME}}/, esc(ENVIRON["PH_NAME"]), line)
       gsub(/{{PURPOSE}}/, esc(ENVIRON["PH_PURPOSE"]), line)
+      gsub(/{{PROFILE}}/, esc(ENVIRON["PH_PROFILE"]), line)
+      gsub(/{{BUDGET}}/, esc(ENVIRON["PH_BUDGET"]), line)
+      gsub(/{{TOKENS}}/, esc(ENVIRON["PH_TOKENS"]), line)
+      gsub(/{{SOURCE}}/, esc(ENVIRON["PH_SOURCE"]), line)
+      gsub(/{{EVENTS}}/, esc(ENVIRON["PH_EVENTS"]), line)
+      gsub(/{{SOURCE_TOKENS}}/, esc(ENVIRON["PH_SOURCE_TOKENS"]), line)
       print line
     }
   ' "$1" > "$2"

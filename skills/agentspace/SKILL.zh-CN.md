@@ -17,7 +17,7 @@ description: "面向已有 AGENTSPACE/ 目录项目的 AGENTSPACE 工作区流�
 
 确保以下文件的内容在当前上下文中; 不确定(如 compact 之后)或**做任何状态变更前**, 先重新读取: `AGENTSPACE/AGENTS.md`(模块规则与纪律)、`AGENTSPACE/env.md`(实验环境)、`AGENTSPACE/iterations.md`(迭代状态)。
 
-恢复序列(会话开始/状态不确定时): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md`(任务相关时) → `exp.md`(有登记实验时)。续接会话: 有 handoff 时先消费最新的一份(`handoff/index.md`); 否则读 `iterations/latest/readme.md` 的"当前状态 · 下一步"。
+恢复序列(会话开始/状态不确定时): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md`(任务相关时) → `exp.md`(有登记实验时)。续接会话: 若 `handoff/index.md` 有等待的 handoff, 提议消费最新的一份(绝不自动消费——handoff skill 仅显式); 否则读 `iterations/latest/readme.md` 的"当前状态 · 下一步"。
 
 ## 2. 命令与约定
 

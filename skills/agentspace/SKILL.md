@@ -17,7 +17,7 @@ Never auto-initialize AGENTSPACE — only the explicit `/agentspace-init` can.
 
 Keep the content of these files in context; when unsure (e.g. after a compaction) or **before any state change**, re-read them: `AGENTSPACE/AGENTS.md` (module rules and discipline), `AGENTSPACE/env.md` (environment), `AGENTSPACE/iterations.md` (iteration status).
 
-Recovery sequence (session start / uncertain state): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` (task-related) → `exp.md` (experiments enrolled). Resuming a session: with a handoff, consume the newest one first (`handoff/index.md`); otherwise read "Current state · next steps" in `iterations/latest/readme.md`.
+Recovery sequence (session start / uncertain state): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` (task-related) → `exp.md` (experiments enrolled). Resuming a session: if `handoff/index.md` lists a pending handoff, offer to consume the newest one (never auto-consume — the handoff skill is explicit-only); otherwise read "Current state · next steps" in `iterations/latest/readme.md`.
 
 ## 2. Commands and Conventions
 
