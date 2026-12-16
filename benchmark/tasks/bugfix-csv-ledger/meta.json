@@ -1,0 +1,18 @@
+{
+  "id": "bugfix-csv-ledger",
+  "type": "bugfix",
+  "title": "CSV bank-statement import and ledger engine",
+  "timeout_minutes": 90,
+  "bugs": [
+    {"id": "B1", "title": "Doubled quotes inside quoted fields are swallowed"},
+    {"id": "B2", "title": "Embedded newlines split CSV records"},
+    {"id": "B3", "title": "Byte-order mark leaks into the first header cell"},
+    {"id": "B4", "title": "CRLF leaves carriage returns in parsed fields"},
+    {"id": "B5", "title": "Decimal comma treated as a thousands separator"},
+    {"id": "B6", "title": "Parenthesized amounts lose their negative sign"},
+    {"id": "B7", "title": "Duplicate fingerprint omits account and date"},
+    {"id": "B8", "title": "Slash dates are parsed month-first"},
+    {"id": "B9", "title": "Category rules apply last-match instead of first-match"},
+    {"id": "B10", "title": "Running balance accumulates rounded amounts"}
+  ]
+}

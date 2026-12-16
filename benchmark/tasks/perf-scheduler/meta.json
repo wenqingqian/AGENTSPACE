@@ -1,0 +1,15 @@
+{
+  "id": "perf-scheduler",
+  "type": "perf",
+  "title": "Weighted interval scheduling and overlap analytics",
+  "timeout_minutes": 90,
+  "target_speedup": 10,
+  "baseline_runs": 3,
+  "final_runs": 3,
+  "protected_files": [
+    "bench.py",
+    "tests/test_intervals.py",
+    "tests/test_selection.py",
+    "tests/test_overlap.py"
+  ]
+}

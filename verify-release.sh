@@ -17,6 +17,7 @@
 #   [16] AGENTS.md asset snapshots (every archive from v1.7.1; newest = assets)
 #   [17] context budget (AGENTS.md sizes, daily skill lines, descriptions)
 #   [18] shipped entry-file links (nothing broken beyond the allowlist)
+#   [19] benchmark note (report-only: new release line due / not due)
 # Usage: bash verify-release.sh
 set -euo pipefail
 # Byte-exact, locale-independent semantics for the whole gate (grep/sed/python
@@ -894,6 +895,24 @@ if [ "$SHIPPED_NOW" != "$SHIPPED_ALLOW" ]; then
   echo "  [issue] shipped entry files carry a broken link outside the allowlist (iterations.md -> iterations/latest):"
   printf '%s\n' "$SHIPPED_NOW" | sed 's/^/    /'
   issues=$((issues+1))
+fi
+
+# --- [19] benchmark note (report-only) --------------------------------------
+# A new release line (x.y) should be evaluated by benchmark/run-bench.sh; patch
+# releases never trigger it. This is deliberately a note, not an issue: a full
+# benchmark needs a model and hours, and the release owner decides when to spend
+# that. The state file makes skipping visible.
+echo "[19] benchmark note"
+if [ -f "$ROOT/benchmark/lib/gate.sh" ]; then
+  BENCH_RC=0
+  BENCH_OUT="$(bash "$ROOT/benchmark/lib/gate.sh" check 2>&1)" || BENCH_RC=$?
+  case "$BENCH_RC" in
+    0) echo "  [note] $BENCH_OUT — run: bash benchmark/run-bench.sh --if-due (main + handoff tracks)" ;;
+    3) echo "  [note] $BENCH_OUT" ;;
+    *) echo "  [note] benchmark gate check failed (exit $BENCH_RC): $BENCH_OUT" ;;
+  esac
+else
+  echo "  [note] benchmark harness not present"
 fi
 
 # --- summary ----------------------------------------------------------------

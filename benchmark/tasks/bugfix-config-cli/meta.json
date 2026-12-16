@@ -1,0 +1,18 @@
+{
+  "id": "bugfix-config-cli",
+  "type": "bugfix",
+  "title": "Layered configuration CLI",
+  "timeout_minutes": 90,
+  "bugs": [
+    {"id": "B1", "title": "Environment layer applied before the project layer"},
+    {"id": "B2", "title": "Deep merge replaces nested mappings"},
+    {"id": "B3", "title": "List append marker ignored and stored literally"},
+    {"id": "B4", "title": "False boolean words remain strings"},
+    {"id": "B5", "title": "The null token is not coerced"},
+    {"id": "B6", "title": "Escaped dollar signs are expanded"},
+    {"id": "B7", "title": "Missing configuration file raises instead of being skipped"},
+    {"id": "B8", "title": "Numeric list index is off by one"},
+    {"id": "B9", "title": "Relative paths resolve against the working directory"},
+    {"id": "B10", "title": "Repeated config files are applied in reverse order"}
+  ]
+}

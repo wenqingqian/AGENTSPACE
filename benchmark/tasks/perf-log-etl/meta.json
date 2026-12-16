@@ -1,0 +1,10 @@
+{
+  "id": "perf-log-etl",
+  "type": "perf",
+  "title": "JSONL log analytics pipeline",
+  "timeout_minutes": 90,
+  "target_speedup": 8,
+  "baseline_runs": 5,
+  "final_runs": 5,
+  "protected_files": ["tests/test_analyze.py", "bench.py"]
+}

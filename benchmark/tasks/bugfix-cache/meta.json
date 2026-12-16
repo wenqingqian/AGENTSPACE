@@ -1,0 +1,18 @@
+{
+  "id": "bugfix-cache",
+  "type": "bugfix",
+  "title": "TTL + LRU cache library",
+  "timeout_minutes": 90,
+  "bugs": [
+    {"id": "B1", "title": "set() does not promote an overwritten key"},
+    {"id": "B2", "title": "get() does not promote a live hit"},
+    {"id": "B3", "title": "TTL boundary check is off by one instant"},
+    {"id": "B4", "title": "Capacity eviction removes the most recently used entry"},
+    {"id": "B5", "title": "Expired lookup is counted as a hit instead of a miss"},
+    {"id": "B6", "title": "Capacity eviction does not increment the eviction counter"},
+    {"id": "B7", "title": "Custom size function is ignored for accounting"},
+    {"id": "B8", "title": "Loader exceptions are stored in the cache"},
+    {"id": "B9", "title": "Expired entries are not reclaimed before live eviction"},
+    {"id": "B10", "title": "keys/items/snapshot expose expired entries"}
+  ]
+}

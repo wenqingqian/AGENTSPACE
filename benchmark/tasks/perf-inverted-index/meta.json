@@ -1,0 +1,10 @@
+{
+  "id": "perf-inverted-index",
+  "type": "perf",
+  "title": "Inverted index and query engine",
+  "timeout_minutes": 90,
+  "target_speedup": 10,
+  "baseline_runs": 5,
+  "final_runs": 5,
+  "protected_files": ["tests/test_search.py", "bench.py"]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "perf-graph-query",
+  "type": "perf",
+  "title": "Directed graph reachability and shortest paths",
+  "timeout_minutes": 90,
+  "target_speedup": 15,
+  "baseline_runs": 5,
+  "final_runs": 5,
+  "protected_files": [
+    "bench.py",
+    "tests/test_loader.py",
+    "tests/test_paths.py",
+    "tests/test_batch.py"
+  ]
+}

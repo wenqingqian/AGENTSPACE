@@ -1,0 +1,18 @@
+{
+  "id": "bugfix-http-router",
+  "type": "bugfix",
+  "title": "In-process web framework",
+  "timeout_minutes": 90,
+  "bugs": [
+    {"id": "B1", "title": "Wrong method on a known path returns 404 instead of 405"},
+    {"id": "B2", "title": "Path parameters match across slashes"},
+    {"id": "B3", "title": "Plus signs are not decoded in query values"},
+    {"id": "B4", "title": "Repeated query keys keep only the last value"},
+    {"id": "B5", "title": "Middleware chain order is reversed"},
+    {"id": "B6", "title": "Exception handler responses are forced to status 200"},
+    {"id": "B7", "title": "Request header lookup is case-sensitive"},
+    {"id": "B8", "title": "JSON body parsing ignores the content type and error type"},
+    {"id": "B9", "title": "HEAD responses keep a body"},
+    {"id": "B10", "title": "Path parameters are not percent-decoded"}
+  ]
+}

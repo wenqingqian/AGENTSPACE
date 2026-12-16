@@ -1,0 +1,18 @@
+{
+  "id": "bugfix-taskqueue",
+  "type": "bugfix",
+  "title": "Durable file-backed job queue",
+  "timeout_minutes": 90,
+  "bugs": [
+    {"id": "B1", "title": "Successful completion does not release the lease"},
+    {"id": "B2", "title": "Retry backoff uses one extra exponent"},
+    {"id": "B3", "title": "Idempotency dedup ignores completed jobs"},
+    {"id": "B4", "title": "Priority ordering is ascending instead of descending"},
+    {"id": "B5", "title": "Final failure requeues forever instead of dead-lettering"},
+    {"id": "B6", "title": "Recovery deletes expired in-flight jobs"},
+    {"id": "B7", "title": "Store instances cache state and double-claim"},
+    {"id": "B8", "title": "Max attempts boundary is off by one"},
+    {"id": "B9", "title": "Lease remaining time is reported in milliseconds"},
+    {"id": "B10", "title": "Stats count first deliveries as retries"}
+  ]
+}

@@ -141,3 +141,8 @@ echo "  2. Sync assets if files/schemas changed (assets/agentspace/, lib.sh cons
 echo "     verify-release [1b] catches marker drift, but sync manually first"
 echo "  3. bash verify-release.sh   <- release gate"
 echo "  4. Code review -> commit -> push"
+if [ "${NEW%.*}" != "${LATEST%.*}" ]; then
+  echo ""
+  echo "  [benchmark] new release line ${NEW%.*}: run 'bash benchmark/run-bench.sh --if-due' (main + handoff tracks)"
+  echo "              (patch releases skip the benchmark; see benchmark/README.md)"
+fi
