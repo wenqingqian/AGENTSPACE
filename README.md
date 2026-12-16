@@ -2,12 +2,12 @@
 
 [Chinese documentation](README.zh-CN.md)
 
-A cross-platform plugin that gives experiment/iteration-driven projects a git-managed agent workspace.
+A cross-platform plugin that gives experiment/iteration-driven projects a git-managed agent workspace. It records what you plan, what changed, what you measured and what you learned, and keeps that record separate from your code repositories.
 
 How it works:
 
-- **Delivery** — every feature is an agent skill under `skills/`. ZCode additionally gets thin `/agentspace-*` command wrappers.
-- **Full workspace** — `/agentspace-init` (or the `agentspace-init` skill on platforms without commands) creates `AGENTSPACE/` as an independent git repo plus a root `AGENTS.md` guide.
+- **Delivery** — every feature is an agent skill under `skills/`. ZCode additionally gets thin `/agentspace-*` command wrappers. A skill is a packaged instruction set the host agent loads and follows.
+- **Full workspace** — `/agentspace-init` (or the `agentspace-init` skill on platforms without commands) creates `AGENTSPACE/` as an independent git repo plus a root `AGENTS.md` guide. The full workspace contains the plan, iterations, exp, notes, env and handoff modules, plus the register for project-specific modules.
 - **Light workspace** — `/agentspace-init-light` creates the plan module only. `/agentspace-update` expands it to the full shape later.
 - **Ongoing work** — the agent maintains workspace state in sessions involving experiments, code changes or project iteration, and commits at milestones.
 
@@ -19,11 +19,16 @@ A light workspace ships the complete `scripts/` + `templates/` set but only the 
 
 ## Core Concepts
 
+- **The workspace is a ledger.** `AGENTSPACE/` is an independent git repo inside your project. "The ledger" in this README means that repo and the records in it.
 - **Plan → Iteration is strictly one-to-many.** A task becomes one or more plans with a globally incrementing, never reused index. Each iteration is one code/state change step and belongs to exactly one plan.
 - **Base plans are immutable direction anchors.** A direction spanning many plans is anchored once in `plan/base/` under a separate `base:NNNN` counter. Derived plans declare `--base NNNN` lineage. After user review the file is checksum-frozen, and drift from the anchor becomes an explicit user decision.
 - **Entry files are views. The filesystem is the source of truth.** `plan.md` keeps Todo plus the latest 10 Done. `iterations.md` keeps in-progress plus the latest 10 completed. Full history lives in `plan/index.md` and `iterations/index.md`. Only `AGENTSPACE/scripts/` writes indexes.
+- **Modules decide where content goes.** Plan, iterations, exp, notes, env and handoff are created by default. `data/` and `utils/` are enabled on demand. A project-specific module is a self-defined `<name>.md` + `<name>/` pair registered in `register.md`.
+- **Creation needs your confirmation.** The agent proposes plans, iterations and experiment enrollment; it creates them only after you agree. A simple change gets neither a plan nor an iteration.
 - **Content documents are authored by the agent.** Plan docs, iteration readmes and notes use the `templates/` scaffolds.
-- **Experiment data stays local.** `iteration_NNNN/data/` is gitignored regardless of size.
+- **Experiment data stays local.** `iteration_NNNN/data/` and `exp/exp_data/` are gitignored regardless of size.
+- **Two workspace modes.** Hybrid (default) lets the workspace reference data and scripts outside `AGENTSPACE/` as-is. Standalone requires everything the workspace runs on to live inside `AGENTSPACE/`; an external reference is either copied in or exempted through `.agentspace-whitelist`. Switch with `/agentspace-mode`.
+- **Milestone commits.** The workspace commits after each significant state change: a plan, iteration, exp or base-plan transition, a module registration, a note, or an environment change. The agent tells you when it commits.
 - **Commit discipline applies to key code repos.** Key repos are registered in `.agentspace-repos` with user confirmation. Every commit must pass the `commit-check.sh` gate, so bookkeeping ids and experiment artifacts never leak into code repos.
 
 ## Workspace Structure
@@ -31,16 +36,17 @@ A light workspace ships the complete `scripts/` + `templates/` set but only the 
 ```
 <project>/
 ├── AGENTS.md                  # Root guide: project overview + env + key repos + when-to-read rules
-├── worktrees/  .locks/        # deprecated agentspace-parallel lanes & coordination locks (created on demand, gitignored)
+├── worktrees/  .locks/        # worktrees = deprecated parallel lanes; .locks/ = coordination locks (created on demand, gitignored)
 └── AGENTSPACE/                # Independent git repo
     ├── AGENTS.md              # Core entry (English): layout / modules / reading rules / discipline
     ├── plan.md                # Entry: Todo + Done (latest 10) + Base anchors
     ├── plan/{index.md, todo/, done/, base/}   # base/ = immutable direction anchors
     ├── iterations.md          # Entry: in-progress + latest completed (10)
-    ├── iterations/{index.md, latest→, iteration_NNNN/{readme.md, data/}}
+    ├── iterations/{index.md, latest→, iteration_NNNN/{readme.md, data/}}  # latest = symlink to the newest iteration
     ├── exp.md                 # Entry: Todo + Doing + latest completed (10) — one exp = one goal (opt-in enrollment, follow-up rounds fold in, closed goals reopen)
     ├── exp/{index.md, todo/, doing/, done/}   # Manual lifecycle — index links plans/iterations/commits/configs
     ├── exp/exp_data/exp_NNNN/ # Complete local-only experiment record (full logs, gitignored, linked-iteration data copied here)
+    ├── exp/exp_spec/exp_NNNN/ # Tracked experiment configs (the config contract for each exp)
     ├── env.md                 # Experiment environment (container / conda / GPU / dependencies) — the single source of truth
     ├── data.md + data/        # On demand: shared inputs (training sets / model weights / symlinks, gitignored)
     ├── utils.md + utils/      # On demand: reusable tools (plotting / machine status / log analysis...)
@@ -57,32 +63,50 @@ A light workspace ships the complete `scripts/` + `templates/` set but only the 
 
 ## Installation
 
-Install this repository through the plugin mechanism of your platform and enable it. The repository ships native manifests for ZCode, Codex and Kimi. Installation is always performed by the user.
+The plugin runs inside a supported host agent: ZCode, Codex or Kimi. Each host has its own manifest (`.zcode-plugin/plugin.json`, `.codex-plugin/plugin.json`, `kimi.plugin.json`) and a marketplace listing.
+
+Install it through the host's plugin mechanism, from the marketplace or from this repository, then enable it. Installation is always performed by the user.
+
+Requirements: `bash` and `python3` on the machine. The workspace scripts are bash; `python3` powers the doctor checks, the base-plan checksums and several index maintenance scripts.
+
+## Quick Start
+
+1. Install and enable the plugin, then open your project in the host agent.
+2. Run `/agentspace-init` (on hosts without commands, ask the agent to run the `agentspace-init` skill). It creates `AGENTSPACE/`, makes its first commit and writes the root `AGENTS.md`, after asking about the project goal, the environment and the key code repos.
+3. Work as usual. The `agentspace` skill keeps plans, iterations and experiments current and commits the workspace at milestones. `/agentspace-status` shows the overview; the scripts in [Usage](#usage) perform individual transitions by hand.
 
 ## Usage
 
 ### Skills (all platforms)
 
-Skills are the functional delivery unit and behave identically on every supported platform. Each entry below states its trigger. The class model and description budgets live in [skills/SKILL-TAXONOMY.md](skills/SKILL-TAXONOMY.md).
+Skills are the functional delivery unit and behave identically on every supported platform. Each entry below states its trigger:
 
-- **`agentspace`** — automatic (guarded). Daily workspace management in sessions involving experiments, code changes or iteration. It stays out of project-unrelated chat.
-- **`agentspace-init`** — explicit only. Initializes the workspace. This is the only entry and it is idempotent.
+- **Automatic** — the agent loads the skill when the session matches its trigger.
+- **Explicit-only** — the skill runs only when you name it or run its command.
+- **Situational** — the agent loads or offers the skill when the conversation matches a narrower trigger, such as a base-plan request or an experiment mention.
+
+The class model and description budgets live in [skills/SKILL-TAXONOMY.md](skills/SKILL-TAXONOMY.md).
+
+The skills:
+
+- **`agentspace`** — automatic in project sessions. Daily workspace management in sessions involving experiments, code changes or iteration. It stays out of project-unrelated chat.
+- **`agentspace-init`** — explicit only. Initializes the workspace. This is the only initialization entry; when the workspace already exists it reports status instead of re-creating it.
 - **`agentspace-init-light`** — explicit only. Initializes a light workspace with the plan module only. Iterations, exp and the other modules are not created, and `/agentspace-update` expands it later.
-- **`agentspace-update`** — explicit only. Migrates the workspace to the current plugin version. Conservative by default, `--force` for aggressive.
+- **`agentspace-update`** — explicit only. Migrates the workspace to the current plugin version. Conservative by default; `--force` skips the plan confirmation.
 - **`agentspace-doctor`** — explicit only. Deep health check: deterministic consistency, `--minor` per-file review, `--major` cross-history audit and `--fix` tiered repairs.
-- **`agentspace-status`** — explicit only. Status workbench: project overview, current state and soft alerts.
-- **`agentspace-mode`** — explicit only. Switches the workspace mode (hybrid default / standalone) and manages the dependency whitelist.
-- **`agentspace-handoff`** — explicit only. One-shot session handoffs: produces a context snapshot at session close and consumes it (read, then delete) at the next start.
+- **`agentspace-status`** — explicit only. Status workbench: project overview, current state and non-blocking warnings.
+- **`agentspace-mode`** — explicit only. Switches the workspace mode and manages the dependency whitelist. Hybrid (default) allows references outside `AGENTSPACE/` as-is; standalone requires everything the workspace runs on to live inside `AGENTSPACE/`, with external references copied in or whitelisted.
+- **`agentspace-handoff`** — explicit only. Command-driven layered 20–30k context checkpoint: the user invokes `/agentspace-handoff-produce`; the skill runs the extractor/lifecycle internally and writes the structured session summary (evolution line, decisions, dead ends, state, verification) plus a recent transcript window. Start a new session and `/agentspace-handoff-consume`; no platform compact. Works standalone (`.handoff/`) or inside an AGENTSPACE workspace.
 - **`agentspace-base-plan`** — situational: the user asks for a base plan or a direction anchor. Immutable direction anchors in `plan/base/`, with a separate counter and `--base NNNN` lineage. It holds the review gate: the draft is written, the session ends, and the user comments on the file. Activation pins a checksum and freezes the file, and doctor audits it.
-- **`agentspace-exp`** — explicit via `/agentspace-exp`, situational on an experiment mention. Experiment records: one exp = one goal holding a group of rounds. It holds the enrollment gate (opt-in, new goals only, correctness-verification runs are never enrolled). Follow-up rounds fold into the open exp, and a closed goal reopens through `reopen-exp.sh`. Design alignment is delegated to `agentspace-better-exp`, reports to `agentspace-better-exp-report`.
-- **`agentspace-code-clean`** — passive default before every commit in a registered key repo, with an explicit-only active level. Two-level hygiene: `SKILL.md` carries the default rule layer (commit gate, comment MUSTs, commit-text rules, the union of x-code-clean and x-better-commit), and `CLEANUP.md` carries the post-processing procedures (clean past code/comments over any range, rewrite commit messages, rebuild history safely).
-- **`agentspace-parallel`** — **deprecated (v1.7.0)**, kept fix-only. Local PR-like parallel workspaces. Parallel plans default to the host's native worktree feature, and this skill is used only on explicit request or when native worktrees are unsuitable.
+- **`agentspace-exp`** — explicit via `/agentspace-exp`, situational on an experiment mention. Experiment records: one exp = one goal holding a group of rounds. It holds the enrollment gate: opt-in, new goals only, and routine correctness-verification runs are not enrolled by default. Follow-up rounds fold into the open exp, and a closed goal reopens through `reopen-exp.sh`. Design alignment is delegated to `agentspace-better-exp`, reports to `agentspace-better-exp-report`.
+- **`agentspace-code-clean`** — passive default before every commit in a registered key repo, with an explicit-only active level. Two-level hygiene: `SKILL.md` carries the default rule layer (commit gate, comment MUSTs, commit-text rules), and `CLEANUP.md` carries the post-processing procedures (clean past code/comments over any range, rewrite commit messages, rebuild history safely).
+- **`agentspace-parallel`** — **deprecated (v1.7.0)**, kept for compatibility with bug fixes only. Local parallel workspaces with a pull-request-like merge-back. Parallel plans default to the host's native worktree feature, and this skill is used only on explicit request or when native worktrees are unsuitable.
 - **`agentspace-better-exp`** — situational: after the user opts into recording an experiment. Pre-launch experiment-design interrogation across five axes: scope, baseline/control fairness, measurement accuracy, data completeness, reproducibility/stopping. One question at a time, each with a recommended answer.
-- **`agentspace-better-exp-report`** — situational: writing a report, summary or figures from recorded experiment data. Figure and prose standards: reuse project plotting tools, colorblind-safe palette, error bars with stated n. Self-containment is the core prose rule.
+- **`agentspace-better-exp-report`** — situational: writing a report, summary or figures from recorded experiment data. Figure and prose standards: reuse project plotting tools, colorblind-safe palette, error bars with stated n. Self-containment is the core prose rule: the report must read on its own without the session that produced it.
 
 ### Commands (ZCode convenience)
 
-On ZCode, each explicit skill also has a slash command. The command delegates to the skill through its `skills:` frontmatter. On platforms without slash commands, ask the agent directly, for example: "run the agentspace-doctor skill with --minor".
+On ZCode, the common explicit workflows have slash commands. Each command delegates to the skill named in its `skills:` frontmatter. On platforms without slash commands, ask the agent directly, for example: "run the agentspace-doctor skill with --minor".
 
 ```text
 /agentspace-init                                # initialize          (skill agentspace-init)
@@ -92,8 +116,8 @@ On ZCode, each explicit skill also has a slash command. The command delegates to
 /agentspace-status                              # status workbench    (skill agentspace-status)
 /agentspace-mode                                # mode control        (skill agentspace-mode)
 /agentspace-exp [title]                         # record an experiment: enrollment gate + lifecycle (skill agentspace-exp)
-/agentspace-handoff-produce [--name <name>] [--description <text>]  # session close (skill agentspace-handoff)
-/agentspace-handoff-consume [--name <name>] [--keep]                # session start (skill agentspace-handoff)
+/agentspace-handoff-produce [--name <name>] [--description <text>]  # context checkpoint (skill agentspace-handoff)
+/agentspace-handoff-consume [--name <name>] [--keep | --archive]   # new session start (skill agentspace-handoff)
 ```
 
 After initialization, the agent uses these scripts. You can run the same commands yourself:
@@ -106,19 +130,19 @@ AGENTSPACE/scripts/complete-plan.sh 1 done "reproduction successful"
 AGENTSPACE/scripts/new-exp.sh "latency benchmark" --plan 1 --iteration 1     # opt-in experiment record (configs → exp/exp_spec/), one exp = one goal
 AGENTSPACE/scripts/complete-exp.sh 1 done "baseline 42ms vs optimized 31ms" --commit "myrepo@a1b2c3d"
 AGENTSPACE/scripts/reopen-exp.sh 1 "late follow-up"                          # a closed goal takes follow-up rounds by reopening, never a new exp
-AGENTSPACE/scripts/status.sh <plugin-version>   # status summary (the version is optional, pass it to see drift)
+AGENTSPACE/scripts/status.sh [plugin-version]   # status summary (the version is optional, pass it to see drift)
 AGENTSPACE/scripts/doctor.sh                    # consistency check / repair
 ```
 
 - **Plan titles** must yield a compliant filename slug: lowercase English words, digits and single hyphens only. Spaces become hyphens. Titles with CJK, uppercase or punctuation are refused before anything is written and never consume an id. Iteration titles are free-form.
-- **Handoffs** work in any session, with or without in-progress plans. `/agentspace-handoff-produce` names the snapshot semantically, and conflicts are refused, never auto-renamed. Doctor audits residue consistency and reports staleness (unconsumed for more than 7 days) without deleting anything. `AGENTSPACE/scripts/status.sh` lists pending handoffs.
+- **Handoffs** are command-driven: the user invokes `/agentspace-handoff-produce` whenever they want a compressed checkpoint; the skill runs the extractor/lifecycle internally, names the snapshot semantically (conflicts are refused, never auto-renamed), fills the 20–30k layered file and writes the index after check/finalize. They work in any session, with or without in-progress plans, and standalone in `./.handoff/` outside AGENTSPACE. After produce, start a new session and `/agentspace-handoff-consume`; do not use platform compact. Doctor audits residue consistency and reports staleness (unconsumed for more than 7 days) without deleting anything. `AGENTSPACE/scripts/status.sh` lists pending handoffs. Consume reads first; default deletes, `--keep` preserves both file and row, `--archive` moves the file to `handoff/archive/` and removes the row.
 
 ## Key Code Repos & Commit Discipline
 
 Experiment projects typically have one or more key code repos alongside the workspace. AGENTSPACE keeps the code repos clean while all bookkeeping stays in the workspace:
 
-- **Registry** — key repos are registered in `AGENTSPACE/.agentspace-repos`, one path per line. Registration and removal require explicit user confirmation and are written only by `scripts/repos.sh`.
-- **Commit gate (MUST)** — before any `git commit` in a registered repo, run `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and commit only on PASS. The gate blocks:
+- **Registry** — key repos are registered in `AGENTSPACE/.agentspace-repos`, one path per line (project-root-relative, or absolute outside the tree). Registration and removal require explicit user confirmation and are written only by `scripts/repos.sh`.
+- **Commit gate (MUST)** — before any `git commit` in a registered repo, run `AGENTSPACE/scripts/commit-check.sh <repo-path> "<message>"` and commit only on PASS. The path is the registered repository; a worktree of it (from the deprecated parallel skill) is recognized through its main checkout. The gate blocks:
   - bookkeeping ids (`plan:NNNN`, `base:NNNN`, `iteration_NNNN`, `exp_NNNN` and variant spellings) in the message and in added code/comment lines.
   - experiment-output signatures (`events.out.tfevents.*`, top-level `wandb/`, `mlruns/`, `lightning_logs/`).
   - blobs of 50 MB or more.
@@ -148,7 +172,7 @@ commands/                         # ZCode slash commands (thin wrappers delegati
 ├── agentspace-handoff-produce.md
 └── agentspace-handoff-consume.md
 skills/                           # The functional unit, portable across platforms
-├── agentspace/                   # Daily management (automatic, guarded)
+├── agentspace/                   # Daily management (automatic, project-scoped)
 ├── agentspace-init/              # Initialization (explicit only) + init script + all template assets
 ├── agentspace-init-light/        # Light initialization (explicit only), plan module only + init script + light assets
 ├── agentspace-update/            # Update/migration (explicit only) + version archives + DEVELOPMENT.md
@@ -158,16 +182,17 @@ skills/                           # The functional unit, portable across platfor
 ├── agentspace-handoff/           # Session handoffs (explicit only)
 ├── agentspace-exp/               # Experiment records: enrollment gate + lifecycle (trigger, command /agentspace-exp)
 ├── agentspace-code-clean/        # Two-level hygiene for registered key repos: passive rules in SKILL.md + explicit-only CLEANUP procedures
-├── agentspace-parallel/          # Local PR-like parallel workspaces (deprecated since v1.7.0)
+├── agentspace-parallel/          # Local parallel workspaces with a pull-request-like merge-back (deprecated since v1.7.0)
 ├── agentspace-better-exp/        # Experiment-design interrogation (situational)
 └── agentspace-better-exp-report/ # Experiment report/figure writing guidance (situational)
 tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  push-retry.sh   # Release tooling (repo-side, not part of the plugin)
+benchmark/                                                                                  # Release-line benchmark: long-horizon tasks, baseline vs AGENTSPACE (repo-side)
 ```
 
 ## Version Management
 
 - **Archive** — every plugin version stores a `CHANGELOG.md` + `architecture.json` under `skills/agentspace-update/versions/`, and `/agentspace-update` migrates workspaces from these archives.
-- **Preflight** — a read-only script refuses to run unless the ledger is clean, is its own git repo and is not newer than the plugin. Nothing is written on refusal.
+- **Preflight** — a read-only script refuses to run unless the workspace (ledger) is clean, is its own git repo, and its version is not newer than the plugin's. Nothing is written on refusal.
 - **Apply** — deterministic scripts replace plugin-managed files, sync `AGENTS.md` and verify the result.
 - **Atomicity** — a failure at any step rolls the workspace back.
 - **Modes** — conservative (default) confirms the plan before touching anything, and `--force` skips that confirmation.

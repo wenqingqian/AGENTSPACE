@@ -2,12 +2,12 @@
 
 [English documentation](README.md)
 
-跨平台插件, 为实验/迭代型项目提供 git 管理的 agent 工作区。
+跨平台插件, 为实验/迭代型项目提供 git 管理的 agent 工作区。它记录你计划做什么、改了什么、测出了什么、学到了什么, 并让这份记录与代码仓库分离。
 
 工作方式:
 
-- **交付** — 全部功能以 `skills/` 下的 agent skill 交付。ZCode 额外提供轻量的 `/agentspace-*` 命令包装。
-- **完整工作区** — `/agentspace-init`(无命令的平台运行 `agentspace-init` skill)创建独立的 `AGENTSPACE/` git 仓库, 并在项目根写入 `AGENTS.md` 引导文件。
+- **交付** — 全部功能以 `skills/` 下的 agent skill 交付。ZCode 额外提供轻量的 `/agentspace-*` 命令包装。skill 是宿主 agent 加载并遵循的成套指令。
+- **完整工作区** — `/agentspace-init`(无命令的平台运行 `agentspace-init` skill)创建独立的 `AGENTSPACE/` git 仓库, 并在项目根写入 `AGENTS.md` 引导文件。完整工作区包含 plan、iterations、exp、notes、env 与 handoff 模块, 以及登记项目自定义模块的 register。
 - **轻量工作区** — `/agentspace-init-light` 只创建 plan 模块, 之后可用 `/agentspace-update` 扩展为完整工作区。
 - **日常维护** — agent 在涉及实验、代码改动或项目迭代的会话中维护工作区状态, 并在里程碑提交。
 
@@ -19,11 +19,16 @@
 
 ## 核心概念
 
+- **工作区就是台账。** `AGENTSPACE/` 是项目内独立的 git 仓库; 本文所说的"台账"就是这个仓库及其中的记录。
 - **plan → iteration 严格一对多。** 一个任务写成一个或多个 plan, 索引全局递增且永不复用。每个 iteration 是一次代码/状态变更, 必属且仅属一个 plan。
 - **基准计划是不可变方向锚点。** 跨多个 plan 的方向在 `plan/base/` 锚定一次, 使用独立的 `base:NNNN` 计数。派生 plan 通过 `--base NNNN` 声明归属。用户审核后文件按校验和冻结, 偏离锚点成为必须交用户决断的显性事件。
 - **入口是视图, 文件系统是真源。** `plan.md` 只维护 Todo 与最近 10 条 Done。`iterations.md` 只维护进行中与最近 10 条完成。完整历史在 `plan/index.md` 与 `iterations/index.md`。所有索引只由 `AGENTSPACE/scripts/` 改写。
+- **模块决定内容放在哪里。** plan、iterations、exp、notes、env 与 handoff 默认创建; `data/` 与 `utils/` 按需启用; 项目自定义模块是自行定义的 `<name>.md` + `<name>/`, 登记在 `register.md`。
+- **创建需要用户确认。** agent 先提议 plan、iteration 与实验登记, 得到同意后才创建。简单改动不建 plan, 也不建 iteration。
 - **内容文档由 agent 撰写。** plan 文档、iteration readme 与 notes 使用 `templates/` 模板生成。
-- **实验产物全量本地保存。** `iteration_NNNN/data/` 已 gitignore, 不计大小都不入 git。
+- **实验产物全量本地保存。** `iteration_NNNN/data/` 与 `exp/exp_data/` 已 gitignore, 不计大小都不入 git。
+- **两种工作区模式。** hybrid(默认)允许工作区按原样引用 `AGENTSPACE/` 之外的数据与脚本。standalone 要求工作区运行所依赖的一切都位于 `AGENTSPACE/` 内; 外部引用要么复制进来, 要么通过 `.agentspace-whitelist` 豁免。用 `/agentspace-mode` 切换。
+- **里程碑提交。** 每次重要状态变化后工作区提交一次: plan、iteration、exp 或基准计划的流转, 模块登记, note 写入, 环境变化。提交时 agent 会告知用户。
 - **commit 规范覆盖关键代码仓库。** 关键仓库经用户确认后登记在 `.agentspace-repos`。每次 commit 必须先通过 `commit-check.sh` 门, 记账 id 与实验产物永不泄漏进代码仓库。
 
 ## 工作区结构
@@ -31,16 +36,17 @@
 ```
 <项目>/
 ├── AGENTS.md                  # 根引导(英文): Project Background + Experiment Environment + Key Code Repositories + 读取规则
-├── worktrees/  .locks/        # 已弃用的 agentspace-parallel 泳道与协同锁(按需创建, gitignore)
+├── worktrees/  .locks/        # worktrees = 已弃用的并行泳道; .locks/ = 协同锁(按需创建, gitignore)
 └── AGENTSPACE/                # 独立 git 仓库
     ├── AGENTS.md              # 核心入口(英文): Layout / Modules / Reading Rules / Discipline
     ├── plan.md                # 入口: Todo + Done(最近 10 条) + Base 基准计划
     ├── plan/{index.md, todo/, done/, base/}   # base/ = 不可变方向锚点
     ├── iterations.md          # 入口: 进行中 + 最近完成(10 条)
-    ├── iterations/{index.md, latest→, iteration_NNNN/{readme.md, data/}}
+    ├── iterations/{index.md, latest→, iteration_NNNN/{readme.md, data/}}  # latest = 指向最新 iteration 的软连接
     ├── exp.md                 # 入口: Todo + Doing + 最近完成(10 条) — 一个 exp = 一个大目标(主动登记, 后续轮次归并, 已关闭的可重开)
     ├── exp/{index.md, todo/, doing/, done/}   # 实验手册生命周期 — 索引关联 plan/iteration/commit 点/配置
     ├── exp/exp_data/exp_NNNN/ # 完整实验记录(全量日志, 本机保存, gitignore, 关联 iteration 的 data/ 复制至此)
+    ├── exp/exp_spec/exp_NNNN/ # 纳入 git 的实验配置(每个 exp 的配置契约)
     ├── env.md                 # 实验环境(容器 / conda / GPU / 依赖) — 唯一事实来源
     ├── data.md + data/        # 按需: 公用输入(训练集 / 权重 / 软连接, gitignore)
     ├── utils.md + utils/      # 按需: 复用工具(做图 / 机器状态 / 日志分析…)
@@ -57,32 +63,50 @@
 
 ## 安装
 
-通过所在平台支持的插件机制安装并启用本仓库。仓库自带 ZCode、Codex 与 Kimi 的原生清单。安装始终由用户执行。
+插件运行在受支持的宿主 agent 中: ZCode、Codex 或 Kimi。每个宿主各有原生清单(`.zcode-plugin/plugin.json`、`.codex-plugin/plugin.json`、`kimi.plugin.json`)与市场条目。
+
+通过宿主的插件机制安装(市场或本仓库), 然后启用。安装始终由用户执行。
+
+运行要求: 机器上需要有 `bash` 与 `python3`。工作区脚本是 bash; `python3` 负责 doctor 检查、基准计划的校验和与若干索引维护脚本。
+
+## 快速开始
+
+1. 安装并启用插件, 在宿主 agent 中打开项目。
+2. 运行 `/agentspace-init`(无命令的宿主让 agent 运行 `agentspace-init` skill)。它会先询问项目目标、运行环境与关键代码仓库, 然后创建 `AGENTSPACE/`、做首次提交并写入项目根 `AGENTS.md`。
+3. 照常工作。`agentspace` skill 维护 plan、iteration 与实验的当前状态, 并在里程碑提交工作区。`/agentspace-status` 查看总览; [使用](#使用)一节的脚本可手动执行各个流转。
 
 ## 使用
 
 ### Skill(全平台)
 
-Skill 是功能交付单元, 在所有受支持平台上行为一致。每条开头写明触发方式。分类模型与描述预算见 [skills/SKILL-TAXONOMY.md](skills/SKILL-TAXONOMY.md)。
+Skill 是功能交付单元, 也是宿主 agent 加载并遵循的成套指令, 在所有受支持平台上行为一致。每条开头写明触发方式:
 
-- **`agentspace`** — 自动(带守卫)。涉及实验、代码改动或迭代的会话中的日常管理。项目无关的会话不介入。
-- **`agentspace-init`** — 仅显式。初始化工作区。这是唯一入口, 幂等。
+- **自动** — 会话匹配触发条件时由 agent 加载。
+- **仅显式** — 只有用户点名该 skill 或运行其命令时才执行。
+- **场景** — 对话匹配较窄的触发条件(如请求基准计划、提到实验)时, agent 加载或提议它。
+
+分类模型与描述预算见 [skills/SKILL-TAXONOMY.md](skills/SKILL-TAXONOMY.md)。
+
+各 skill:
+
+- **`agentspace`** — 自动, 限定在项目会话。涉及实验、代码改动或迭代的会话中的日常管理。项目无关的会话不介入。
+- **`agentspace-init`** — 仅显式。初始化工作区。这是唯一的初始化入口; 工作区已存在时只报告状态, 不重复创建。
 - **`agentspace-init-light`** — 仅显式。初始化只含 plan 模块的轻量工作区。iterations、exp 等模块不创建, 之后由 `/agentspace-update` 扩展。
-- **`agentspace-update`** — 仅显式。把工作区迁移到当前插件版本。默认保守, `--force` 激进。
+- **`agentspace-update`** — 仅显式。把工作区迁移到当前插件版本。默认保守; `--force` 跳过计划确认。
 - **`agentspace-doctor`** — 仅显式。深度健康检查: 确定性一致性、`--minor` 逐文件审查、`--major` 跨历史审计与 `--fix` 分级修复。
-- **`agentspace-status`** — 仅显式。状态工作台: 项目总览、现状与软告警。
-- **`agentspace-mode`** — 仅显式。切换工作区模式(默认 hybrid / standalone)并管理依赖白名单。
-- **`agentspace-handoff`** — 仅显式。一次性会话交接: 收尾时 produce 上下文快照, 下次会话 consume(读后即删)。
+- **`agentspace-status`** — 仅显式。状态工作台: 项目总览、现状与非阻塞告警。
+- **`agentspace-mode`** — 仅显式。切换工作区模式并管理依赖白名单。hybrid(默认)允许按原样引用 `AGENTSPACE/` 之外的数据与脚本; standalone 要求工作区运行所依赖的一切都在 `AGENTSPACE/` 内, 外部引用需复制进来或加入白名单。
+- **`agentspace-handoff`** — 仅显式。命令驱动的分层 20–30k 上下文检查点: 用户执行 `/agentspace-handoff-produce`, skill 内部运行 extractor/生命周期并写出结构化会话摘要(演进主线、决策、死路、状态、验证) + 近期 transcript 窗口。之后开新会话执行 `/agentspace-handoff-consume`; 不用平台 compact。可独立使用(`.handoff/`), 也可在 AGENTSPACE 工作区内使用。
 - **`agentspace-base-plan`** — 场景: 用户要求建基准计划或锚定方向。`plan/base/` 下的不可变方向锚点, 使用独立计数与 `--base NNNN` 归属。它持有审核门: 草稿写好, 会话结束, 用户在文件上评论。激活时钉定校验和并冻结文件, doctor 负责审计。
-- **`agentspace-exp`** — 显式: `/agentspace-exp`。场景: 实验意向时的一次性提议。实验记录: 一个 exp = 一个大目标, 其下容纳一组轮次。它持有登记门(仅限主动, 仅限新目标, 正确性验证绝不登记)。同一目标的后续轮次归并进进行中的 exp, 已关闭的目标经 `reopen-exp.sh` 重开。设计对齐委托 `agentspace-better-exp`, 报告委托 `agentspace-better-exp-report`。
-- **`agentspace-code-clean`** — 被动默认: 登记仓库每次 commit 前。主动层仅显式。两级卫生: `SKILL.md` 是默认规则层(commit 门、注释 MUST、commit 文本规则, 即 x-code-clean 与 x-better-commit 的并集), `CLEANUP.md` 是后处理流程(任意范围清理既有代码/注释、改写 commit、安全重建历史)。
-- **`agentspace-parallel`** — **已弃用(v1.7.0)**, 保留且只修缺陷。本地 PR-like 并行工作区。多 plan 并行默认走宿主 agent 的原生 worktree 能力, 该 skill 仅在用户明确要求或原生 worktree 不适用时使用。
+- **`agentspace-exp`** — 显式: `/agentspace-exp`。场景: 实验意向时的一次性提议。实验记录: 一个 exp = 一个大目标, 其下容纳一组轮次。它持有登记门: 仅限主动、仅限新目标, 日常正确性验证默认不登记。同一目标的后续轮次归并进进行中的 exp, 已关闭的目标经 `reopen-exp.sh` 重开。设计对齐委托 `agentspace-better-exp`, 报告委托 `agentspace-better-exp-report`。
+- **`agentspace-code-clean`** — 被动默认: 登记仓库每次 commit 前。主动层仅显式。两级卫生: `SKILL.md` 是默认规则层(commit 门、注释 MUST、commit 文本规则), `CLEANUP.md` 是后处理流程(任意范围清理既有代码/注释、改写 commit、安全重建历史)。
+- **`agentspace-parallel`** — **已弃用(v1.7.0)**, 保留兼容, 只修缺陷。本地并行工作区, 合回方式类似 pull request。多 plan 并行默认走宿主 agent 的原生 worktree 能力, 该 skill 仅在用户明确要求或原生 worktree 不适用时使用。
 - **`agentspace-better-exp`** — 场景: 用户选择登记实验之后。开跑前的实验设计讯问, 覆盖五个轴: 范围、基线与对照公平、测量准确、数据完整、可复现与终止。每次一问, 每问附推荐答案。
-- **`agentspace-better-exp-report`** — 场景: 基于已记录实验数据写报告、总结或图时。作图与文字规范: 复用项目做图工具、色盲友好配色、误差棒注明 n。自完备是核心文字规则。
+- **`agentspace-better-exp-report`** — 场景: 基于已记录实验数据写报告、总结或图时。作图与文字规范: 复用项目做图工具、色盲友好配色、误差棒注明 n。自完备是核心文字规则: 报告脱离产生它的会话也能独立读懂。
 
 ### 命令(ZCode 便捷入口)
 
-ZCode 上每个显式 skill 另有斜杠命令, 经命令的 `skills:` 前置字段委托给对应 skill。无斜杠命令的平台直接让 agent 运行对应 skill, 例如"用 --minor 跑 agentspace-doctor"。
+ZCode 上常用显式流程各有斜杠命令, 经命令的 `skills:` 前置字段委托给对应 skill。无斜杠命令的平台直接让 agent 运行对应 skill, 例如"用 --minor 跑 agentspace-doctor"。
 
 ```text
 /agentspace-init                                # 初始化            (skill agentspace-init)
@@ -92,8 +116,8 @@ ZCode 上每个显式 skill 另有斜杠命令, 经命令的 `skills:` 前置字
 /agentspace-status                              # 状态工作台        (skill agentspace-status)
 /agentspace-mode                                # 模式控制          (skill agentspace-mode)
 /agentspace-exp [标题]                          # 登记实验: 登记门 + 生命周期(skill agentspace-exp)
-/agentspace-handoff-produce [--name <名>] [--description <说明>]  # 会话收尾(skill agentspace-handoff)
-/agentspace-handoff-consume [--name <名>] [--keep]                # 会话开始(skill agentspace-handoff)
+/agentspace-handoff-produce [--name <名>] [--description <说明>]  # 上下文检查点(skill agentspace-handoff)
+/agentspace-handoff-consume [--name <名>] [--keep | --archive]   # 新会话开始(skill agentspace-handoff)
 ```
 
 初始化之后, agent 使用下列脚本。你也可以直接运行同样的命令:
@@ -106,19 +130,19 @@ AGENTSPACE/scripts/complete-plan.sh 1 done "复现成功"
 AGENTSPACE/scripts/new-exp.sh "latency benchmark" --plan 1 --iteration 1     # 主动登记的实验记录(配置 → exp/exp_spec/), 一个 exp = 一个大目标
 AGENTSPACE/scripts/complete-exp.sh 1 done "baseline 42ms vs 优化后 31ms" --commit "myrepo@a1b2c3d"
 AGENTSPACE/scripts/reopen-exp.sh 1 "late follow-up"                          # 已关闭的目标经重开接纳后续轮次, 不为此新开 exp
-AGENTSPACE/scripts/status.sh <插件版本>   # 状态摘要(版本可选, 传入可看漂移)
+AGENTSPACE/scripts/status.sh [插件版本]   # 状态摘要(版本可选, 传入可看漂移)
 AGENTSPACE/scripts/doctor.sh             # 一致性检查/修复
 ```
 
 - **plan 标题**必须能产出合规文件名 slug: 只接受小写英文词、数字与单连字符。空格转为连字符。含中文、大写或标点的标题在任何写入前被拒, 且不消耗 id。iteration 标题自由。
-- **交接**在任何会话都可用, 不要求有进行中 plan。`/agentspace-handoff-produce` 采用语义命名, 冲突会拒绝, 绝不自动改名。doctor 审计残留一致性, 并报告过时情况(超过 7 天未消费), 但不删除任何东西。`AGENTSPACE/scripts/status.sh` 列出待消费 handoff。
+- **交接是命令驱动的**: 用户想压缩上下文时执行 `/agentspace-handoff-produce`; skill 内部运行 extractor/生命周期, 语义命名(冲突拒绝, 绝不自动改名), 填充 20–30k 分层文件, 通过 check/finalize 后写索引。任何会话都可用, 不要求有进行中 plan; 在 AGENTSPACE 之外可独立使用 `./.handoff/`。produce 之后开新会话执行 `/agentspace-handoff-consume`; 不用平台 compact。doctor 审计残留一致性, 并报告过时情况(超过 7 天未被读取), 但不删除任何东西。`AGENTSPACE/scripts/status.sh` 列出待读取的 handoff。consume 先读; 默认删除, `--keep` 保留文件与索引行, `--archive` 移到 `handoff/archive/` 并删索引行。
 
 ## 关键代码仓库与 commit 规范
 
 实验型项目通常在台账之外还有若干关键代码仓库。AGENTSPACE 让代码仓库保持干净, 记账全部留在工作区:
 
-- **登记处** — 关键仓库登记在 `AGENTSPACE/.agentspace-repos`, 一行一路径。登记与出册须用户显式确认, 只能由 `scripts/repos.sh` 改写。
-- **commit 门(MUST)** — 在登记仓库执行任何 `git commit` 前, 先运行 `AGENTSPACE/scripts/commit-check.sh <仓库> "<message>"`, 仅 PASS 才提交。门会阻断:
+- **登记处** — 关键仓库登记在 `AGENTSPACE/.agentspace-repos`, 一行一路径(项目根内用相对路径, 树外用绝对路径)。登记与出册须用户显式确认, 只能由 `scripts/repos.sh` 改写。
+- **commit 门(MUST)** — 在登记仓库执行任何 `git commit` 前, 先运行 `AGENTSPACE/scripts/commit-check.sh <仓库路径> "<message>"`, 仅 PASS 才提交。参数是登记仓库的检出路径; 它派生的 worktree(来自已弃用的并行 skill)会经主检出识别。门会阻断:
   - message 与新增代码/注释行中的记账 id(`plan:NNNN`、`base:NNNN`、`iteration_NNNN`、`exp_NNNN` 及变体拼写);
   - 实验输出特征(`events.out.tfevents.*`、顶层 `wandb/`、`mlruns/`、`lightning_logs/`);
   - 50 MB 及以上的 blob;
@@ -148,7 +172,7 @@ commands/                         # ZCode 斜杠命令(轻量包装, 经 skills:
 ├── agentspace-handoff-produce.md
 └── agentspace-handoff-consume.md
 skills/                           # 功能交付单元, 跨平台可移植
-├── agentspace/                   # 日常管理(自动触发, 带守卫)
+├── agentspace/                   # 日常管理(自动触发, 限定项目会话)
 ├── agentspace-init/              # 初始化(仅显式) + init 脚本 + 全部模板 assets
 ├── agentspace-init-light/        # 轻量初始化(仅显式), 仅 plan 模块 + init 脚本 + light assets
 ├── agentspace-update/            # 更新/迁移(仅显式) + 版本档案 + DEVELOPMENT.md
@@ -158,16 +182,17 @@ skills/                           # 功能交付单元, 跨平台可移植
 ├── agentspace-handoff/           # 会话交接(仅显式)
 ├── agentspace-exp/               # 实验记录: 登记门 + 生命周期(触发器, 命令 /agentspace-exp)
 ├── agentspace-code-clean/        # 登记关键仓库的两级卫生: SKILL.md 被动规则 + 仅显式 CLEANUP 流程
-├── agentspace-parallel/          # 本地 PR-like 并行工作区(v1.7.0 起已弃用)
+├── agentspace-parallel/          # 本地并行工作区, 合回方式类似 pull request(v1.7.0 起已弃用)
 ├── agentspace-better-exp/        # 实验设计讯问(场景触发)
 └── agentspace-better-exp-report/ # 实验报告/作图写作规范(场景触发)
 tests/  self-test.sh  verify-release.sh  rehearse-update.sh  new-version.sh  push-retry.sh   # 发布工具(仓库侧, 不随插件分发)
+benchmark/                                                                                  # 发布线基准: 长程任务, baseline 与 AGENTSPACE 对照(仓库侧)
 ```
 
 ## 版本管理
 
 - **档案** — 每个插件版本在 `skills/agentspace-update/versions/` 下保存 `CHANGELOG.md` + `architecture.json`, `/agentspace-update` 用这些档案迁移工作区。
-- **前置检查** — 只读脚本先把关: 台账必须干净、是独立 git 仓库、且不比插件新。拒绝时不写入任何东西。
+- **前置检查** — 只读脚本先把关: 工作区(台账)必须干净、是独立 git 仓库, 且版本不比插件新。拒绝时不写入任何东西。
 - **执行** — 确定性脚本替换插件管理的文件, 同步 `AGENTS.md`, 并校验结果。
 - **原子性** — 任一步失败即回滚到更新前。
 - **模式** — 默认保守模式在动任何文件之前确认计划, `--force` 只跳过这一步确认。
