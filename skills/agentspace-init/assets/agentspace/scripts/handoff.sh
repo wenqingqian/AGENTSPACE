@@ -236,7 +236,7 @@ case "$ACTION" in
     if [ -e "$HANDOFF_DIR/$LOC" ] || [ -e "$DRAFT_DIR/$LOC" ]; then
       as_die "handoff location already exists: $LOC — pick a distinct name"
     fi
-    if [ -n "$EXTRACTOR" ] && { [ -n "$TRANSCRIPT" ] || [ -n "$SESSION" ] || [ -n "$DB" ]; }; then
+    if [ -n "$EXTRACTOR" ]; then
       if ! handoff_extract_file "$TARGET"; then
         rm -f "$TARGET"
         as_die "failed to extract handoff draft: $LOC"
@@ -337,6 +337,9 @@ case "$ACTION" in
       exit 0
     fi
     if [ "$ARCHIVE" -eq 1 ]; then
+      if [ -e "$HANDOFF_DIR/archive/$LOC" ]; then
+        as_die "archive target already exists: $HANDOFF_DIR/archive/$LOC — rename or remove it first (handoff left intact)"
+      fi
       mkdir -p "$HANDOFF_DIR/archive"
       mv "$FILE" "$HANDOFF_DIR/archive/$LOC"
       handoff_remove_row

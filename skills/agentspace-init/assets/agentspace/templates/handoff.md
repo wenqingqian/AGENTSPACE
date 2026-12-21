@@ -69,7 +69,7 @@ draft_estimate: {{TOKENS}}
 
 <!-- plan:NNNN / iteration_NNNN / notes / key file paths. -->
 
-## Recent window (verbatim, budgeted)
+## Recent window (mechanically extracted, budgeted)
 
 <!-- Mechanically extracted from the session transcript; do not hand-edit unless correcting a wrong fact. -->
 <!-- HANDOFF_RECENT_WINDOW -->

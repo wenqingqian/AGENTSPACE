@@ -2,7 +2,7 @@
 """Build or validate a layered handoff draft.
 
 Produce mode reads a session transcript, removes low-value repetition, keeps a
-recent window at full fidelity, and fills the handoff template. Check mode
+budgeted recent window, and fills the handoff template. Check mode
 validates section presence, placeholder fill state and token budgets.
 
 The ZCode adapter opens the platform database read-only. Nothing here writes
@@ -56,7 +56,7 @@ REQUIRED_SECTIONS = (
     "Open questions",
     "Files & verification",
     "References",
-    "Recent window (verbatim, budgeted)",
+    "Recent window (mechanically extracted, budgeted)",
 )
 META_MARKER = "<!-- HANDOFF_META -->"
 TIMELINE_MARKER = "<!-- HANDOFF_TIMELINE -->"
@@ -434,8 +434,11 @@ def resolve_session(conn, session_id, cwd):
     if session_id:
         return session_id
     # /tmp is a symlink to /private/tmp on macOS; stored session paths may use
-    # either form, so try both before giving up.
-    candidates = [cwd, os.path.realpath(cwd)]
+    # the logical (PWD) or physical (getcwd) spelling, so try both before giving up.
+    candidates = []
+    for candidate in (cwd, os.path.realpath(cwd), os.environ.get("PWD", "")):
+        if candidate and candidate not in candidates:
+            candidates.append(candidate)
     queries = (
         "select id from session where (directory = ? or owner_project_path = ?) "
         "and (parent_id is null or parent_id = '') "
@@ -750,13 +753,62 @@ def fill_template(template, values):
 def produce(args):
     profile = args.profile or DEFAULT_PROFILE
     budget = args.budget or PROFILES.get(profile, PROFILES[DEFAULT_PROFILE])
+    cwd = args.cwd or os.getcwd()
+    fallback = False
     if args.transcript:
         events, source = load_transcript(args.transcript)
     elif args.session or args.db:
         db_path = args.db or os.path.expanduser("~/.zcode/cli/db/db.sqlite")
-        events, source = read_zcode_db(db_path, args.session, args.cwd or os.getcwd())
+        events, source = read_zcode_db(db_path, args.session, cwd)
     else:
-        raise RuntimeError("no transcript source: pass --transcript, or --session/--db")
+        db_path = os.path.expanduser("~/.zcode/cli/db/db.sqlite")
+        try:
+            events, source = read_zcode_db(db_path, None, cwd)
+        except (RuntimeError, sqlite3.Error) as exc:
+            events, source = [], "agent"
+            fallback = True
+            sys.stderr.write("handoff extractor: %s; using agent-authored fallback\n" % exc)
+
+    if fallback:
+        template = read_template(args.template)
+        text = fill_template(
+            template,
+            {
+                "NAME": args.name,
+                "DATE": args.date,
+                "PROFILE": profile,
+                "BUDGET": str(budget),
+                "TOKENS": "0",
+                "SOURCE": source,
+                "SOURCE_TOKENS": "0",
+                "EVENTS": "0",
+            },
+        )
+        if TIMELINE_MARKER in text:
+            text = text.replace(TIMELINE_MARKER, "<!-- No transcript extracted; fill from the session record. -->")
+        if RECENT_MARKER in text:
+            text = text.replace(RECENT_MARKER, "<!-- No transcript extracted; fill from the session record. -->")
+        out_dir = os.path.dirname(os.path.abspath(args.out))
+        if out_dir and not os.path.isdir(out_dir):
+            os.makedirs(out_dir)
+        with open(args.out, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        manifest = {
+            "out": args.out,
+            "source": source,
+            "events": 0,
+            "budget": budget,
+            "profile": profile,
+            "recent_tokens": 0,
+            "timeline_tokens": 0,
+            "source_tokens": 0,
+            "estimated_tokens": estimate_tokens(text),
+        }
+        if args.manifest:
+            with open(args.manifest, "w", encoding="utf-8") as handle:
+                json.dump(manifest, handle, ensure_ascii=False, indent=2)
+        print(json.dumps(manifest, ensure_ascii=False))
+        return 0
 
     events = [truncate_event(event) for event in events]
     events = dedupe_events(events)
@@ -878,7 +930,7 @@ def check(args):
             report["errors"].append("empty section: %s" % name)
     total = estimate_tokens(strip_comments(text))
     report["estimated_tokens"] = total
-    recent_tokens = report["sections"].get("Recent window (verbatim, budgeted)", 0)
+    recent_tokens = report["sections"].get("Recent window (mechanically extracted, budgeted)", 0)
     recent_target = int(budget * RECENT_SHARE)
     report["recent_target"] = recent_target
     source = meta.get("source", "")

@@ -1,6 +1,6 @@
 ---
 name: agentspace-handoff
-description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-handoff-produce'); never auto-triggered. Command-driven layered 20-30k context checkpoint, standalone or AGENTSPACE."
+description: "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords (e.g. '/agentspace-handoff-produce'); never auto-triggered. Layered 12-30k context checkpoint (default 24k), standalone or AGENTSPACE."
 ---
 
 # AGENTSPACE Handoff
@@ -11,13 +11,13 @@ The core is independent of AGENTSPACE: it runs against `./AGENTSPACE` when that 
 
 ## 0. User-facing contract
 
-- The user uses exactly two commands: `/agentspace-handoff-produce` and `/agentspace-handoff-consume`.
+- The user-facing entries are `/agentspace-handoff-produce` and `/agentspace-handoff-consume` (on hosts without commands, invoke the `agentspace-handoff` skill by name).
 - Everything the skill does below — the wrapper, the extractor, the lifecycle script, the index — is **internal**. Never ask the user to run a script or copy a command.
-- After produce, the user starts a new session and runs `/agentspace-handoff-consume`; do **not** run the platform's compact.
+- After produce, the user starts a new session and consumes it with `/agentspace-handoff-consume` (or the skill by name); do **not** run the platform's compact.
 
 ## 1. Trigger Guard
 
-Proceed ONLY when the user explicitly executes `/agentspace-handoff-produce` or `/agentspace-handoff-consume`. Never trigger automatically (not at wrap-up, not at session start). If a handoff is waiting when a session resumes, **offer** to consume it; never consume without the user's go-ahead.
+Proceed ONLY when the user explicitly executes `/agentspace-handoff-produce` or `/agentspace-handoff-consume`, or explicitly requests the `agentspace-handoff` skill's produce/consume flow. Never trigger automatically (not at wrap-up, not at session start). If a handoff is waiting when a session resumes, **offer** to consume it; never consume without the user's go-ahead.
 
 ## 2. Produce flow
 
@@ -29,7 +29,7 @@ Proceed ONLY when the user explicitly executes `/agentspace-handoff-produce` or 
    bash <this-skill-dir>/scripts/handoff.sh --produce --draft \
      --name <name> --description "<one line>" --profile deep
    ```
-   The extractor resolves the latest local session transcript for the current directory and fills `## Session evolution` (timeline scaffold) and `## Recent window`. To pin a session pass `--session <id>`; for an exported transcript pass `--transcript <jsonl|json|md>`; with no source, the agent-authored fallback leaves those sections to you.
+   The extractor attempts to resolve the latest local session transcript for the current directory and fills `## Session evolution` (timeline scaffold) and `## Recent window`; if no local session is available, it leaves those sections for the agent-authored fallback. To pin a session pass `--session <id>`; for an exported transcript pass `--transcript <jsonl|json|md>`.
    - Profiles: `compact` 12k, `standard` 20k, `deep` 24k (default), `max` 30k. `--budget N` overrides. Use `deep` unless the user asked for another profile.
    - The draft lives in `handoff/.drafts/` and is not listed or indexed.
 5. **Fill the curated sections** from the draft and the session record. Read the generated timeline and recent window first; do not rewrite the recent window unless correcting a wrong fact.
@@ -51,12 +51,12 @@ Proceed ONLY when the user explicitly executes `/agentspace-handoff-produce` or 
    ```bash
    bash <this-skill-dir>/scripts/handoff.sh --finalize --name <name> --description "<one line>"
    ```
-   In AGENTSPACE mode, milestone-commit the index row: `git -C AGENTSPACE add -- handoff/index.md && git -C AGENTSPACE commit -m "handoff: <name>"`. In standalone mode, the file is disposable; add `.handoff/` to the project's `.gitignore` if it is not already ignored.
-8. **Report only the result.** Tell the user the handoff is ready and that the next session starts with `/agentspace-handoff-consume --name <name>`; do not paste the file, the script output, or ask them to run anything else.
+   In AGENTSPACE mode, milestone-commit the index row: `git -C AGENTSPACE add -- handoff/index.md && git -C AGENTSPACE commit -m "handoff: <name>"`. In standalone mode the store lives under `.handoff/`; add it to the project's `.gitignore` unless you choose to track its index.
+8. **Report only the result.** Tell the user the handoff is ready and that the next session starts with `/agentspace-handoff-consume --name <name>` (or the skill by name); do not paste the file, the script output, or ask them to run anything else.
 
 ## 3. Consume flow
 
-The user invokes `/agentspace-handoff-consume`; the skill runs the list/read/consume steps internally.
+The user invokes `/agentspace-handoff-consume` (or the skill by name); the skill runs the list/read/consume steps internally.
 
 1. If the user gave no `--name`: run `--list` and present `name | description | location | time`; ask which one.
 2. **Read the file fully**, in this order: `How to resume` → `Objective & constraints` → `Current state` → `Session evolution` → `Next steps`; then `Decisions`, `Dead ends`, `Files & verification`, and `References`. Treat `Recent window` as evidence: search it when a claim needs exact wording, not as a document to recite.
@@ -65,7 +65,7 @@ The user invokes `/agentspace-handoff-consume`; the skill runs the list/read/con
    ```bash
    bash <this-skill-dir>/scripts/handoff.sh --consume --name <name>
    ```
-   Default deletes the file and its index row; `--keep` preserves both (debugging/second session), `--archive` moves the file to `handoff/archive/` and removes the row.
+   Default deletes the file and its index row; `--keep` preserves both (debugging/second session), `--archive` moves the file to the store's `archive/` subdirectory (`AGENTSPACE/handoff/archive/` or `.handoff/archive/`) and removes the row.
 5. Load referenced `plan:NNNN` / `iteration_NNNN` / notes / files as needed per the workspace reading rules.
 
 ## 4. Boundaries
@@ -74,6 +74,6 @@ The user invokes `/agentspace-handoff-consume`; the skill runs the list/read/con
 - Produce **before** the platform's auto-compact fires — once compact replaces the transcript, the detail is already gone.
 - The user-facing entry is always the skill/command; scripts are implementation details.
 - Never auto-trigger; never consume without reading first; never rename on conflict.
-- Handoff files are disposable and gitignored; `handoff/index.md` is committed and scripts-only. Drafts live in `handoff/.drafts/`.
+- In AGENTSPACE mode handoff files, drafts and archives are gitignored, and `handoff/index.md` is committed and scripts-only. In standalone mode the whole store is `.handoff/`, local unless you choose to track its index. Drafts live under `<store>/.drafts/`.
 - The handoff is a snapshot, not a source of truth — ledger, code and test results remain authoritative.
-- 20–30k is intentional: the recent window is what lets the next session continue without re-reading half the workspace.
+- The default 24k budget (12–30k across profiles) is intentional: the recent window is what lets the next session continue without re-reading half the workspace.

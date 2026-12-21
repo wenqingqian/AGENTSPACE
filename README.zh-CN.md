@@ -96,7 +96,7 @@ Skill 是功能交付单元, 也是宿主 agent 加载并遵循的成套指令, 
 - **`agentspace-doctor`** — 仅显式。深度健康检查: 确定性一致性、`--minor` 逐文件审查、`--major` 跨历史审计与 `--fix` 分级修复。
 - **`agentspace-status`** — 仅显式。状态工作台: 项目总览、现状与非阻塞告警。
 - **`agentspace-mode`** — 仅显式。切换工作区模式并管理依赖白名单。hybrid(默认)允许按原样引用 `AGENTSPACE/` 之外的数据与脚本; standalone 要求工作区运行所依赖的一切都在 `AGENTSPACE/` 内, 外部引用需复制进来或加入白名单。
-- **`agentspace-handoff`** — 仅显式。命令驱动的分层 20–30k 上下文检查点: 用户执行 `/agentspace-handoff-produce`, skill 内部运行 extractor/生命周期并写出结构化会话摘要(演进主线、决策、死路、状态、验证) + 近期 transcript 窗口。之后开新会话执行 `/agentspace-handoff-consume`; 不用平台 compact。可独立使用(`.handoff/`), 也可在 AGENTSPACE 工作区内使用。
+- **`agentspace-handoff`** — 仅显式。分层 12–30k 上下文检查点(默认 deep 24k): 用户执行 `/agentspace-handoff-produce`(无命令平台直接调用 skill); skill 内部运行 extractor/生命周期并写出结构化会话摘要(演进主线、决策、死路、状态、验证) + 按预算机械抽取的近期 transcript 窗口。之后开新会话用 `/agentspace-handoff-consume` 消费; 不用平台 compact。可独立使用(`.handoff/`), 也可在 AGENTSPACE 工作区内使用。
 - **`agentspace-base-plan`** — 场景: 用户要求建基准计划或锚定方向。`plan/base/` 下的不可变方向锚点, 使用独立计数与 `--base NNNN` 归属。它持有审核门: 草稿写好, 会话结束, 用户在文件上评论。激活时钉定校验和并冻结文件, doctor 负责审计。
 - **`agentspace-exp`** — 显式: `/agentspace-exp`。场景: 实验意向时的一次性提议。实验记录: 一个 exp = 一个大目标, 其下容纳一组轮次。它持有登记门: 仅限主动、仅限新目标, 日常正确性验证默认不登记。同一目标的后续轮次归并进进行中的 exp, 已关闭的目标经 `reopen-exp.sh` 重开。设计对齐委托 `agentspace-better-exp`, 报告委托 `agentspace-better-exp-report`。
 - **`agentspace-code-clean`** — 被动默认: 登记仓库每次 commit 前。主动层仅显式。两级卫生: `SKILL.md` 是默认规则层(commit 门、注释 MUST、commit 文本规则), `CLEANUP.md` 是后处理流程(任意范围清理既有代码/注释、改写 commit、安全重建历史)。
@@ -135,7 +135,7 @@ AGENTSPACE/scripts/doctor.sh             # 一致性检查/修复
 ```
 
 - **plan 标题**必须能产出合规文件名 slug: 只接受小写英文词、数字与单连字符。空格转为连字符。含中文、大写或标点的标题在任何写入前被拒, 且不消耗 id。iteration 标题自由。
-- **交接是命令驱动的**: 用户想压缩上下文时执行 `/agentspace-handoff-produce`; skill 内部运行 extractor/生命周期, 语义命名(冲突拒绝, 绝不自动改名), 填充 20–30k 分层文件, 通过 check/finalize 后写索引。任何会话都可用, 不要求有进行中 plan; 在 AGENTSPACE 之外可独立使用 `./.handoff/`。produce 之后开新会话执行 `/agentspace-handoff-consume`; 不用平台 compact。doctor 审计残留一致性, 并报告过时情况(超过 7 天未被读取), 但不删除任何东西。`AGENTSPACE/scripts/status.sh` 列出待读取的 handoff。consume 先读; 默认删除, `--keep` 保留文件与索引行, `--archive` 移到 `handoff/archive/` 并删索引行。
+- **交接由命令驱动(无命令平台直接调用 skill)**: 用户想压缩上下文时执行 `/agentspace-handoff-produce`; skill 内部运行 extractor/生命周期, 语义命名(冲突拒绝, 绝不自动改名), 填充 12–30k 分层文件, 通过 check/finalize 后写索引。任何会话都可用, 不要求有进行中 plan; 在 AGENTSPACE 之外可独立使用 `./.handoff/`。produce 之后开新会话用 `/agentspace-handoff-consume` 消费; 不用平台 compact。doctor 审计残留一致性, 并报告过时情况(超过 7 天未被读取), 但不删除任何东西。`AGENTSPACE/scripts/status.sh` 列出待读取的 handoff。consume 先读; 默认删除, `--keep` 保留文件与索引行, `--archive` 移到 `handoff/archive/` 并删索引行。
 
 ## 关键代码仓库与 commit 规范
 
@@ -201,6 +201,11 @@ benchmark/                                                                      
 
 ## 版本历史
 
+- **v1.10.0**(2026-12-22)
+  - 新增: handoff 升级为分层上下文检查点, 包含 curated 续接节、机械提取的近期 transcript 窗口、四档 token profile(compact、standard、deep、max)、draft/check/finalize 闸门与可选的 `--keep`/`--archive` 消费(默认删除)。
+  - 修改: `/agentspace-handoff-produce` 与 `/agentspace-handoff-consume`(无命令平台直接调用 skill)成为用户入口, extractor 与生命周期保持内部化, 并支持独立 `.handoff/` 模式。
+  - 修改: 部署的 handoff 脚本、模板、lib 辅助函数与 `.gitignore` 同步为分层格式; doctor 与续接指引在插件侧更新。
+  - 新增: 仅开发使用的 handoff benchmark 赛道与发布门中的只读 benchmark 提示。
 - **v1.9.4**(2026-12-04)
   - 修改: 两份 README 改为列表优先的结构, skill 表改为定义列表。
   - 修改: 可枚举的句子改为列表, 包括 commit 门阻断项与版本管理流程。

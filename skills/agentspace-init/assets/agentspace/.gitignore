@@ -19,6 +19,7 @@ data/
 # ---- one-shot session handoff files (destroyed after reading; index.md stays tracked) ----
 handoff/handoff_*.md
 handoff/.drafts/
+handoff/archive/
 
 # ---- parallel workspace table (runtime data; maintained by scripts/parallel-workspace.sh, never committed) ----
 .agentspace-parallel-workspace.txt

@@ -50,7 +50,7 @@ DRAFT="$WS/handoff/.drafts/handoff_deep-eval.md"
 [ -f "$DRAFT" ] || fail "draft file missing"
 assert_not_contains "$WS/handoff/index.md" "deep-eval"
 assert_contains "$DRAFT" "## Session evolution"
-assert_contains "$DRAFT" "## Recent window (verbatim, budgeted)"
+assert_contains "$DRAFT" "## Recent window (mechanically extracted, budgeted)"
 assert_contains "$DRAFT" "Correction: do not use regex"
 assert_not_contains "$DRAFT" "hidden reasoning"
 assert_not_contains "$DRAFT" "system prompt must be dropped"
@@ -102,6 +102,22 @@ OUT="$(bash "$HS" --consume --archive --name deep-eval 2>&1)"
 assert_output_contains "$OUT" "handoff archived"
 [ -f "$WS/handoff/archive/handoff_deep-eval.md" ] || fail "archive file missing"
 assert_not_contains "$WS/handoff/index.md" "deep-eval"
+[ -z "$(git -C "$WS" status --porcelain --untracked-files=all -- handoff/archive)" ] \
+  || fail "archived handoff is not gitignored"
+
+# --- archive refuses to overwrite an existing archive entry ---
+OUT="$(bash "$HS" --produce --name deep-eval --description "second" \
+  --transcript "$FIX" --extractor "$EX" --profile compact 2>&1)"
+assert_output_contains "$OUT" "handoff produced"
+[ -f "$WS/handoff/handoff_deep-eval.md" ] || fail "second handoff file missing"
+set +e
+OUT="$(bash "$HS" --consume --archive --name deep-eval 2>&1)"
+RC=$?
+set -e
+[ "$RC" -ne 0 ] || fail "archive overwrite was accepted"
+assert_output_contains "$OUT" "archive target already exists"
+[ -f "$WS/handoff/handoff_deep-eval.md" ] || fail "refused archive lost the handoff file"
+bash "$HS" --consume --name deep-eval >/dev/null 2>&1
 
 # --- standalone: no AGENTSPACE, wrapper defaults to ./.handoff ---
 SBS="$(mktemp -d "/tmp/as-test-t40-standalone-XXXXXX")"
@@ -172,5 +188,30 @@ assert_contains "$ZDB_FILE" "DB user request."
 assert_contains "$ZDB_FILE" "DB assistant decision."
 assert_not_contains "$ZDB_FILE" "db hidden reasoning"
 
-rm -rf "$SB"
+# --- wrapper default: resolve the latest local session without explicit source flags ---
+FAKEHOME="$(dirname "$SB")/fakehome"
+mkdir -p "$FAKEHOME/.zcode/cli/db"
+cp "$ZDB" "$FAKEHOME/.zcode/cli/db/db.sqlite"
+OUT="$(cd "$SB" && HOME="$FAKEHOME" bash "$WRAP" --produce --draft \
+  --name auto-source --description "auto source" --profile standard 2>&1)"
+assert_output_contains "$OUT" "handoff draft produced"
+AUTO_FILE="$WS/handoff/.drafts/handoff_auto-source.md"
+[ -f "$AUTO_FILE" ] || fail "auto-source draft missing"
+assert_contains "$AUTO_FILE" "DB user request."
+assert_contains "$AUTO_FILE" "DB assistant decision."
+assert_not_contains "$AUTO_FILE" "db hidden reasoning"
+
+# --- wrapper default: no local session falls back to agent-authored sections ---
+EMPTYHOME="$(dirname "$SB")/emptyhome"
+mkdir -p "$EMPTYHOME"
+OUT="$(cd "$SB" && HOME="$EMPTYHOME" bash "$WRAP" --produce --draft \
+  --name auto-fallback --description "fallback" --profile standard 2>&1)"
+assert_output_contains "$OUT" "handoff draft produced"
+assert_output_contains "$OUT" "agent-authored fallback"
+FALLBACK_FILE="$WS/handoff/.drafts/handoff_auto-fallback.md"
+[ -f "$FALLBACK_FILE" ] || fail "fallback draft missing"
+assert_contains "$FALLBACK_FILE" "source: agent"
+assert_contains "$FALLBACK_FILE" "source_tokens: 0"
+
+rm -rf "$SB" "$FAKEHOME" "$EMPTYHOME"
 echo "PASS t40"
