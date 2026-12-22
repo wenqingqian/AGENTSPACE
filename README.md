@@ -94,7 +94,7 @@ The daily `agentspace` skill is automatic for project work. `agentspace-better-e
 - **Template validation** — `plan-check.py` checks frontmatter, headings, tables, statuses, acceptance coverage, task/round traceability, content registration and completion evidence.
 - **Scripts only for views** — `plan.md`, `plan/index.md`, `iterations.md`, `iterations/index.md`, `notes.md` and register tables are maintained by scripts.
 - **Commit gate** — `commit-check.sh` blocks bookkeeping ids, experiment-output signatures, large blobs and `AGENTSPACE/` content in registered code repositories. Code hygiene rules are built into the default workflow.
-- **Update safety** — update preflight, rollback tags and deterministic asset replacement are atomic. Version 2.0 refuses upgrades from 1.x workspaces; create a new workspace instead.
+- **Update safety** — update preflight, rollback tags and deterministic asset replacement are atomic. Version 2.0 refuses in-place upgrades from 1.x workspaces; an explicit continuation tool can import unfinished 1.x work into v2 with full backup.
 
 ## Plugin Structure
 
@@ -132,12 +132,18 @@ benchmark/                                                               # Relea
 
 - Each release stores `CHANGELOG.md` and `architecture.json` under `skills/agentspace-update/versions/`.
 - Updates run a read-only preflight, deterministic asset replacement and post-update verification with rollback tags.
-- **v2.0.0 is a clean break.** The update flow explicitly refuses a 1.x → 2.x upgrade before writing anything; 2.0 workspaces start with the v2 schema.
+- **v2.0 is a clean break; v1 work can still continue.** The update flow refuses an in-place 1.x → 2.x upgrade before writing anything. To carry a 1.x workspace forward, the continuation tool `skills/agentspace-update/scripts/v1-to-v2.sh <PROJECT_ROOT>` previews with `--dry-run`, then (only with your confirmation) runs `--in-place` or `--export <NEW_PARENT>` to convert open plans, open experiments, open iterations and sourced notes into v2 packages, back everything up under a `pre-v2-migration` git tag and an external `git bundle --all` file, and require doctor 0 issues. Old done plans, base plans and other v1-only files stay reachable in that tag and bundle.
 - Conservative update mode confirms the plan before writing; `--force` only skips that confirmation.
 
 ## Release History
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
+
+- **v2.0.1** (2026-12-22)
+  - **Added** — Official 1.x → 2.x continuation tool: previews and imports unfinished plans, open experiments, in-progress iterations and sourced notes into the v2 layout while preserving git history in a backup tag and bundle; original done records remain reachable in the backup.
+  - **Fixed** — New experiment plans start cleanly without requiring fabricated round or verification rows, and lowercase words such as `todo` or macOS `.DS_Store` files no longer trigger false validation errors.
+  - **Fixed** — Plan contract changes are restricted to active plans and checked before anything is written (invalid changes roll back cleanly, completed plans stay read-only), and task wrap-up rules match the actual progress sections.
+  - **Fixed** — The Kimi plugin manifest now also registers the plugin's slash commands.
 
 - **v2.0.0** (2026-12-22)
   - **Added** — Package-based plans with two kinds, `dev-plan` and `exp-plan`: a plan is now a structured folder holding its goal contract, execution log and supporting materials instead of a single flat file.

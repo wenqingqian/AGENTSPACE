@@ -20,7 +20,8 @@ d = os.path.join(sys.argv[1], "skills/agentspace-update/versions")
 vers = sorted((n[1:] for n in os.listdir(d)
                if n.startswith("v") and os.path.isfile(os.path.join(d, n, "architecture.json"))),
               key=lambda s: tuple(int(x) for x in s.split(".")))
-print(vers[-4], vers[-3], vers[-2], vers[-1])
+i2 = vers.index("2.0.0")
+print(vers[i2 - 3], vers[i2 - 2], vers[i2 - 1], vers[-1])
 PY
 )"
 [ -n "$TARGET" ] && [ -n "$V2" ] || fail "cannot read the archive list"

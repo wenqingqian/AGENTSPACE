@@ -17,8 +17,8 @@ names = sorted(
     (p.name for p in versions.iterdir() if p.is_dir() and p.name.startswith("v")),
     key=lambda n: tuple(int(x) for x in n[1:].split(".")),
 )
-assert names[-1] == "v2.0.0", names[-3:]
-assert names[-2] == "v1.10.0", names[-3:]
+idx_v2 = names.index("v2.0.0")
+assert idx_v2 >= 1 and names[idx_v2 - 1] == "v1.10.0", names[-4:]
 for name in names[:-1]:
     assert (versions / name / "architecture.json").is_file(), name
     assert (versions / name / "CHANGELOG.md").is_file(), name

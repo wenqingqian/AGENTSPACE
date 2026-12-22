@@ -12,7 +12,7 @@ mkdir -p "$ROOT/benchmark/lib" "$ROOT/benchmark/state" "$ROOT/benchmark/tasks" \
 cp -R "$REPO/benchmark/lib/." "$ROOT/benchmark/lib/"
 cp "$REPO/benchmark/aggregate.py" "$REPO/benchmark/run-bench.sh" \
    "$REPO/benchmark/verify-tasks.sh" "$ROOT/benchmark/"
-cp "$REPO/benchmark/state/benchmarked.json" "$ROOT/benchmark/state/"
+printf '{"version":"1.9.0","release_key":"1.9","date":"2026-01-01","tracks":["main","handoff"]}\n' > "$ROOT/benchmark/state/benchmarked.json"
 printf '{"version":"1.9.4"}\n' > "$ROOT/.zcode-plugin/plugin.json"
 
 gate() { bash "$ROOT/benchmark/lib/gate.sh" "$@"; }

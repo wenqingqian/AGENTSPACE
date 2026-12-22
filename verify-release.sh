@@ -161,6 +161,34 @@ else:
     skills_path = str(kimi.get("skills", "")).rstrip("/")
     if skills_path not in ("skills", "./skills"):
         issues.append(f"[1d] skills path must resolve to skills, got {kimi.get('skills')!r}")
+    kimi_cmds = kimi.get("commands")
+    if not isinstance(kimi_cmds, str) or not kimi_cmds.startswith("./") or ".." in kimi_cmds.split("/") or kimi_cmds.rstrip("/") != "./commands":
+        issues.append(f"[1d] commands must be ./commands/, got {kimi_cmds!r}")
+    elif not os.path.isdir(os.path.join(root, "commands")):
+        issues.append("[1d] commands directory missing")
+    kimi_events = {
+        "UserPromptSubmit", "UserPromptQueued", "PreToolUse", "Stop", "TurnStarted",
+        "PostToolUse", "PostToolUseFailure", "PermissionRequest", "PermissionResult",
+        "SessionStart", "SessionEnd", "SessionHeartbeat", "SubagentStart", "SubagentStop",
+        "TaskStarted", "StopFailure", "Interrupt", "PreCompact", "PostCompact", "Notification",
+    }
+    if "hooks" in kimi:
+        kh = kimi["hooks"]
+        if not isinstance(kh, list):
+            issues.append("[1d] hooks must be an array")
+        else:
+            for idx, h in enumerate(kh):
+                if not isinstance(h, dict) or set(h) - {"event", "matcher", "command", "timeout"}:
+                    issues.append(f"[1d] hooks[{idx}] has unknown or non-object fields")
+                    continue
+                if h.get("event") not in kimi_events:
+                    issues.append(f"[1d] hooks[{idx}] unsupported event: {h.get('event')!r}")
+                if not isinstance(h.get("command"), str) or not h["command"].strip():
+                    issues.append(f"[1d] hooks[{idx}] command must be a non-empty string")
+                if "matcher" in h and not isinstance(h["matcher"], str):
+                    issues.append(f"[1d] hooks[{idx}] matcher must be a string")
+                if "timeout" in h and (isinstance(h["timeout"], bool) or not isinstance(h["timeout"], int) or not 1 <= h["timeout"] <= 600):
+                    issues.append(f"[1d] hooks[{idx}] timeout must be an integer in 1..600")
     kimi_interface = kimi.get("interface")
     required_interface_kimi = (
         "displayName", "shortDescription", "longDescription", "developerName", "websiteURL",

@@ -1,6 +1,6 @@
 {
   "name": "agentspace",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Git-managed agent workspace for experiment-driven projects with explicit setup, indexed plans and iterations, reusable utilities, environment tracking, and persistent notes.",
   "author": {
     "name": "wenqingqian",
@@ -17,6 +17,7 @@
     "git"
   ],
   "skills": "./skills/",
+  "commands": "./commands/",
   "interface": {
     "displayName": "AGENTSPACE",
     "shortDescription": "Git-managed workspace for experiment-driven projects.",

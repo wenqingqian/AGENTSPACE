@@ -37,6 +37,8 @@ for field in ("displayName", "shortDescription", "longDescription", "developerNa
 for field in ("displayName", "shortDescription", "longDescription", "developerName", "websiteURL"):
     if not kimi.get("interface", {}).get(field):
         raise SystemExit("missing interface." + field + " (kimi)")
+if kimi.get("commands") != "./commands/":
+    raise SystemExit("kimi commands must be declared as ./commands/")
 import re as _re
 if not _re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", kimi.get("name", "")):
     raise SystemExit("kimi name violates [a-z0-9][a-z0-9_-]{0,63}")

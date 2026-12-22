@@ -30,7 +30,8 @@ OUT="$(bash "$UPD" "$SB" replace 2>&1)"
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "cross-major update-assets replace must refuse"
-assert_output_contains "$OUT" "cross-major update from v1.10.0 to v2.0.0 is unsupported"
+assert_output_contains "$OUT" "cross-major update from v1.10.0 to v"
+assert_output_contains "$OUT" "is unsupported"
 AFTER="$(git -C "$WS" status --porcelain; git -C "$WS" rev-parse HEAD)"
 [ "$BEFORE" = "$AFTER" ] || fail "cross-major refusal mutated the workspace"
 
