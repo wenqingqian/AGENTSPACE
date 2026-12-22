@@ -60,7 +60,7 @@ Distill the confirmed answers into the `exp-plan` templates:
 
 - `plan.md` Question / Scope / Hypotheses / Decision rules / Budget ← Axes 1 and 5; Experiment design ← Axes 2–3; every config file in `content/config/` gets a row in `content_index.md`.
 
-Then create the confirmed package — `scripts/new-plan.sh "title" --kind exp` (lowercase English words, digits and single hyphens). Fill the generated templates, then follow the workspace AGENTS.md plan-package rules for start, rounds and completion.
+Hand this confirmed design (as `exp-plan` section values and config rows) to the explicit plan-creation entry — the `agentspace-plan` skill (`/agentspace-plan`) — which creates, fills, starts and pins the package under its sole-entry rules. This skill never creates packages or invokes plan-creation scripts itself.
 
 ## 3. Boundaries
 

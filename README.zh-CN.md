@@ -20,7 +20,7 @@
 ## 核心概念
 
 - **工作区就是独立记录库。** `AGENTSPACE/` 是项目内的独立 git 仓库。
-- **一个 plan 是一个包。** 每个 plan 位于 `plan/todo/NNNN-slug/` 或 `plan/done/NNNN-slug/`，必需文件为 `plan.md`、`progress.md`、`content_index.md`，并带固定分类的 `content/` 目录。
+- **一个 plan 是一个固定路径的包。** 每个 plan 永久位于 `plan/NNNN-slug/`（`dev-plan`、`exp-plan` 或 `research-plan`），必需文件为 `plan.md`、`progress.md`、`content_index.md`，并带固定分类的 `content/` 目录；状态与父子关系记录在 `plan/index.md`。
 - **两种 plan，同一生命周期。** `dev-plan` 用于功能、修复、重构和结构改动；`exp-plan` 表示一个实验目标，记录假设、判定规则和轮次。plan id 全局递增且不复用。
 - **`plan.md` 是用户所有的约定。** 它记录目标、背景、范围、约束、验收标准和对应类型的方案意图。`start-plan.sh` 校验包并固定 `plan.md` 的 SHA-256；启动后 agent 不自动修改它。只有用户明确指出 plan 与章节后，才通过 `revise-plan.sh` 修改，并写入 `revisions.md`。
 - **`progress.md` 是执行记录。** agent 维护当前状态、任务或轮次、阻塞、拟议修改、验证证据、相关 iteration、结果和只追加日志。发现约定问题时，agent 在 `Proposed contract changes` 中提出并报告用户。
@@ -78,15 +78,17 @@ AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "one-line resul
 2. agent 按模板填写 `plan.md`、`progress.md` 与 `content_index.md`。
 3. `start-plan.sh` 校验并固定 `plan.md` 的 SHA-256。
 4. 执行过程写入 `progress.md`；代码改动使用 iteration，实验运行使用 Rounds 和 `content/`。
-5. `complete-plan.sh` 校验验收证据、内容登记、报告要求和约定完整性，然后把包移到 `plan/done/`。
+5. `complete-plan.sh` 校验验收证据、内容登记、报告要求和约定完整性，然后原地关闭计划包（更新 `plan/index.md` 中的状态）。
 
 `plan.md` 不会被静默改写。发现约定问题时，agent 只能在 `progress.md` 的 `Proposed contract changes` 中提出并报告用户。只有用户明确指出 plan 与章节后，才能由 `revise-plan.sh` 修改该节并写入修订记录。
 
 ## 命令与 skills
 
-ZCode 上的显式流程使用 `/agentspace-init`、`/agentspace-init-light`、`/agentspace-update`、`/agentspace-doctor`、`/agentspace-status`、`/agentspace-mode`、`/agentspace-handoff-produce` 和 `/agentspace-handoff-consume`。无命令平台直接按名称调用对应 skill。
+显式流程使用轻量命令：`/agentspace-plan`、`/agentspace-init`、`/agentspace-init-light`、`/agentspace-update`、`/agentspace-doctor`、`/agentspace-status`、`/agentspace-mode`、`/agentspace-handoff-produce` 和 `/agentspace-handoff-consume`。无命令的平台（或直接点名 skill 时）按名称调用对应 skill。
 
-日常 `agentspace` skill 在项目工作中自动触发。`agentspace-better-exp` 为 `exp-plan` 提供实验设计提问；`agentspace-better-exp-report` 指导受控报告与图表；`agentspace-code-clean` 提供默认代码卫生规则和显式清理流程；`agentspace-parallel` 已弃用，仅在显式要求时使用。
+**创建计划只有一个显式入口：`/agentspace-plan`（`agentspace-plan` skill）。** 它按目标创建 `dev-plan`（工程开发）、`exp-plan`（单一实验假设目标）或 `research-plan`（带预算包络、结合实验与工程修复的科研总计划），与你确认目标和类型后填写模板并固定 `plan.md`。仅仅安装或使用插件绝不会自动建计划：日常 `agentspace` skill 只管理已有计划、迭代和笔记；`agentspace-better-exp` 只做实验设计提问并把确认后的设计交给 `agentspace-plan`。当你批准并启动一个 `research-plan` 预算包络后，其中的子计划由该父科研循环自主创建与关闭（见 `AGENTSPACE/rule/research.md`），遇到预算耗尽或机器故障等硬中断即停（机器故障只报告，绝不自行修复宿主机）。
+
+`agentspace-better-exp-report` 指导受控报告与图表；`agentspace-code-clean` 提供默认代码卫生规则和显式清理流程；并行代码改动使用宿主原生的 worktree 能力。
 
 ## 安全与检查
 
@@ -109,6 +111,7 @@ skills/
 ├── agentspace-status/
 ├── agentspace-mode/
 ├── agentspace-handoff/
+├── agentspace-plan/
 ├── agentspace-code-clean/
 ├── agentspace-better-exp/
 └── agentspace-better-exp-report/
@@ -143,6 +146,10 @@ benchmark/
 ## 版本历史
 
 以下条目聚焦**用户可感知的变化**：新模块/命令/skill 的增减、工作区使用方式与协作规则的调整。内部脚本、哈希校验与后台调度细节均不展开，仅归为「后台机制优化」；各版本完整变更与迁移步骤见对应的 `CHANGELOG.md`。
+
+- **v2.5.1**（2026-12-23）
+  - **修复** — `SKILL-TAXONOMY.md` 移出 `skills/` 目录，宿主不会再把它误识别成一个额外 skill；发布检查与回归测试同时禁止在 `skills/` 根目录放散 Markdown 文件。
+  - **新增** — 显式 `agentspace-plan` skill 与 `/agentspace-plan` 命令作为唯一建计划入口，统一创建 `dev-plan`、`exp-plan` 与 `research-plan`。日常 `agentspace` 和 `agentspace-better-exp` 不再自行建计划，普通任务使用插件不会被带着误触发建计划。
 
 - **v2.5.0**（2026-12-23）
   - **新增** — 预算包络内的科研总计划（`research-plan`）：新增顶层 `research-plan` 计划类型，把实验验证与必要的代码开发放在同一个用户一次批准的预算包络内自主推进，自动创建并完成子实验计划（`exp-plan`）和子开发计划（`dev-plan`），不再因中途写代码而暂停等待确认；由科研总计划创建的子计划只能由该科研总计划的循环处理。

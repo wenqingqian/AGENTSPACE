@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # t56: skill taxonomy and description budgets — every AGENTSPACE skill is
 # classified active (explicit-only, routing label) or passive (auto-triggered
-# from the description) in skills/SKILL-TAXONOMY.md; active descriptions start
+# from the description) in docs/SKILL-TAXONOMY.md; active descriptions start
 # with the explicit-only prefix and fit 256 chars; passive descriptions carry
 # the auto-trigger context and fit 1024; command wrappers stay thin; the
 # listings fit the total budgets.
@@ -15,15 +15,15 @@ import re
 import sys
 
 root = sys.argv[1]
-tax_path = os.path.join(root, "skills", "SKILL-TAXONOMY.md")
+tax_path = os.path.join(root, "docs", "SKILL-TAXONOMY.md")
 if not os.path.isfile(tax_path):
-    raise SystemExit("FAIL: skills/SKILL-TAXONOMY.md missing")
+    raise SystemExit("FAIL: docs/SKILL-TAXONOMY.md missing")
 tax = open(tax_path, encoding="utf-8").read()
 classes = {}
 for match in re.finditer(r"^\| `([a-z0-9-]+)` \| `(active|passive)` \|", tax, re.M):
     classes[match.group(1)] = match.group(2)
 if not classes:
-    raise SystemExit("FAIL: no class rows in skills/SKILL-TAXONOMY.md")
+    raise SystemExit("FAIL: no class rows in docs/SKILL-TAXONOMY.md")
 
 PREFIX = {".md": "Explicit-only:", ".zh-CN.md": "仅显式:"}
 # The xskills active template: fixed opening + one identity line.
@@ -42,6 +42,20 @@ def description(path):
 
 
 errors = []
+for _p in sorted(glob.glob(os.path.join(root, "skills", "*.md"))):
+    if os.path.isfile(_p):
+        errors.append(f"loose markdown under skills/ is auto-loaded as a skill by hosts: {_p}")
+for _d in sorted(glob.glob(os.path.join(root, "skills", "*"))):
+    if os.path.isdir(_d) and not os.path.isfile(os.path.join(_d, "SKILL.md")):
+        errors.append(f"skills/ subdirectory missing SKILL.md: {_d}")
+if classes.get("agentspace-plan") != "active":
+    errors.append("agentspace-plan must be classified active (sole explicit plan-creation entry)")
+for _sk in ("agentspace", "agentspace-better-exp"):
+    for _suf in ("SKILL.md", "SKILL.zh-CN.md"):
+        with open(os.path.join(root, "skills", _sk, _suf), encoding="utf-8") as _fh:
+            if "new-plan.sh" in _fh.read():
+                errors.append(f"{_sk}/{_suf} must not create plans directly (sole entry is agentspace-plan)")
+
 for suffix in (".md", ".zh-CN.md"):
     total = 0
     for directory in sorted(glob.glob(os.path.join(root, "skills", "*"))):
@@ -52,7 +66,7 @@ for suffix in (".md", ".zh-CN.md"):
         if not os.path.isfile(path):
             continue
         if name not in classes:
-            errors.append(f"{name} is not classified in skills/SKILL-TAXONOMY.md")
+            errors.append(f"{name} is not classified in docs/SKILL-TAXONOMY.md")
             continue
         text = description(path)
         total += len(text)

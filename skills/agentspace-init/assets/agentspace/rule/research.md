@@ -4,7 +4,7 @@
 
 - Use `research-plan` when a research goal mixes hypothesis experiments with engineering work — e.g. optimizing a framework within a fixed test scope until it beats a target metric, where fixing framework bugs or adding tools mid-run must not pause the research or require fresh manual plan approvals.
 - `dev-plan` stays for bounded engineering deliverables and standalone bug fixes; `exp-plan` stays for a single focused hypothesis goal run manually or inside a parent `research-plan`. Do not wrap routine bug fixes in a `research-plan`.
-- Creating a top-level `research-plan` always needs explicit user confirmation (`new-plan.sh "title" --kind research`, fill `plan.md` including `Autonomy envelope` and `Acceptance criteria`, `start-plan.sh`). Once active and given a running envelope, the loop runs autonomously until goal completion or a hard interrupt.
+- Creating a top-level `research-plan` always needs explicit user confirmation (goes through the explicit `agentspace-plan` skill `/agentspace-plan`, which creates with `--kind research`, fills `plan.md` including `Autonomy envelope` and `Acceptance criteria`, runs `start-plan.sh`, and calls `envelope-init` with confirmed limits). Once active and given a running envelope, the loop runs autonomously until goal completion or a hard interrupt.
 
 ## Budget envelope and eval_surface
 

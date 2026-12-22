@@ -94,6 +94,6 @@ echo "Verification is explicit: run /agentspace-doctor (or scripts/doctor.sh) wh
 echo
 echo "Next steps:"
 echo "  1. Fill AGENTSPACE/AGENTS.md 'Project Overview' and 'Host Repositories'"
-echo "  2. Create the first plan: AGENTSPACE/scripts/new-plan.sh \"<title>\""
+echo "  2. To create a plan later, invoke /agentspace-plan (sole plan entry — never created automatically)"
 echo "  3. iterations / env / notes / register / handoff are NOT initialized — run /agentspace-update when the project needs them (data and utils are on demand in a full workspace)"
 echo "  4. Consider adding AGENTSPACE/ to host repo .gitignore (agent will confirm with you)"

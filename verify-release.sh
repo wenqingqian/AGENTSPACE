@@ -574,14 +574,14 @@ for f in "$ROOT/skills/agentspace/SKILL.md" "$ROOT/skills/agentspace/SKILL.zh-CN
   echo "  $(basename "$f"): $(wc -l < "$f" | tr -d ' ') lines"
 done
 
-# description lengths, consumed by [17]: class budgets from skills/SKILL-TAXONOMY.md
+# description lengths, consumed by [17]: class budgets from docs/SKILL-TAXONOMY.md
 # active = explicit-only routing label with the xskills fixed opening (short);
 # passive = auto-trigger match text.
 DESC_OUT="$(python3 - "$ROOT" <<'EOF'
 import glob, os, re, sys
 root = sys.argv[1]
 ACTIVE = {"agentspace-init", "agentspace-init-light", "agentspace-update", "agentspace-doctor",
-          "agentspace-status", "agentspace-mode", "agentspace-handoff"}
+          "agentspace-status", "agentspace-mode", "agentspace-handoff", "agentspace-plan"}
 PASSIVE = {"agentspace", "agentspace-better-exp",
            "agentspace-better-exp-report", "agentspace-code-clean"}
 CLASS_OF = {name: "active" for name in ACTIVE}
@@ -593,7 +593,7 @@ ACTIVE_OPENING = {
     ".zh-CN.md": "仅显式: 仅在用户显式指名该 skill 或其关键词",
 }
 taxonomy = ""
-tax_path = f"{root}/skills/SKILL-TAXONOMY.md"
+tax_path = f"{root}/docs/SKILL-TAXONOMY.md"
 if os.path.exists(tax_path):
     taxonomy = open(tax_path, encoding="utf-8").read()
 
@@ -615,7 +615,7 @@ def check_tree(suffix, limit):
         total += n
         cls = CLASS_OF.get(name)
         if cls is None:
-            print(f"{name} is not classified in skills/SKILL-TAXONOMY.md")
+            print(f"{name} is not classified in docs/SKILL-TAXONOMY.md")
             continue
         budget = 256 if cls == "active" else 1024
         if n > budget:
@@ -628,10 +628,22 @@ def check_tree(suffix, limit):
         if cls == "passive" and text.startswith(prefix):
             print(f"{name}{suffix} is passive — its description must be auto-trigger text, not an explicit-only label")
         if f"| `{name}` | `{cls}` |" not in taxonomy:
-            print(f"{name} is not listed as {cls} in skills/SKILL-TAXONOMY.md")
+            print(f"{name} is not listed as {cls} in docs/SKILL-TAXONOMY.md")
     if total > limit:
         print(f"skill descriptions{suffix} total {total} chars > {limit} (every session carries the listing)")
 
+
+for _p in sorted(glob.glob(f"{root}/skills/*.md")):
+    if os.path.isfile(_p):
+        print(f"loose markdown directly under skills/ is loaded by hosts as a skill — move to docs/: {os.path.relpath(_p, root)}")
+for _d in sorted(glob.glob(f"{root}/skills/*/")):
+    if not os.path.isfile(os.path.join(_d, "SKILL.md")):
+        print(f"skills/ subdirectory missing SKILL.md: {os.path.basename(_d.rstrip('/'))}")
+for _sk in ("agentspace", "agentspace-better-exp"):
+    for _suf in ("SKILL.md", "SKILL.zh-CN.md"):
+        _body = open(f"{root}/skills/{_sk}/{_suf}", encoding="utf-8").read()
+        if "new-plan.sh" in _body:
+            print(f"{_sk}/{_suf} must not create plans directly — plan creation only via agentspace-plan")
 
 check_tree(".md", 6000)
 check_tree(".zh-CN.md", 6000)

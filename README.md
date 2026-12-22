@@ -20,7 +20,7 @@ A light workspace ships the complete `scripts/` + `templates/` set but only the 
 ## Core Concepts
 
 - **The workspace is a ledger.** `AGENTSPACE/` is an independent git repository inside your project. "The ledger" in this README means that repository and the records in it.
-- **A plan is a package, not a file.** Each plan lives under `plan/todo/NNNN-slug/` or `plan/done/NNNN-slug/` and contains required `plan.md`, `progress.md`, `content_index.md` and a fixed classified `content/` tree.
+- **A plan is a package at a permanent path.** Each plan lives permanently at `plan/NNNN-slug/` (`dev-plan`, `exp-plan` or `research-plan`) and contains required `plan.md`, `progress.md`, `content_index.md` and a fixed classified `content/` tree. Status and parent-child links live in `plan/index.md`.
 - **Two plan kinds, one lifecycle.** `dev-plan` covers features, fixes, refactors and structural changes. `exp-plan` covers one experiment goal with hypotheses, decision rules and rounds. Numeric plan ids increase globally and are never reused.
 - **`plan.md` is a user-owned contract.** It holds the goal, context, scope, constraints, acceptance criteria and kind-specific design intent. `start-plan.sh` validates the package and pins `plan.md`'s SHA-256. After activation the agent never edits it automatically; a user instruction that names the plan and section is applied only through `revise-plan.sh` and recorded in `revisions.md`.
 - **`progress.md` is the execution record.** The agent maintains current state, tasks or rounds, blockers, proposed contract changes, verification evidence, related iterations, outcome and an append-only log. If the agent finds a contract problem, it writes a proposal there and reports it.
@@ -78,15 +78,17 @@ AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "one-line resul
 2. The agent fills `plan.md`, `progress.md` and `content_index.md` from their templates.
 3. `start-plan.sh` validates the ready package and pins `plan.md`'s SHA-256.
 4. Work is recorded in `progress.md`; code changes use iterations; experiment runs use Rounds and `content/`.
-5. `complete-plan.sh` validates acceptance evidence, content registration, report requirements and contract integrity, then moves the package to `plan/done/`.
+5. `complete-plan.sh` validates acceptance evidence, content registration, report requirements and contract integrity, then closes the package in place (status updated in `plan/index.md`).
 
 `plan.md` is never silently rewritten. The agent reports discovered problems under `progress.md` → `Proposed contract changes`. A change proceeds only when the user names the plan and section; `revise-plan.sh` replaces exactly that section and appends an audit entry.
 
 ## Commands and Skills
 
-On ZCode, explicit workflows use thin commands: `/agentspace-init`, `/agentspace-init-light`, `/agentspace-update`, `/agentspace-doctor`, `/agentspace-status`, `/agentspace-mode`, `/agentspace-handoff-produce` and `/agentspace-handoff-consume`. Platforms without commands invoke the matching skill by name.
+Explicit workflows use thin commands: `/agentspace-plan`, `/agentspace-init`, `/agentspace-init-light`, `/agentspace-update`, `/agentspace-doctor`, `/agentspace-status`, `/agentspace-mode`, `/agentspace-handoff-produce` and `/agentspace-handoff-consume`. On platforms without commands (or when naming the skill directly), invoke the matching skill by name.
 
-The daily `agentspace` skill is automatic for project work. `agentspace-better-exp` provides experiment-design interrogation for `exp-plan` packages; `agentspace-better-exp-report` guides tracked reports and figures. `agentspace-code-clean` supplies passive hygiene rules and explicit cleanup procedures. Parallel code changes use the host's native worktree capability.
+**Plan creation has one explicit entry: `/agentspace-plan` (the `agentspace-plan` skill).** It creates `dev-plan` (engineering work), `exp-plan` (one experiment hypothesis goal) or `research-plan` (a budget-envelope research loop combining experiments and engineering), confirms the goal and kind with you, fills the templates and pins `plan.md`. Installing or using the plugin never creates a plan by itself. The daily `agentspace` skill only manages existing plans, iterations and notes; `agentspace-better-exp` only interrogates experiment design and hands the confirmed design to `agentspace-plan`. Once you approve and launch a `research-plan` budget envelope, its child plans are created and closed autonomously by that parent research loop (`AGENTSPACE/rule/research.md`), stopping on hard interrupts such as budget limits or machine failure (machine failures are only reported — never self-repaired on the host).
+
+`agentspace-better-exp-report` guides tracked reports and figures. `agentspace-code-clean` supplies passive hygiene rules and explicit cleanup procedures. Parallel code changes use the host's native worktree capability.
 
 ## Safety and Gates
 
@@ -109,6 +111,7 @@ commands/                         # Thin command wrappers delegating to skills
 ├── agentspace-doctor.md
 ├── agentspace-status.md
 ├── agentspace-mode.md
+├── agentspace-plan.md
 ├── agentspace-handoff-produce.md
 └── agentspace-handoff-consume.md
 skills/                           # Portable functional units
@@ -119,6 +122,7 @@ skills/                           # Portable functional units
 ├── agentspace-doctor/            # Deep audit
 ├── agentspace-status/            # Status workbench
 ├── agentspace-mode/              # Mode control
+├── agentspace-plan/              # Sole explicit plan-creation entry (dev / exp / research)
 ├── agentspace-handoff/           # Session handoffs
 ├── agentspace-code-clean/        # Code/comment/commit hygiene
 ├── agentspace-better-exp/        # Experiment-design interrogation
@@ -154,6 +158,10 @@ The plugin ships optional lightweight lifecycle hooks without touching your glob
 ## Release History
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
+
+- **v2.5.1** (2026-12-23)
+  - **Fixed** — `SKILL-TAXONOMY.md` no longer lives inside `skills/`, so plugin hosts no longer misidentify it as an extra skill; release and regression checks now forbid loose Markdown files directly under `skills/`.
+  - **Added** — Explicit `agentspace-plan` skill and `/agentspace-plan` command as the single plan-creation entry for `dev-plan`, `exp-plan` and `research-plan`. Daily `agentspace` and `agentspace-better-exp` no longer create plans themselves, so ordinary tasks using the plugin never trigger unwanted plan creation.
 
 - **v2.5.0** (2026-12-23)
   - **Added** — Research plans with a budget envelope: a new top-level `research-plan` combines experiments and engineering work under one user-approved budget. It automatically creates and finishes child experiment (`exp-plan`) and development (`dev-plan`) plans without pausing the research for extra approvals, and child plans can only be managed by their parent research loop.

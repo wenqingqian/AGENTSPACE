@@ -57,7 +57,7 @@ This workspace was created by `/agentspace-init-light` and holds the plan module
 Rule levels: `[MUST]` violate = damage/irreversible · `[SHOULD]` best practice · `[MAY]` optional.
 
 - **[MUST] Scripts only**: `plan.md`, `plan/index.md`, `.agentspace-repos` — rewritten by `scripts/` only. `progress.md` and optional working documents are agent-maintained from their templates; `content_index.md` is validated against the filesystem.
-- **[MUST] Confirm before creating**: top-level plans need explicit user confirmation. Inside an active `research-plan` with a running budget envelope, child `dev-plan`/`exp-plan` creation and lifecycle run through research controller verbs only (`rule/research.md`).
+- **[MUST] Sole plan-creation entry**: create top-level plans ONLY via the explicit `agentspace-plan` skill (`/agentspace-plan`) with user confirmation — never automatically from daily tasks or passive skills. Inside a running `research-plan` envelope, child plans are created only by its parent loop.
 - **[MUST] Machine failure**: report and stop the envelope immediately; never repair the host machine (no reboot/shutdown/remount/service restart); container restart only when enabled in a container (`rule/research.md`).
 - **[MUST] Protect the plan contract**: `plan.md` is filled once during explicit plan creation. After `start-plan.sh` pins its hash, change it only through `revise-plan.sh` after the user explicitly identifies the plan and section. A hash mismatch is reported, never auto-repaired.
 - **[MUST] Template discipline**: use plugin templates and allow-listed optional documents only. Do not invent root Markdown files, headings, table columns, statuses, content categories or management policies.

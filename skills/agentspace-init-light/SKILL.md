@@ -68,7 +68,7 @@ A light workspace manages plan packages only: `plan.md` + `plan/` with `todo/` a
 
 8. **Host .gitignore**: ask the user whether to add `AGENTSPACE/` to the host repo's .gitignore (recommended, to prevent host git from tracking the nested repo); only modify with consent.
 
-9. **Report**: what files were created, first commit, workspace analysis results (repo inventory), where the answers were persisted; next steps — start the first plan from the key repos' entry files (`AGENTSPACE/scripts/new-plan.sh "<title>" [--kind dev|exp]`), and state explicitly that iterations/env/notes/register/handoff — and the on-demand data/utils modules — are NOT initialized. When the project needs them, run `/agentspace-update` (expansion preserves all plan data and user content).
+9. **Report**: what files were created, first commit, workspace analysis results (repo inventory), where the answers were persisted; next step: suggest explicit `/agentspace-plan` (the sole plan-creation entry) when the user wants to create a plan — init never creates plans automatically.
 
 ## Boundaries
 

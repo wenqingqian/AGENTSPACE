@@ -60,7 +60,7 @@ description: "面向 AGENTSPACE exp-plan 包的实验设计盘问。用户确认
 
 - `plan.md` 的 Question / Scope / Hypotheses / Decision rules / Budget ← 轴 1 与轴 5; Experiment design ← 轴 2–3; `content/config/` 中每个配置文件都在 `content_index.md` 登记一行。
 
-然后创建已确认的包 — `scripts/new-plan.sh "title" --kind exp`(小写英文单词、数字与单个连字符)。填好生成模板后, 按工作区 AGENTS.md 的 plan 包规则启动、记录轮次并完成。
+把确认后的设计(作为 `exp-plan` 各节取值与配置登记项)交给显式创建入口 — `agentspace-plan` skill(`/agentspace-plan`) — 由它按唯一入口规则创建、填写、启动并固定该计划包。本 skill 绝不创建计划包, 也不调用任何建计划脚本。
 
 ## 3. 边界
 

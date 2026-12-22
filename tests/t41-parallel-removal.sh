@@ -12,7 +12,7 @@ ASSETS="$REPO/skills/agentspace-init/assets/agentspace"
 [ ! -e "$ASSETS/scripts/parallel-workspace.sh" ] || fail "parallel-workspace.sh still in assets"
 assert_contains "$ASSETS/.gitignore" ".agentspace-parallel-workspace.txt"
 assert_contains "$REPO/skills/agentspace-update/scripts/update-lib.sh" ".agentspace-parallel-workspace.txt"
-assert_not_contains "$REPO/skills/SKILL-TAXONOMY.md" "agentspace-parallel"
+assert_not_contains "$REPO/docs/SKILL-TAXONOMY.md" "agentspace-parallel"
 
 python3 - "$REPO" <<'PYEOF'
 import json

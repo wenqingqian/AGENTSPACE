@@ -68,7 +68,7 @@ light 工作区只管理 plan 包: `plan.md` + `plan/`，用 `todo/` 与 `done/`
 
 8. **宿主 .gitignore**: 询问用户是否把 `AGENTSPACE/` 加进宿主仓库的 .gitignore(推荐, 防止宿主 git 跟踪内嵌仓库); 仅经同意后修改。
 
-9. **报告**: 创建了哪些文件、首次提交、工作区分析结果(仓库清单)、答案落在了哪里; 下一步 — 从关键仓库的入口文件出发创建第一个 plan(`AGENTSPACE/scripts/new-plan.sh "<标题>"`), 并明确说明 iterations/env/notes/register/handoff 与按需的 data/utils 模块均未初始化。项目需要时运行 `/agentspace-update`(扩展保留全部 plan 数据与用户内容)。
+9. **报告**: 创建了哪些文件、首次提交、工作区分析结果(仓库清单)、答案落在了哪里; 下一步: 当用户需要建计划时建议使用显式入口 `/agentspace-plan`(唯一计划创建入口)——初始化绝不自动创建任何计划。
 
 ## 边界
 
