@@ -19,8 +19,8 @@ python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- | --- |",
-              "| --- | --- | --- | --- | --- |\n| 9999 | Broken | - | 2026-08-03 | [missing-file.md](missing-file.md) |", 1)
+s = s.replace("| --- | --- | --- | --- | --- | --- |",
+              "| --- | --- | --- | --- | --- | --- |\n| 9999 | dev-plan | Broken | todo | 2026-08-03 | [missing-file.md](missing-file.md) |", 1)
 open(p, "w").write(s)
 EOF
 assert_fails bash "$WS/scripts/doctor.sh"
@@ -42,8 +42,9 @@ rm -rf "$SB"
 # --- [3] F1 backstop: in-progress readme with duplicated Result section ---
 SB="$(build_sandbox t03d)"
 WS="$SB/AGENTSPACE"
-OUT="$(bash "$WS/scripts/new-plan.sh" "dup section plan")"
-PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
+make_plan_ready "$WS" "dup section plan" dev
+PID="$READY_PLAN_ID"
+bash "$WS/scripts/start-plan.sh" "$PID" >/dev/null
 OUT2="$(bash "$WS/scripts/new-iteration.sh" "$PID" "dup test")"
 IID="$(printf '%s' "$OUT2" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
 README="$WS/iterations/iteration_$IID/readme.md"
@@ -66,8 +67,9 @@ rm -rf "$SB"
 # --- [1] auto-repair: broken latest symlink is removed and recreated ---
 SB="$(build_sandbox t03e)"
 WS="$SB/AGENTSPACE"
-OUT="$(bash "$WS/scripts/new-plan.sh" "repair symlink plan")"
-PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
+make_plan_ready "$WS" "repair symlink plan" dev
+PID="$READY_PLAN_ID"
+bash "$WS/scripts/start-plan.sh" "$PID" >/dev/null
 OUT2="$(bash "$WS/scripts/new-iteration.sh" "$PID" "repair test")"
 IID="$(printf '%s' "$OUT2" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
 README="$WS/iterations/iteration_$IID/readme.md"
@@ -82,9 +84,10 @@ open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t03e milestone" >/dev/null 2>&1
-ln -sf nonexistent "$WS/iterations/latest"
-# doctor counts the broken-symlink issue (exit 1) AND auto-repairs the link
+ln -sfn nonexistent "$WS/iterations/latest"
+# doctor reports the broken symlink read-only; --fix removes and recreates it
 assert_fails bash "$WS/scripts/doctor.sh"
+assert_ok bash "$WS/scripts/doctor.sh" --fix
 [ "$(readlink "$WS/iterations/latest")" = "iteration_$IID" ] || fail "latest symlink not repaired"
 rm -rf "$SB"
 

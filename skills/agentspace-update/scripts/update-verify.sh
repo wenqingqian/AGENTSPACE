@@ -13,7 +13,7 @@ set -euo pipefail
 # prose under the discovery-correction rule). It reports current and
 # pre-existing broken-link counts in addition to new links.
 # --retired tokens are path/id tokens the update was supposed to eliminate
-# outside the immutable plan/base/ area. --synced names the baselines the
+# outside immutable plan package contracts. --synced names the baselines the
 # AGENTS.md sync ran with (repeatable: every --baseline file of the changelog's
 # sync line, and the light-expansion sync's): with one, the workspace's
 # managed text and the asset's must name each other — every managed line the

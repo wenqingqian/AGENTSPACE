@@ -1,18 +1,18 @@
 ---
 name: agentspace-better-exp
-description: "AGENTSPACE 工作区的实验设计盘问, 在用户经 agentspace-exp 触发器确认登记之后激活。每次只问一个问题, 沿五轴推进 — 范围、基线与对照公平、测量准确、数据完整、可复现与终止判据 — 每问附推荐答案; 能从环境查到的事实不问用户; 登记必须经用户显式确认, 绝不自动进行; 达成共识前不开跑。"
+description: "面向 AGENTSPACE exp-plan 包的实验设计盘问。用户确认实验目标或要求改进实验设计后激活。每次只问一个问题, 覆盖范围、基线与对照公平、测量准确、数据完整、可复现与终止判据; 环境可查事实直接查; 登记必须经用户显式确认, 绝不自动进行; 达成共识前不开跑。"
 ---
 
 # 更好的实验 (agentspace-better-exp)
 
-> 实验特化的讯问: 在实验开跑、exp 登记之前, 与用户对齐实验设计。工作区机制(exp 脚本、exp/exp_spec/、exp_data/)由项目的 AGENTSPACE AGENTS.md 承担 —— 本 skill 只管思考纪律, 不管文件管道。
+> 实验特化的讯问: 在 exp-plan 启动前与用户对齐实验设计。工作区机制(`plan.md`、`progress.md`、`content/config/`、`content/runs/`、`report.md`)由项目的 AGENTSPACE AGENTS.md 承担 —— 本 skill 只管思考纪律, 不管文件管理。
 
 ## 0. 铁律
 
-1. **仅在确认后启动** — 本 skill 在用户经 agentspace-exp 触发器选择登记该实验之后激活(显式 /agentspace-exp 要求, 或接受了你的一次性提议)。绝不为了发起提议本身而激活。登记必须经用户显式确认, 绝不自动进行。绝不登记开发收尾的正确性验证。
+1. **仅在确认后启动** — 用户确认一个实验目标, 并明确提出或接受创建 `exp-plan` 后, 本 skill 才激活。登记必须经用户显式确认, 绝不自动进行。绝不登记常规正确性验证运行。
 2. **每次只问一个问题** — 得到回答后再问下一个; 每个问题都附你的推荐答案(讯问者不是空白提问机)。
 3. **事实与决策分离** — 能从环境读到的东西(仓库状态、既有配置、env.md 环境、按需启用时的 utils 工具、历史 notes/iterations)一律查, 不问用户。只有真正的决策才交给用户。
-4. **无共识不开跑** — 用户确认达成共识之前, 实验既不登记也不运行。手册的"实验问题与范围"与"假设与预期"两节就是这份共识的书面证据。
+4. **无共识不开跑** — 用户确认达成共识前, exp-plan 既不启动也不运行。`plan.md` 中确认后的 Question、Hypotheses、Experiment design 与 Decision rules 就是书面依据。
 5. **先覆盖后深挖** — §1 的每一轴至少触及一次; 只有用户明确说某轴不适用才跳过。
 
 ## 1. 五个审讯轴
@@ -42,28 +42,28 @@ description: "AGENTSPACE 工作区的实验设计盘问, 在用户经 agentspace
 
 ### 轴 4 — 数据完整
 
-- 汇总 ↔ 细节链 — 每次运行的原始日志落 exp/exp_data/exp_NNNN/, 配置落 exp/exp_spec/exp_NNNN/; 单次运行的元数据(日期/commit/种子/时长)随记。
+- 汇总与细节链 — exp-plan 的每次运行把原始日志放 `content/runs/`(仅本机), 配置放 `content/config/`, 每个逻辑文件或 bundle 都登记进 `content_index.md`; 单次运行元数据(日期、commit、种子、时长)随记。
 - 细节要支撑事后复算 — 后续报告(agentspace-better-exp-report)只能和现在留下的数据一样完整。
-- 关联 iteration — 已存在于 iteration_NNNN/data/ 的产物复制进 exp_data; exp_data 是权威全量记录。
+- 关联 iteration — 已属于 `iteration_NNNN/data/` 的产物留在原处; exp-plan 引用这个唯一权威位置, 不复制。
 - 追问示例 — "下周某个数字看着不对劲, 哪个文件能告诉你它出自哪个种子、哪个 commit?"; "别人能只凭这些文件重建出汇总表吗?"
 
 ### 轴 5 — 可复现与终止
 
-- 精确命令记进手册; 测试用关键仓库 commit 以点形式记录(关闭时经 complete-exp.sh --commit 记 repo@sha)。
+- 精确命令记进 `progress.md` 或 `report.md`; 测试过的重要仓库 commit 以 `repo@sha` 写入报告证据。
 - 成功判据与证伪判据开跑前写死("假设与预期"节); 预算与终止条件(时长/成本上限, "出现 X 即停")。
 - 先跑 pilot — 全量预算烧掉之前, 先来一次端到端小规模试跑(暴露管线 bug, 校准真实时长)。
 - 追问示例 — "什么结果会让你彻底放弃这个方向 —— 写下来了吗?"; "一次崩溃最多可能损失多长的运行?"
 
 ## 2. 产出契约
 
-把确认后的答案沉淀进 exp 手册(templates/exp-manual.md):
+把确认后的答案写入 `exp-plan` 模板:
 
-- "实验问题与范围" ← 轴 1; "假设与预期" ← 轴 5(判据 + 预算); "方案与配置" ← 轴 2–3, exp/exp_spec/exp_NNNN/ 内每个配置文件一行说明登记。
+- `plan.md` 的 Question / Scope / Hypotheses / Decision rules / Budget ← 轴 1 与轴 5; Experiment design ← 轴 2–3; `content/config/` 中每个配置文件都在 `content_index.md` 登记一行。
 
-然后登记 — `scripts/new-exp.sh "标题" [--plan NNNN] [--iteration NNNN]`(标题 slug 规则与 plan 相同 — 小写英文单词、数字、单个连字符)。开跑与关闭遵循工作区 AGENTS.md 的 Modules: exp 节。
+然后创建已确认的包 — `scripts/new-plan.sh "title" --kind exp`(小写英文单词、数字与单个连字符)。填好生成模板后, 按工作区 AGENTS.md 的 plan 包规则启动、记录轮次并完成。
 
 ## 3. 边界
 
-- 本 skill 不替代 plan/iteration 流程 —— plan 内代码变更附带的测量仍发生在 iteration 里; exp 只负责实验记录。
-- 报告与作图归 agentspace-better-exp-report。
+- 本 skill 不替代 dev-plan/iteration 流程 —— 代码变更仍归 dev-plan 及其 iteration; exp-plan 负责问题、设计、轮次与证据。
+- 报告与作图归 agentspace-better-exp-report 及受控 `report.md` 模板。
 - 对齐中途用户放弃登记时, 停止对齐。实验照常进行但不记录, 且同一会话内不再重复提议。

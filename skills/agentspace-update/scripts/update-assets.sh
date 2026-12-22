@@ -66,6 +66,27 @@ if [ ! -d "$WS" ] || [ ! -d "$WS/scripts" ]; then
   exit 1
 fi
 
+# Cross-major upgrades are unsupported: v2.0 workspaces start fresh, so a v2
+# update tool must refuse to mutate a v1 ledger even when called directly.
+require_same_major() {
+  [ "$VERB" = "rollback" ] && return 0
+  local cur target cur_major target_major
+  cur="$(ul_marker_version 2>/dev/null || true)"
+  [ -n "$cur" ] || cur="0.1.0"
+  target="$(python3 - "$ASSETS/.agentspace-architecture.json" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1])).get("version", "0.0.0"))
+PY
+)"
+  cur_major="${cur%%.*}"
+  target_major="${target%%.*}"
+  if [ "$target_major" -ge 2 ] && [ "$cur_major" -lt "$target_major" ]; then
+    printf 'error: cross-major update from v%s to v%s is unsupported; create a new workspace (no files were written)\n' "$cur" "$target" >&2
+    exit 1
+  fi
+}
+require_same_major
+
 CHANGED=""
 add_changed() { CHANGED="${CHANGED}$1"$'\n'; }
 
@@ -187,7 +208,7 @@ cmd_expand_light() {
       add_changed "$1"
     fi
   }
-  for rel in iterations.md iterations/index.md exp.md exp/index.md env.md notes.md register.md handoff/index.md; do
+  for rel in iterations.md iterations/index.md env.md notes.md register.md handoff/index.md; do
     if [ -f "$WS/$rel" ]; then
       printf 'kept %s\n' "$rel"
       continue
@@ -201,7 +222,7 @@ cmd_expand_light() {
     fi
     exp_manifest "$rel"
   done
-  for dir in iterations exp/todo exp/doing exp/done handoff; do
+  for dir in iterations handoff; do
     if [ -d "$WS/$dir" ]; then continue; fi
     if [ "$DRY" -eq 1 ]; then
       printf 'DRY-RUN created %s/\n' "$dir"
@@ -211,7 +232,7 @@ cmd_expand_light() {
     fi
     exp_manifest "$dir"
   done
-  for dir in exp/todo exp/doing exp/done notes; do
+  for dir in notes; do
     if [ -f "$WS/$dir/.gitkeep" ]; then continue; fi
     if [ "$DRY" -eq 1 ]; then
       printf 'DRY-RUN created %s/.gitkeep\n' "$dir"
@@ -870,7 +891,7 @@ cmd_rewrite_path() {
   case "$new" in *$'\n'*|*$'\r'*) as_die "rewrite-path: replacement must be a single line" ;; esac
   ul_ledger_own_repo || as_die "rewrite-path: ledger has no git repository of its own"
   while IFS= read -r -d '' rel; do
-    case "$rel" in scripts/*|plan/base/*) continue ;; esac
+    case "$rel" in scripts/*|plan/*/*/plan.md) continue ;; esac
     [ -f "$WS/$rel" ] || continue
     if ul_is_binary "$WS/$rel"; then continue; fi
     n="$(grep -F -o -e "$old" -- "$WS/$rel" 2>/dev/null | wc -l | tr -d ' ' || true)"

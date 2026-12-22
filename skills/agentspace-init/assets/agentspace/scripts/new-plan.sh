@@ -1,92 +1,82 @@
 #!/usr/bin/env bash
-# Create a new plan: allocate global index, instantiate plan/todo/NNNN-slug.md,
-# insert row in plan.md Todo table, append to plan/index.md.
-# Usage: new-plan.sh "Plan title" [--base NNNN[,NNNN...]] [--claim NNNN]
-#   The title must yield a compliant slug — lowercase english words, digits
-#   and single hyphens only; CJK / uppercase / punctuation titles are refused
-#   before anything is written (new plans only — existing plan files are
-#   never touched).
-#   --base links the plan to one or more base plans (direction anchors): each
-#   id must exist in the plan/index.md Base section; the link lands in the
-#   Base column of plan.md Todo and plan/index.md.
-#   --claim NNNN reserves a SPECIFIC id instead of taking the next free one —
-#   the id must be unused (no todo/done file, no index row); check and create
-#   run inside the same lock, so two parallel lanes announcing the same id
-#   cannot both have it: the first claim wins, the second refuses.
+# Create a v2 plan package: allocate a global id, instantiate the kind-specific
+# contract/progress templates, required content directories and view rows.
+# Usage: new-plan.sh "Plan title" [--kind dev|exp] [--claim NNNN]
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
 TITLE="${1:-}"
-[ -n "$TITLE" ] || as_die "Usage: new-plan.sh \"Plan title\" [--base NNNN[,NNNN...]] [--claim NNNN]"
+[ -n "$TITLE" ] || as_die "Usage: new-plan.sh \"Plan title\" [--kind dev|exp] [--claim NNNN]"
 shift || true
 
-BASE_ARG=""; CLAIM_ARG=""
+KIND="dev-plan"; CLAIM_ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --base) [ $# -ge 2 ] || as_die "--base needs a value"; BASE_ARG="$2"; shift 2 ;;
+    --kind)
+      [ $# -ge 2 ] || as_die "--kind needs dev or exp"
+      case "$2" in
+        dev|dev-plan) KIND="dev-plan" ;;
+        exp|exp-plan) KIND="exp-plan" ;;
+        *) as_die "--kind must be dev or exp: $2" ;;
+      esac
+      shift 2
+      ;;
     --claim) [ $# -ge 2 ] || as_die "--claim needs a value"; CLAIM_ARG="$2"; shift 2 ;;
-    *) as_die "unknown argument: $1 (Usage: new-plan.sh \"Plan title\" [--base NNNN[,NNNN...]] [--claim NNNN])" ;;
+    *) as_die "unknown argument: $1 (Usage: new-plan.sh \"Plan title\" [--kind dev|exp] [--claim NNNN])" ;;
   esac
 done
 
-# Slug derivation + contract — as_slug_of dies before any write on a
-# non-compliant title (see lib.sh).
 SLUG="$(as_slug_of "$TITLE" plan)"
+TOOL="$AS_ROOT/scripts/plan-check.py"
+PLAN_TMPL="$(python3 "$TOOL" template "$AS_ROOT" "$KIND" plan)"
+PROGRESS_TMPL="$(python3 "$TOOL" template "$AS_ROOT" "$KIND" progress)"
+REPORT_TMPL="$(python3 "$TOOL" template "$AS_ROOT" "$KIND" report)"
+[ -f "$AS_ROOT/templates/$PLAN_TMPL" ] || as_die "missing template: $PLAN_TMPL"
+[ -f "$AS_ROOT/templates/$PROGRESS_TMPL" ] || as_die "missing template: $PROGRESS_TMPL"
+[ -f "$AS_ROOT/templates/$REPORT_TMPL" ] || as_die "missing template: $REPORT_TMPL"
 
-# Lock BEFORE id allocation (t21): as_next_plan_id reads the index — computing
-# it pre-lock let every concurrent creator read the same "next id" and collide
-# on the same plan/todo/NNNN file. The lock covers the whole read-compute-write.
 as_lock
-
-# --claim: the id must be free — any todo/done file or index row (plain plan
-# rows; Base rows are base:NNNN and never match the plain-id anchor) refuses
-# the claim. Inside the lock, so a concurrent claim of the same id serializes:
-# first claim creates, second claim sees the file/row and refuses.
 if [ -n "$CLAIM_ARG" ]; then
   CLAIM_ID="$(as_norm_id "$CLAIM_ARG")"
-  if compgen -G "$AS_ROOT/plan/todo/$CLAIM_ID-*.md" >/dev/null \
-    || compgen -G "$AS_ROOT/plan/done/$CLAIM_ID-*.md" >/dev/null \
+  if compgen -G "$AS_ROOT/plan/todo/$CLAIM_ID-*" >/dev/null \
+    || compgen -G "$AS_ROOT/plan/done/$CLAIM_ID-*" >/dev/null \
     || grep -q "^| *$CLAIM_ID *|" "$AS_ROOT/plan/index.md" 2>/dev/null \
     || grep -q "^| *$CLAIM_ID *|" "$AS_ROOT/plan.md" 2>/dev/null; then
-    as_die "plan:$CLAIM_ID already exists — a claimed id must be free (todo/done file or index row present)"
+    as_die "plan:$CLAIM_ID already exists — a claimed id must be free"
   fi
-fi
-
-# --base: comma-separated ids, each normalized; the base plan must exist in the
-# plan/index.md Base section (any state — doctor [17] reports links to a
-# non-active base for the user to adjudicate; a base may be replaced while
-# derived plans stay open). Cell form "base:NNNN, base:NNNN", or "-" unlinked.
-BASE_CELL="-"
-if [ -n "$BASE_ARG" ]; then
-  BASE_CELL=""
-  IFS=',' read -r -a _bids <<< "$BASE_ARG"
-  for b in "${_bids[@]}"; do
-    [ -n "$b" ] || continue
-    bid="$(as_norm_id "$b")"
-    grep -q "^| *base:$bid *|" "$AS_ROOT/plan/index.md" 2>/dev/null \
-      || as_die "base:$bid not found in plan/index.md Base section (linked base plans must exist)"
-    BASE_CELL="${BASE_CELL:+$BASE_CELL, }base:$bid"
-  done
-  [ -n "$BASE_CELL" ] || BASE_CELL="-"
 fi
 
 if [ -n "$CLAIM_ARG" ]; then ID="$CLAIM_ID"; else ID="$(as_next_plan_id)"; fi
 DATE="$(as_today)"
 CELL="$(as_cell "$TITLE")"
-FILE="plan/todo/${ID}-${SLUG}.md"
-
+PKG_REL="plan/todo/${ID}-${SLUG}"
+PKG="$AS_ROOT/$PKG_REL"
+PKG_TMP="$AS_TMPDIR/${ID}-${SLUG}"
+mkdir -p "$PKG_TMP/content"
 PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
-  as_fill_template "$AS_ROOT/templates/plan.md" "$AS_ROOT/$FILE"
+  as_fill_template "$AS_ROOT/templates/$PLAN_TMPL" "$PKG_TMP/plan.md"
+PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
+  as_fill_template "$AS_ROOT/templates/$PROGRESS_TMPL" "$PKG_TMP/progress.md"
+PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
+  as_fill_template "$AS_ROOT/templates/plan-content-index.md" "$PKG_TMP/content_index.md"
+if [ "$KIND" = "exp-plan" ]; then
+  PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
+    as_fill_template "$AS_ROOT/templates/$REPORT_TMPL" "$PKG_TMP/report.md"
+fi
+while IFS= read -r category; do
+  [ -n "$category" ] || continue
+  mkdir -p "$PKG_TMP/content/$category"
+  : > "$PKG_TMP/content/$category/.gitkeep"
+done < <(python3 "$TOOL" categories "$AS_ROOT")
+mv "$PKG_TMP" "$PKG"
 
+PLAN_LINK="$PKG_REL/plan.md"
 as_insert_row "$AS_ROOT/plan.md" "$SEC_TODO" \
-  "| $ID | $CELL | $BASE_CELL | $DATE | [$FILE]($FILE) |"
-
-# Index row goes into the main Plans table (before the Base plans section),
-# with a target relative to plan/index.md (the file lives in plan/).
-IDX_LINK="$(as_index_link plan/index.md "$FILE")"
+  "| $ID | $KIND | $CELL | todo | $DATE | [$PLAN_LINK]($PLAN_LINK) |"
+IDX_LINK="$(as_index_link plan/index.md "$PLAN_LINK")"
 as_insert_row_first_table "$AS_ROOT/plan/index.md" \
-  "| $ID | $CELL | todo | $BASE_CELL | $DATE |  |  | [$IDX_LINK]($IDX_LINK) |"
+  "| $ID | $KIND | $CELL | todo | $DATE |  |  | - | [$IDX_LINK]($IDX_LINK) |"
 
-echo "plan:$ID created$( [ -n "$CLAIM_ARG" ] && printf ' (claimed)') → $FILE (base: $BASE_CELL)"
-echo "Next: write the goal/background/plan-steps in that file"
-as_commit_hint "plan: open $ID" plan.md plan/index.md "$FILE"
+echo "plan:$ID created ($KIND)$( [ -n "$CLAIM_ARG" ] && printf ' (claimed)') → $PKG_REL/"
+echo "Next: fill plan.md, progress.md and content_index.md; run start-plan.sh $ID after the contract is ready."
+as_commit_hint "plan: open $ID" plan.md plan/index.md "$PKG_REL"

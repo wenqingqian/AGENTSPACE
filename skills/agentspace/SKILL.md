@@ -1,71 +1,62 @@
 ---
 name: agentspace
-description: "AGENTSPACE workspace flow for projects that already have an AGENTSPACE/ directory. Activate when the session involves this project's experiments, plan/iteration work, code changes, experiment records, notes or state queries; read AGENTSPACE/AGENTS.md first and follow its rules. Do not activate for unrelated chat or pure Q&A with no state change, and never initialize a workspace (that is the explicit /agentspace-init command)."
+description: "AGENTSPACE workspace flow for projects with an AGENTSPACE/ directory. Activate when the session involves this project's plans, experiments, code changes, iterations, notes or state changes; read AGENTSPACE/AGENTS.md first and follow its rules. Do not activate for unrelated chat or pure Q&A with no state change, and never initialize a workspace."
 ---
 
 # AGENTSPACE Daily Management
 
 ## 0. Activation Guard
 
-Check in order; if any condition fails, exit silently (do not mention this skill, handle as a normal request):
-1. `AGENTSPACE/` directory exists in project root
-2. The session involves this project's **experiments / code changes / iteration / state changes**
+Exit silently unless both hold:
+1. `AGENTSPACE/` exists in the project root.
+2. The session involves this project's plans, experiments, code changes, iterations, notes or state changes.
 
-Never auto-initialize AGENTSPACE — only the explicit `/agentspace-init` can.
+Never auto-initialize; only explicit `/agentspace-init` creates a workspace.
 
 ## 1. Context
 
-Keep the content of these files in context; when unsure (e.g. after a compaction) or **before any state change**, re-read them: `AGENTSPACE/AGENTS.md` (module rules and discipline), `AGENTSPACE/env.md` (environment), `AGENTSPACE/iterations.md` (iteration status).
-
-Recovery sequence (session start / uncertain state): `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` (task-related) → `exp.md` (experiments enrolled). Resuming a session: if `handoff/index.md` lists a pending handoff, offer to consume the newest one (never auto-consume — the handoff skill is explicit-only); otherwise read "Current state · next steps" in `iterations/latest/readme.md`.
+Keep in context: `AGENTSPACE/AGENTS.md`, `AGENTSPACE/env.md`, `AGENTSPACE/iterations.md`. Re-read before a state change or after compaction.
+Recovery: `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` when a plan is involved. Resuming: offer any pending handoff; otherwise read the active plan's `progress.md` Current state.
 
 ## 2. Commands and Conventions
 
-Rule levels: `[MUST]` = violation causes damage or is irreversible — always follow; `[SHOULD]` = best practice; `[MAY]` = optional. Module rules, the commit gate, scripts-only, wrap-up and cross-references live in `AGENTSPACE/AGENTS.md` and are not repeated here.
+Rule levels: `[MUST]`, `[SHOULD]`, `[MAY]`. Workspace rules in `AGENTSPACE/AGENTS.md` apply.
 
-### Plan (one task may span several plans)
+### Plan packages (`dev-plan` and `exp-plan`)
 
-- **[MUST] English titles only** — plan titles become filenames.
-- **[MUST] Confirm with the user first** — describe what the plan covers; create it only on approval.
-- **[MUST] Bounded work only** — a plan is for a feature, a bug fix, a refactor, an experiment, a structural change; never for a quick check, a search, a read or an answer.
-
-```bash
-AGENTSPACE/scripts/new-plan.sh "English plan title" [--base NNNN] [--claim NNNN]   # Outputs plan:NNNN; --base links a direction anchor; --claim atomically reserves a specific id (parallel lanes)
-AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "One-line result"   # after the plan document's "Result" section is filled — the script refuses a placeholder
-```
-- Create: run `new-plan.sh`, then fill `plan/todo/NNNN-*.md` (goal / background / steps). Direction anchors: the agentspace-base-plan skill.
-- Complete (SHOULD, after the run): review the plan's iterations and distill transferable lessons into notes (`templates/note.md`, source `plan:NNNN`).
-
-### Iteration (belongs to exactly one plan)
-
-- **[MUST] Confirm with the user first**, and only for a meaningful code change — a feature step, a refactor, a change with experiment validation; simple edits get none.
-- A plan spans several commits and a commit may span several iterations: there is no 1:1 mapping.
+- **[MUST] English title; confirm first** — a plan is created only on user approval, for bounded work.
+- **[MUST] Use the templates** — required files are `plan.md`, `progress.md`, `content_index.md` and fixed `content/` categories. Optional root documents are allow-listed only.
 
 ```bash
-AGENTSPACE/scripts/new-iteration.sh <plan-id> "This iteration's content"   # Outputs iteration_NNNN
-AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"   # after the readme's "Result" section is written
+AGENTSPACE/scripts/new-plan.sh "English plan title" [--kind dev|exp] [--claim NNNN]
+AGENTSPACE/scripts/start-plan.sh <id>
+AGENTSPACE/scripts/add-plan-doc.sh <id> <design|research|report>
+AGENTSPACE/scripts/revise-plan.sh <id> --section "<heading>" --instruction "<user instruction>" --content-file <path>
+AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "One-line result"
 ```
-In the readme — keep "Current state · next steps" and "Log" current while working:
-- "Code changes (diff)": one `- File: path/to/file` line per touched file; for a code change also save `git -C <host> diff <start>..<end> > data/diff-<start>..<end>.patch` and register it.
-- Runs: one row per run in the readme's Run log table (parameters / config / result / run dir) with artifacts under `iteration_NNNN/data/runs/r<N>/`. Experiment output not tied to a run also goes to `iteration_NNNN/data/` (gitignored).
-- After closing (SHOULD): transferable lessons become a note (`templates/note.md`, source `iteration_NNNN`) that back-links this readme.
 
-### Experiment → the agentspace-exp skill
+- Fill the generated templates, then run `start-plan.sh`; it validates the package and pins `plan.md`'s SHA-256.
+- **[MUST] Never auto-edit `plan.md` after start** — record problems under `progress.md` Proposed contract changes and report the user. Change `plan.md` only when the user names the plan and section, and only through `revise-plan.sh`.
+- One `exp-plan` = one experiment goal; follow-up rounds stay in that package. Use `agentspace-better-exp` for design alignment and `agentspace-better-exp-report` for reports. There is no separate exp or base-plan module.
+- `content/config` and `content/examples` are standard plan categories; `content/runs` is local-only. Register every file or bundle in `content_index.md`.
+- Complete only after `complete-plan.sh` passes validation; distill transferable lessons into notes when useful.
 
-**[MUST]** Experiment records go through the agentspace-exp skill only — the explicit `/agentspace-exp` command, or its one-time offer that the user accepts. One exp = one goal: follow-up rounds fold into the open exp, never a new exp per round. A closed goal is reopened before the next round. Routine correctness-verification runs are not enrolled unless the user confirms. The lifecycle scripts are the execution mechanism of this flow, not a substitute for it: enrollment/design alignment comes first.
+### Iteration (belongs to exactly one active plan)
 
-**[MUST] Correct historical errors on discovery** — if a record contradicts verified current facts (code/commit, `env.md`, current tables), fix or delete the wrong statement in this session and append `- <date> corrected: … (evidence: …)` to its Log/Related section (or a `> correction: …` line); then milestone-commit. For a script-maintained Summary/Result cell use `scripts/revise-iteration.sh` — never hand-edit `iterations.md` or `iterations/index.md`. Three tiers: an active `plan/base/` file is report-only; plan facts/bookkeeping are evidence-correctable; plan goals/direction/acceptance and user rules need user confirmation. No closing gate.
+- **[MUST] Confirm first**, and create only for a meaningful code change.
+- `new-iteration.sh` requires an active plan and records the link in `progress.md`, never in `plan.md`.
 
-### Historical Search (results / which plan touched file Y)
-
-- Small scope: `grep -rn <keyword> plan iterations notes` (exclude `data/`).
-- Synonyms, descriptive wording or a large scope: delegate to a subagent (Explore) to read the "Code changes (diff)" / "Result" sections and summarize.
-- A reusable finding goes to notes, with its source id.
-
-## 3. Milestone Commits
-
-Triggers are listed in AGENTS.md (Discipline). Stage the paths of the change, never the whole ledger:
 ```bash
-git -C AGENTSPACE add -- <changed paths> && git -C AGENTSPACE commit -m "<type>: <summary>"
+AGENTSPACE/scripts/new-iteration.sh <plan-id> "This iteration's content"
+AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"
 ```
-Types: `plan` / `iteration` / `exp` / `notes` / `env` / `data` / `utils` / `register` / `docs`. Report the commit to the user. Only the AGENTSPACE repository is ever committed by this workflow; host code state is recorded by commit SHA, the diff against host HEAD saved to `data/` when needed. Deeper audits: the explicit `/agentspace-doctor` command (`--minor` | `--major [--fix]`) — never triggered automatically.
+
+Keep the readme Current state and Run log current. Save key host diffs under `iteration_NNNN/data/`; put run artifacts under `data/runs/r<N>/`.
+
+- **[MUST] Correct non-contract facts on discovery** — fix contradicted facts in `progress.md`, iterations or notes with evidence in the session. `plan.md` is always report-only to the agent; script-managed tables are corrected with their scripts.
+- **[MUST] Wrap up with a milestone commit** — stage only changed paths in `AGENTSPACE/`. Commit types: `plan`, `iteration`, `notes`, `env`, `data`, `utils`, `register`, `docs`. Doctor is explicit-only.
+
+### Historical search
+
+- Small scope: `grep -rn <keyword> plan iterations notes` (skip `content/runs`).
+- Broad or semantic search: use an Explore subagent; reusable findings go to notes with a source id.

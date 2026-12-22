@@ -9,13 +9,13 @@ set -euo pipefail
 SB="$(build_sandbox t32)"
 WS="$SB/AGENTSPACE"
 NP="$WS/scripts/new-plan.sh"
-n_docs() { ls "$WS"/plan/todo/*.md 2>/dev/null | wc -l | tr -d ' '; }
+n_docs() { find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' '; }
 n_index() { awk '/^\| [0-9]/ { n++ } END { print n+0 }' "$WS/plan/index.md"; }
 
 # --- compliant title: plan created, file carries the slug ---
 OUT="$(bash "$NP" "baseline reproduction")"
 assert_output_contains "$OUT" "$(printf 'plan:%04d' 1) created"
-[ -f "$WS/plan/todo/0001-baseline-reproduction.md" ] || fail "compliant plan doc missing"
+[ -f "$WS/plan/todo/0001-baseline-reproduction/plan.md" ] || fail "compliant plan package missing"
 [ "$(n_docs)" = "1" ] || fail "expected exactly 1 plan doc"
 [ "$(n_index)" = "1" ] || fail "expected exactly 1 index row"
 
@@ -42,18 +42,22 @@ assert_not_contains "$WS/plan.md" "$(printf '| %04d ' 2)"
 # --- refused attempts never consume ids: next compliant plan is 0002 ---
 OUT="$(bash "$NP" "second compliant title")"
 assert_output_contains "$OUT" "$(printf 'plan:%04d' 2) created"
-[ -f "$WS/plan/todo/0002-second-compliant-title.md" ] || fail "second plan doc missing"
+[ -f "$WS/plan/todo/0002-second-compliant-title/plan.md" ] || fail "second plan package missing"
 [ "$(n_docs)" = "2" ] || fail "expected exactly 2 plan docs"
 
-# --- existing plans untouched: first doc intact, still completable ---
-[ -f "$WS/plan/todo/0001-baseline-reproduction.md" ] || fail "first plan doc disturbed"
-DOC="$WS/plan/todo/0001-baseline-reproduction.md"
-python3 - "$DOC" <<'EOF'
+# --- existing packages untouched: first package intact, still completable ---
+PKG="$WS/plan/todo/0001-baseline-reproduction"
+[ -f "$PKG/plan.md" ] || fail "first plan package disturbed"
+fill_plan_package "$PKG" 0001 "baseline reproduction" dev-plan
+assert_ok bash "$WS/scripts/start-plan.sh" 0001
+python3 - "$PKG/progress.md" <<'EOF'
+from pathlib import Path
 import sys
-p = sys.argv[1]
-s = open(p).read()
-s = s.replace("<!-- Fill in when done: one-line conclusion", "conclusion: done")
-open(p, "w").write(s)
+p = Path(sys.argv[1])
+s = p.read_text().replace("- [ ] T01 [AC-1]", "- [x] T01 [AC-1]")
+s = s.replace("| AC-1 | repository check | pending | - |", "| AC-1 | repository check | pass | slug ok |")
+s = s.replace("## Outcome\n\n- Pending.", "## Outcome\n\n- slug ok")
+p.write_text(s)
 EOF
 assert_ok bash "$WS/scripts/complete-plan.sh" "$(printf '%04d' 1)" done "slug ok"
 

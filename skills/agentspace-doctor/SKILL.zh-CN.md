@@ -26,15 +26,15 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 - 逐字报告每条确定性发现, 标注 [script] 来源 — 不重新争辩、不改写脚本输出。doctor.sh 的问题一律为红(硬错误)— 不得降级为黄
 - `snapshot:` 报告头(HEAD、脏文件集哈希、日期)标明被审计的树。在报告中引用它, 两次报告才可比较
 - [19]-[22] 的提示(数据工件、plan 生命周期、notes Status/Current/索引一致性、数据软链接)只报告; 带入审计, 绝不升级为红。[0] 的脏文件 owner 分组也是提示 — 它指出应提交的对象, 不是独立发现
-- `--data-links` 默认关闭: 默认扫描跳过 `exp/exp_data/`、`data/` 与 `iterations/*/data/`; 该开关按区域聚合绝对数据软链接, 并建议改为相对路径
+- `--data-links` 默认关闭: 默认扫描跳过 `data/` 与 `iterations/*/data/`; 该开关按区域聚合绝对数据软链接, 并建议改为相对路径
 - major 模式不跳过本阶段; major 的各层叠加在它之上
 
 ## 3. 阶段 B — Minor: 逐文件内容审查
 
 **审查范围 — 全量阅读**:
-- 管理表: `plan.md`、`iterations.md`、`exp.md`、`notes.md`、`data.md`、`register.md`
+- 管理表: `plan.md`、`plan/index.md`、`iterations.md`、`notes.md`、`data.md`、`register.md`
 - 环境: `env.md` — 全量阅读; 它是唯一事实源。过期的 `tests.md` 指针或空环境表是当前态问题
-- 条目: `plan/todo/*.md`、`plan/done/*.md`、`iterations/iteration_NNNN/readme.md`、`exp/todo/*.md`、`exp/doing/*.md`、`exp/done/*.md`、`notes/*.md`、`templates/*.md`
+- 条目: `plan/todo/*/plan.md`、`plan/todo/*/progress.md`、`plan/todo/*/content_index.md`、`plan/done/*/plan.md`、`plan/done/*/progress.md`、`plan/done/*/content_index.md`、`iterations/iteration_NNNN/readme.md`、`notes/*.md`、`templates/*.md`
 - handoff: `handoff/index.md` + `handoff/handoff_*.md` — curated 各节全量阅读(How to resume 到 References); `Recent window` 仅在需要精确证据时检索 — 它是机械 transcript 摘录, 不是第二份摘要。文件被 gitignore, git status 不会显示它们
 - 范围内的文件缺失时(如从未启用按需模块的工作区没有 `data.md`): 记为蓝级观察 — 不升级为红/黄
 - 宿主根 `AGENTS.md` — 其中的 AGENTSPACE 区块: 只做内部一致性(规则与硬规则存在且不互相矛盾、Layout 节与实际布局一致)。**不要**与插件侧模板比对 — 用户项目中插件开发数据禁读
@@ -79,8 +79,8 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 - **优化(蓝)**: 只列建议; 未经用户明确要求绝不执行
 - **[14]/[15] 发现**: [14] 的修复(repos.sh 摘除陈旧登记行、往宿主 .gitignore / .git/info/exclude 补盾牌)一律二级 — 必须用户确认, 绝不自动; [15] 的发现(已落入代码仓库**历史**的记账 id / 实验数据)永远只报告 — 任何 tier 都不改写 git 历史。重建(rebase/filter-repo)是用户的决定, 显式要求时按 agentspace-code-clean 的 CLEANUP.md 历史重建流程执行
 - **块 6 / 块 7 发现**(notes 内容质量判定、跨 plan 冲突): 永远只报告, 与 [15] 同级 — 任何 tier 都不自动修复, doctor 在本轮运行中即使顺带确认了正确处置也不得就地修复。处置由用户驱动, 是报告之后的独立工作
-- **plan 目标与方向用户所有 — 所有模式、所有 tier**: doctor 绝不修改 plan 文档内容(`plan/todo/*.md` 与其他 plan 正文), 有无 `--fix` 皆然; 涉及 plan 目标/方向/验收的发现只报告, 修改是用户自己的独立工作。视图行的脚本层结构卫生不变(tier-1 经 `doctor.sh --fix` 清理 `plan.md` 的 orphan 行)— 那是脚本独占视图上的索引卫生, 不是 plan 文档编辑。plan 中的事实/簿记陈述(Background/Approach 事实、Related iterations、勾选框)遵循发现即修正规则: agent 按三档规则凭证据修正并留 correction 行。doctor 仍绝不代改。
-- **历史修正(1.8+)**: `corrected:` 行记录发现时的修正(属于日常流程, 不是 doctor 工作)。缺少 `(evidence: …)` 后缀的修正行仅作为提示报告; doctor 绝不阻断、绝不修改记录。脚本维护的 Summary/Result 单元格用 `scripts/revise-iteration.sh` 修正。readme H1 与 index Summary 不一致时, doctor 仅提示。plan 目标/方向与生效 `plan/base/` 文件仍受上文用户所有规则约束。
+- **plan 目标与方向用户所有 — 所有模式、所有 tier**: doctor 绝不修改 plan 包内容, 有无 `--fix` 皆然。对 agent 而言 `plan.md` 永远只报告; 哈希不符只报告, 绝不修复。`--fix` 只能清理脚本维护的视图行与索引表结构。`progress.md` 的任务勾选框与证据由 agent 维护; doctor 只报告结构问题, 不代改。
+- **历史修正(1.8+)**: `corrected:` 行记录发现时的修正(属于日常流程, 不是 doctor 工作)。缺少 `(evidence: …)` 后缀的修正行仅作为提示报告; doctor 绝不阻断、绝不修改记录。脚本维护的 Summary/Result 单元格用 `scripts/revise-iteration.sh` 修正。readme H1 与 index Summary 不一致时, doctor 仅提示。plan 契约继续受上文用户所有规则约束。
 - **绝不**: 修改进行中 plan/iteration 的状态字段、`data/` 载荷、宿主项目文件(宿主根 AGENTS.md 仅在用户明确批准时)、auto-memory
 
 ## 6. 报告

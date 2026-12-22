@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # t02: iteration lifecycle — new-iteration (plan-required, readme+data+latest
-# symlink, host start commit, plan Related iterations entry); close-iteration
+# symlink, host start commit and progress.md Related iterations entry); close-iteration
 # refuses while the Result placeholder is present, then records the host end
 # commit BELOW the start commit and freezes the readme.
 set -euo pipefail
@@ -9,9 +9,10 @@ set -euo pipefail
 SB="$(build_sandbox t02)"
 WS="$SB/AGENTSPACE"
 
-OUT="$(bash "$WS/scripts/new-plan.sh" "iteration host plan")"
-PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
-[ -n "$PID" ] || fail "no plan id: $OUT"
+make_plan_ready "$WS" "iteration host plan" dev
+PID="$READY_PLAN_ID"
+PLAN_PKG="$READY_PLAN_PKG"
+bash "$WS/scripts/start-plan.sh" "$PID" >/dev/null
 
 # iteration requires an existing plan
 assert_fails bash "$WS/scripts/new-iteration.sh" 9999 "orphan iteration"
@@ -27,8 +28,7 @@ README="$WS/iterations/iteration_$IID/readme.md"
 assert_contains "$WS/iterations.md" "$IID"
 assert_contains "$WS/iterations/index.md" "| $IID |"
 assert_contains "$README" "> host start commit: "   # host is a git repo
-PLAN_DOC="$(ls "$WS"/plan/todo/"$PID"*.md)"
-assert_contains "$PLAN_DOC" "iteration_$IID"        # Related iterations entry appended
+assert_contains "$PLAN_PKG/progress.md" "iteration_$IID"        # Related iterations entry appended
 
 # gate: close refused while the Result placeholder is present
 assert_fails bash "$WS/scripts/close-iteration.sh" "$IID" "result"

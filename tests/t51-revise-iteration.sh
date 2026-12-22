@@ -8,8 +8,9 @@ set -euo pipefail
 SB="$(build_sandbox t51)"
 WS="$SB/AGENTSPACE"
 
-( cd "$WS" && bash scripts/new-plan.sh "revise test plan" >/dev/null )
-PID="$(ls "$WS"/plan/todo | head -1 | cut -d- -f1)"
+make_plan_ready "$WS" "revise test plan" dev
+PID="$READY_PLAN_ID"
+bash "$WS/scripts/start-plan.sh" "$PID" >/dev/null
 OUT="$(cd "$WS" && bash scripts/new-iteration.sh "$PID" "original title")"
 IID="$(printf '%s' "$OUT" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
 README="$WS/iterations/iteration_$IID/readme.md"

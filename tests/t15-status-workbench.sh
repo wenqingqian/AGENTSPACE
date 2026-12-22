@@ -93,8 +93,10 @@ OUT5="$(bash "$ST" "$WSV")"
 assert_output_contains "$OUT5" "✓ no soft alerts"       # everything restored -> back to all-green
 
 # --- 4) \| regression: a raw-pipe title through the whole chain ---
-bash "$WS/scripts/new-plan.sh" "esc pipe plan" >/dev/null 2>&1
-PLAN="$(ls "$WS"/plan/todo/ | head -1 | cut -d- -f1)"
+make_plan_ready "$WS" "esc pipe plan" dev
+PLAN="$READY_PLAN_ID"
+PLAN_PKG="$READY_PLAN_PKG"
+bash "$WS/scripts/start-plan.sh" "$PLAN" >/dev/null
 mc
 bash "$WS/scripts/new-iteration.sh" "$PLAN" "list | 修复 + close diff" >/dev/null 2>&1
 ITER="$(ls -d "$WS"/iterations/iteration_[0-9]* | sort | tail -1 | xargs basename | sed 's/iteration_//')"
@@ -148,8 +150,12 @@ if printf '%s' "$OUT_MID" | grep -Fq "$ESC_BYTE" || printf '%s' "$OUT_AFTER" | g
   fail "status output leaks raw ESC byte"
 fi
 # Recent activity: completed-state branch — the failed label (drop the Result placeholder first for the complete-plan gate)
-PLANFILE="$(ls "$WS"/plan/todo/"$PLAN"-*.md)"
-grep -vF "Fill in when done" "$PLANFILE" > "$PLANFILE.tmp" && mv "$PLANFILE.tmp" "$PLANFILE"
+python3 - "$PLAN_PKG/progress.md" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+p.write_text(p.read_text().replace("## Outcome\n\n- Pending.", "## Outcome\n\n- cap result"))
+PY
 bash "$WS/scripts/complete-plan.sh" "$PLAN" failed "cap result" >/dev/null 2>&1
 mc
 OUT_FAIL="$(bash "$ST" "$WSV")"

@@ -15,7 +15,7 @@ make_note() {
 import sys
 p, src, backlink = sys.argv[1], sys.argv[2], sys.argv[3]
 s = open(p).read()
-s = s.replace("<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->", src)
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", src)
 if backlink:
     s = s.replace("<!-- Context / data / how to reproduce -->", backlink)
 open(p, "w").write(s)
@@ -39,9 +39,10 @@ EOF
 # helper: create plan + iteration, fill the resume block
 make_plan_iteration() {
   local ws="$1" plan_title="$2" iter_title="$3"
-  local out pid out2 iid
-  out="$(bash "$ws/scripts/new-plan.sh" "$plan_title")"
-  pid="$(printf '%s' "$out" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
+  local pid out2 iid
+  make_plan_ready "$ws" "$plan_title" dev
+  pid="$READY_PLAN_ID"
+  bash "$ws/scripts/start-plan.sh" "$pid" >/dev/null
   out2="$(bash "$ws/scripts/new-iteration.sh" "$pid" "$iter_title")"
   iid="$(printf '%s' "$out2" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
   python3 - "$ws/iterations/iteration_$iid/readme.md" <<'EOF'
@@ -70,10 +71,11 @@ rm -rf "$SB"
 # --- [6] iteration→plan mismatch: entry table row says a different plan ---
 SB="$(build_sandbox t06b)"
 WS="$SB/AGENTSPACE"
-OUT="$(bash "$WS/scripts/new-plan.sh" "first plan")"
-PID1="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
-OUT="$(bash "$WS/scripts/new-plan.sh" "second plan")"
-PID2="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
+make_plan_ready "$WS" "first plan" dev
+PID1="$READY_PLAN_ID"
+bash "$WS/scripts/start-plan.sh" "$PID1" >/dev/null
+make_plan_ready "$WS" "second plan" dev
+PID2="$READY_PLAN_ID"
 OUT2="$(bash "$WS/scripts/new-iteration.sh" "$PID1" "mismatch test")"
 IID="$(printf '%s' "$OUT2" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
 python3 - "$WS/iterations/iteration_$IID/readme.md" <<'EOF'
@@ -100,7 +102,7 @@ rm -rf "$SB"
 # --- [7] note Source malformed: header left as template placeholder ---
 SB="$(build_sandbox t06c)"
 WS="$SB/AGENTSPACE"
-make_note "$WS" "malformed-note" "Malformed note" "<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->" ""
+make_note "$WS" "malformed-note" "Malformed note" "<!-- required: plan:NNNN / iteration_NNNN -->" ""
 # runtime-constructed id (self-hosting: no realized literal in tracked files)
 add_note_row "$WS" "malformed-note" "Malformed note" "$(printf 'plan:%04d' 1)"
 git -C "$WS" add -A >/dev/null 2>&1
@@ -139,8 +141,8 @@ rm -rf "$SB"
 # --- [7] hand-written non-padded Source ref (plan:1): normalized before lookup ---
 SB="$(build_sandbox t06f)"
 WS="$SB/AGENTSPACE"
-OUT="$(bash "$WS/scripts/new-plan.sh" "norm note plan")"
-PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
+make_plan_ready "$WS" "norm note plan" dev
+PID="$READY_PLAN_ID"
 # hand-write the ref WITHOUT zero padding: the plan-1 form instead of the
 # canonical %04d zero-padded spelling.
 # ${PID#0} strips ONE leading zero → plan:001; strip ALL for the unpadded form.

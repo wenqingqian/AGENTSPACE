@@ -44,8 +44,12 @@ printf '/AGENTSPACE/\n/worktrees/\n/.locks/\n/repoA/\n/repoB/\n/repoC/\n' > "$SB
 gc "$SB" add .gitignore >/dev/null; gc "$SB" commit -qm "ignore lanes, locks and external repos"
 
 # --- ledger lifecycle while lanes exist: plans + iterations ---
-bash "$WS/scripts/new-plan.sh" "cross a" >/dev/null
-bash "$WS/scripts/new-plan.sh" "cross b" >/dev/null
+make_plan_ready "$WS" "cross a" dev
+[ "$READY_PLAN_ID" = "$P1" ] || fail "first plan id mismatch"
+bash "$WS/scripts/start-plan.sh" "$P1" >/dev/null
+make_plan_ready "$WS" "cross b" dev
+[ "$READY_PLAN_ID" = "$P2" ] || fail "second plan id mismatch"
+bash "$WS/scripts/start-plan.sh" "$P2" >/dev/null
 bash "$WS/scripts/new-iteration.sh" "$P1" "lane work a" >/dev/null
 bash "$WS/scripts/new-iteration.sh" "$P2" "lane work b" >/dev/null
 # fill resume sections so mid-flow doctor is truly green (not placeholder-tolerant)

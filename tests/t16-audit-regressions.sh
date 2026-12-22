@@ -17,24 +17,34 @@ mc() { git -C "$WS" add -A >/dev/null 2>&1; git -C "$WS" commit -qm "test: t16 m
 
 # --- 1) complete-plan: result containing a raw pipe must keep the index row
 # intact (v1.5.0 schema: 8 columns + 1 escaped pipe → awk NF=11) and doctor stays green
-bash "$NEWP" "pipe result plan" >/dev/null 2>&1
-PLAN="$(ls "$WS"/plan/todo/ | head -1 | cut -d- -f1)"
-PLANFILE="$(ls "$WS"/plan/todo/*.md | head -1)"
-grep -vF "Fill in when done" "$PLANFILE" > "$PLANFILE.tmp" && mv "$PLANFILE.tmp" "$PLANFILE"
+make_plan_ready "$WS" "pipe result plan" dev
+PLAN="$READY_PLAN_ID"
+PLAN_PKG="$READY_PLAN_PKG"
+bash "$WS/scripts/start-plan.sh" "$PLAN" >/dev/null
+python3 - "$PLAN_PKG/progress.md" <<'EOF'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text().replace("- [ ] T01 [AC-1]", "- [x] T01 [AC-1]")
+s = s.replace("| AC-1 | repository check | pending | - |", "| AC-1 | repository check | pass | test output |")
+s = s.replace("## Outcome\n\n- Pending.", "## Outcome\n\n- pipe result completed")
+p.write_text(s)
+EOF
 mc
 bash "$COMP" "$PLAN" done "结果 | 含管道"
 assert_contains "$WS/plan/index.md" "结果 \\| 含管道"
 LINE="$(grep -F "| $PLAN |" "$WS/plan/index.md")"
 [ -n "$LINE" ] || fail "plan/index.md row $PLAN missing"
 NF="$(printf '%s\n' "$LINE" | awk -F'|' '{print NF}')"
-[ "$NF" = "11" ] || fail "plan/index.md row $PLAN NF=$NF (expect 11 = 8 cols + 1 escaped pipe): $LINE"
+[ "$NF" = "12" ] || fail "plan/index.md row $PLAN NF=$NF (expect 12 = 9 cols + 1 escaped pipe): $LINE"
 mc
 assert_ok bash "$DOC"
 
 # --- 2) doctor --fix id normalization: `| 1 |` row with 0001 file must NOT be
 # deleted; a genuine orphan (0999) is still repaired
-bash "$NEWP" "pad plan" >/dev/null 2>&1
-PID2="$(ls "$WS"/plan/todo/ | head -1 | cut -d- -f1)"
+make_plan_ready "$WS" "pad plan" dev
+PID2="$READY_PLAN_ID"
+bash "$WS/scripts/start-plan.sh" "$PID2" >/dev/null
 mc
 python3 - "$WS/plan.md" "$PID2" <<'EOF'
 import sys
@@ -51,7 +61,7 @@ python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- |", "| --- | --- | --- | --- |\n| 0999 | Orphan Plan | 2026-08-06 | [x](x) |", 1)
+s = s.replace("| --- | --- | --- | --- | --- | --- |", "| --- | --- | --- | --- | --- | --- |\n| 0999 | dev-plan | Orphan Plan | todo | 2026-08-06 | [x](x) |", 1)
 open(p, "w").write(s)
 EOF
 OUT="$(bash "$DOC" --fix 2>&1 || true)"

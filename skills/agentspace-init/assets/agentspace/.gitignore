@@ -3,8 +3,9 @@ iterations/*/data/
 # latest symlink: runtime state; contracts forbid referencing it (ids are the reference form), never committed
 iterations/latest
 
-# ---- complete exp record: local-only, never committed ----
-exp/exp_data/
+# ---- plan run artifacts: local-only, never committed ----
+plan/*/*/content/runs/*
+!plan/*/*/content/runs/.gitkeep
 
 # ---- shared data: nothing here is committed (datasets / weights / symlinks) ----
 data/

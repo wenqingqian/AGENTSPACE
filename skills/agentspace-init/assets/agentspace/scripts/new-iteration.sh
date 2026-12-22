@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create a new iteration: allocate global index, create iteration_NNNN/{readme.md, data/},
 # flip latest symlink, insert a row in the iterations.md In progress table, append to iterations/index.md,
-# and append a reference to the parent plan's "Related iterations" section.
+# and append a reference to the parent plan package's progress.md "Related iterations" section.
 # Each iteration belongs to exactly one plan (plan-id required).
 # Usage: new-iteration.sh <plan-id> "iteration content"
 set -euo pipefail
@@ -22,12 +22,15 @@ as_require_module iterations.md iterations
 as_lock
 
 PLAN_ID="$(as_norm_id "$PLAN_ARG")"
-PLAN_FILE=""
-# Only allow creating iterations for plans in todo (not completed)
-for m in "$AS_ROOT"/plan/todo/"$PLAN_ID"-*.md; do
-  [ -e "$m" ] && { PLAN_FILE="$m"; break; }
+PLAN_PKG=""
+for d in "$AS_ROOT"/plan/todo/"$PLAN_ID"-*; do
+  [ -d "$d" ] || continue
+  [ -z "$PLAN_PKG" ] || as_die "multiple todo packages exist for plan:$PLAN_ID"
+  PLAN_PKG="$d"
 done
-[ -n "$PLAN_FILE" ] || as_die "plan:$PLAN_ID does not exist or is completed (iteration must belong to an active plan)"
+[ -n "$PLAN_PKG" ] || as_die "plan:$PLAN_ID does not exist or is completed (iteration must belong to an active plan)"
+grep -qx 'status: active' "$PLAN_PKG/progress.md" \
+  || as_die "plan:$PLAN_ID is not active — run start-plan.sh $PLAN_ID before opening an iteration"
 
 ID="$(as_next_iteration_id)"
 DATE="$(as_today)"
@@ -59,11 +62,23 @@ tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
 { cat "$AS_ROOT/iterations/index.md" 2>/dev/null || true; echo "| $ID | plan:$PLAN_ID | $CELL | in progress | $DATE |  |  | [$IDX_LINK]($IDX_LINK) |"; } > "$tmp" \
   && as_atomic_write "$AS_ROOT/iterations/index.md" "$tmp"
 
-# Append to the plan document's "Related iterations" section
-ENTRY="- [iteration_$ID](../../iterations/iteration_$ID/readme.md) — $CELL ($DATE)"
-as_append_to_section "$PLAN_FILE" "$SEC_RELATED" "$ENTRY"
-echo "appended Related iterations → $PLAN_FILE (re-read that file before further edits — this append invalidates stale reads)"
+# Append to the mutable progress document without touching the pinned contract.
+ENTRY="- [iteration_$ID](../../../iterations/iteration_$ID/readme.md) — $CELL ($DATE)"
+python3 - "$PLAN_PKG/progress.md" "$SEC_RELATED" <<'PY'
+import re
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+heading = sys.argv[2]
+text = path.read_text()
+pattern = re.compile(r"(^## " + re.escape(heading) + r"\n\n)- None\.\n", re.M)
+updated, count = pattern.subn(r"\1", text, count=1)
+if count:
+    path.write_text(updated)
+PY
+as_append_to_section "$PLAN_PKG/progress.md" "$SEC_RELATED" "$ENTRY"
+echo "appended Related iterations → $PLAN_PKG/progress.md"
 
 echo "iteration_$ID created (plan:$PLAN_ID) → $DIR/"
 echo "Next: update readme goal/change-summary; place experiment output in $DIR/data/"
-as_commit_hint "iteration: open $ID (plan:$PLAN_ID)" iterations.md iterations/index.md "$DIR" "plan/todo/$(basename "$PLAN_FILE")"
+as_commit_hint "iteration: open $ID (plan:$PLAN_ID)" iterations.md iterations/index.md "$DIR" "${PLAN_PKG#$AS_ROOT/}/progress.md"

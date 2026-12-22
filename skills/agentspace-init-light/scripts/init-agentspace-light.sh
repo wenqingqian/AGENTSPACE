@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Initialization script for /agentspace-init-light: creates a git-managed
 # AGENTSPACE workspace containing ONLY the plan module (plan.md + plan/ with
-# the base-plan lifecycle). The scripts/ + templates/ trees and the plan/config
+# dev-plan and exp-plan packages). The scripts/ + templates/ trees and the plan/config
 # files are shared with /agentspace-init (single source of truth); module-bound
 # transition scripts refuse with an actionable message (lib.sh
 # as_require_module). Expansion to the full workspace goes through
@@ -41,9 +41,9 @@ cp "$FULL_ASSETS/.agentspace-whitelist" "$TARGET/.agentspace-whitelist"
 # Shared plugin-managed trees (full set — doctor [5] template contract etc.)
 cp -R "$FULL_ASSETS/scripts" "$TARGET/scripts"
 cp -R "$FULL_ASSETS/templates" "$TARGET/templates"
-mkdir -p "$TARGET/plan/todo" "$TARGET/plan/done" "$TARGET/plan/base"
+mkdir -p "$TARGET/plan/todo" "$TARGET/plan/done"
 # Git needs files to track empty directories
-touch "$TARGET/plan/todo/.gitkeep" "$TARGET/plan/done/.gitkeep" "$TARGET/plan/base/.gitkeep"
+touch "$TARGET/plan/todo/.gitkeep" "$TARGET/plan/done/.gitkeep"
 # Replace {{DATE}} placeholder in version file (BSD/GNU compatible)
 if [ -f "$TARGET/.agentspace-version.json" ]; then
   _tmp="$TARGET/.agentspace-version.json.tmp"
@@ -87,5 +87,5 @@ echo
 echo "Next steps:"
 echo "  1. Fill AGENTSPACE/AGENTS.md 'Project Overview' and 'Host Repositories'"
 echo "  2. Create the first plan: AGENTSPACE/scripts/new-plan.sh \"<title>\""
-echo "  3. iterations / exp / env / notes / register / handoff are NOT initialized — run /agentspace-update when the project needs them (data and utils are on demand in a full workspace)"
+echo "  3. iterations / env / notes / register / handoff are NOT initialized — run /agentspace-update when the project needs them (data and utils are on demand in a full workspace)"
 echo "  4. Consider adding AGENTSPACE/ to host repo .gitignore (agent will confirm with you)"

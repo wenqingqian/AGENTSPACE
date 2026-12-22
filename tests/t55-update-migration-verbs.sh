@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# t55: the v1.8.1 migration verbs run through update-assets inside the
-# transaction lock (AS_LOCK_EXTERNAL), change the expected files, and report
-# them in the CHANGED manifest.
+# t55: v2 update boundary — update-assets refuses a 1.x workspace directly when
+# the installed assets are 2.0, while a same-major dry-run remains read-only.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -9,71 +8,39 @@ SB="$(build_sandbox t55)"
 WS="$SB/AGENTSPACE"
 UPD="$REPO/skills/agentspace-update/scripts/update-assets.sh"
 
-( cd "$WS" && bash scripts/new-plan.sh "migration verb plan" >/dev/null )
-PID="$(ls "$WS"/plan/todo | head -1 | cut -d- -f1)"
-PDOC="$(basename "$(ls "$WS"/plan/todo/"$PID"-*.md)")"
-cat > "$WS/notes/old.md" <<EOF
-# Old note
+gc() { git -C "$WS" -c user.name=test -c user.email=test@test "$@"; }
+commit_all() { gc add -A >/dev/null && gc commit -qm "$1" >/dev/null; }
 
-> Created: 2026-12-02
-> Tags: performance/io
-> Source: plan:$PID
-
-## Conclusion
-
-Migration verb conclusion.
-
-## Details
+set_marker() {
+  python3 - "$WS/.agentspace-version.json" "$WS/.agentspace-architecture.json" "$1" <<'EOF'
+import json, sys
+for path in sys.argv[1:3]:
+    d = json.load(open(path)); d["version"] = sys.argv[3]
+    open(path, "w").write(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
 EOF
-printf '| Old note | performance/io | stale | plan:%s | 2026-12-02 | [notes/old.md](notes/old.md) |\n' "$PID" >> "$WS/notes.md"
+  commit_all "marker v$1"
+}
 
-# Pre-v1.8.1 shapes: root-relative plan link + the row under Base plans.
-python3 - "$WS/plan/index.md" "$PID" "$PDOC" <<'EOF'
-import sys
-p, pid, doc = sys.argv[1], sys.argv[2], sys.argv[3]
-lines = open(p, encoding="utf-8").readlines()
-row_index = next(i for i, line in enumerate(lines) if line.startswith("| " + pid + " |"))
-row = lines.pop(row_index)
-row = row.replace("](todo/" + doc + ")", "](plan/todo/" + doc + ")")
-start = lines.index("## Base plans\n")
-sep = next(i for i in range(start, len(lines)) if lines[i].startswith("| ---"))
-lines.insert(sep + 1, row)
-open(p, "w", encoding="utf-8").writelines(lines)
-EOF
+# Simulate a 1.x ledger. The v2 update tool must refuse before writing.
+set_marker 1.10.0
+gc tag -f pre-update-v1.10.0 HEAD >/dev/null
+BEFORE="$(git -C "$WS" status --porcelain; git -C "$WS" rev-parse HEAD)"
+set +e
+OUT="$(bash "$UPD" "$SB" replace 2>&1)"
+rc=$?
+set -e
+[ "$rc" -ne 0 ] || fail "cross-major update-assets replace must refuse"
+assert_output_contains "$OUT" "cross-major update from v1.10.0 to v2.0.0 is unsupported"
+AFTER="$(git -C "$WS" status --porcelain; git -C "$WS" rev-parse HEAD)"
+[ "$BEFORE" = "$AFTER" ] || fail "cross-major refusal mutated the workspace"
 
-git -C "$WS" -c user.name=test -c user.email=test@test add -A >/dev/null
-git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "t55 fixture" >/dev/null
-git -C "$WS" tag pre-update-v1.8.0
-
-OUT="$(bash "$UPD" "$SB" normalize-index)"
-assert_output_contains "$OUT" "CHANGED plan/index.md"
-assert_contains "$WS/plan/index.md" "](todo/$PDOC)"
-python3 - "$WS/plan/index.md" "$PID" <<'EOF'
-import sys
-p, pid = sys.argv[1], sys.argv[2]
-lines = open(p, encoding="utf-8").readlines()
-row = next(i for i, line in enumerate(lines) if line.startswith("| " + pid + " |"))
-base = lines.index("## Base plans\n")
-if row > base:
-    raise SystemExit("plan row still under Base plans")
-EOF
-
-OUT="$(bash "$UPD" "$SB" notes-migrate)"
-assert_output_contains "$OUT" "CHANGED notes/old.md"
-assert_contains "$WS/notes/old.md" "> Status: active"
-assert_contains "$WS/notes/old.md" "> Current: Migration verb conclusion."
-
-OUT="$(bash "$UPD" "$SB" refresh-note-index)"
-assert_output_contains "$OUT" "CHANGED notes.md"
-assert_contains "$WS/notes.md" "Migration verb conclusion."
-
-# Idempotent at the verb level.
-OUT="$(bash "$UPD" "$SB" normalize-index)"
-assert_output_contains "$OUT" "nothing"
-OUT="$(bash "$UPD" "$SB" notes-migrate)"
-assert_output_contains "$OUT" "nothing"
-OUT="$(bash "$UPD" "$SB" refresh-note-index)"
-assert_output_contains "$OUT" "nothing"
+# A current-major dry-run is allowed and writes nothing.
+set_marker 2.0.0
+gc tag -f pre-update-v2.0.0 HEAD >/dev/null
+BEFORE="$(git -C "$WS" status --porcelain; git -C "$WS" rev-parse HEAD)"
+OUT="$(bash "$UPD" "$SB" replace --dry-run 2>&1)" || fail "same-major dry-run failed: $OUT"
+AFTER="$(git -C "$WS" status --porcelain; git -C "$WS" rev-parse HEAD)"
+[ "$BEFORE" = "$AFTER" ] || fail "dry-run mutated the workspace"
 
 rm -rf "$SB"
 echo "PASS t55"

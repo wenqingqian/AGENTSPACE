@@ -20,7 +20,7 @@ Command wrappers are thin delegates to an active skill. Their descriptions are r
 
 | Skill | Class | Trigger |
 | --- | --- | --- |
-| `agentspace` | `passive` | AGENTSPACE/ exists and the session touches this project's experiments, code changes or state |
+| `agentspace` | `passive` | AGENTSPACE/ exists and the session touches this project's plans, experiments, code changes or state |
 | `agentspace-init` | `active` | Explicit `/agentspace-init` |
 | `agentspace-init-light` | `active` | Explicit `/agentspace-init-light` |
 | `agentspace-update` | `active` | Explicit `/agentspace-update` |
@@ -28,10 +28,8 @@ Command wrappers are thin delegates to an active skill. Their descriptions are r
 | `agentspace-status` | `active` | Explicit `/agentspace-status` |
 | `agentspace-mode` | `active` | Explicit `/agentspace-mode` |
 | `agentspace-handoff` | `active` | Explicit `/agentspace-handoff-produce` or `/agentspace-handoff-consume` |
-| `agentspace-exp` | `passive` | `/agentspace-exp`, a record request, or an upcoming-experiment mention (one-time offer) |
-| `agentspace-base-plan` | `passive` | The user asks for a base plan, a direction anchor, or what a base plan says |
-| `agentspace-better-exp` | `passive` | Experiment design after an exp enrollment is confirmed |
-| `agentspace-better-exp-report` | `passive` | A report, summary or figures from recorded experiment data is requested |
+| `agentspace-better-exp` | `passive` | Experiment design after an exp-plan goal is confirmed |
+| `agentspace-better-exp-report` | `passive` | A report, summary or figures from recorded exp-plan data is requested |
 | `agentspace-code-clean` | `passive` | Applied by default in registered key repos. Explicit cleanup only on request |
 | `agentspace-parallel` | `active` | None — deprecated and absolutely forbidden to use |
 

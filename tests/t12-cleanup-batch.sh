@@ -41,8 +41,9 @@ mc
 assert_ok bash "$DOC"
 
 # --- close-iteration: auto host-diff collection ---
-bash "$NEWP" "diff collection test plan" >/dev/null 2>&1
-PLAN="$(ls "$WS"/plan/todo/ | head -1 | cut -d- -f1)"
+make_plan_ready "$WS" "diff collection test plan" dev
+PLAN="$READY_PLAN_ID"
+bash "$WS/scripts/start-plan.sh" "$PLAN" >/dev/null
 mc
 bash "$NEWI" "$PLAN" "auto diff collection test" >/dev/null 2>&1
 ITER="$(ls -d "$WS"/iterations/iteration_[0-9]* | sort | tail -1 | xargs basename | sed 's/iteration_//')"

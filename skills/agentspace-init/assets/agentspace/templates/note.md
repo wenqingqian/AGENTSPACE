@@ -2,7 +2,7 @@
 
 > Created: {{DATE}}
 > Tags: <!-- optional: lowercase ASCII slash-separated topics, e.g. performance/io, one concept per tag -->
-> Source: <!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->
+> Source: <!-- required: plan:NNNN / iteration_NNNN -->
 > Status: active
 > Supersedes: <!-- optional: notes/<older note>.md when this note replaces it -->
 > Current: <!-- one-line current conclusion; replace this comment; refresh-note-index.sh copies it to notes.md -->

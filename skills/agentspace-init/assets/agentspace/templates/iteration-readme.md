@@ -11,7 +11,7 @@
 
 ## Goal
 
-<!-- What this round of code/state change must accomplish (an intermediate step toward a feature, possibly with experiment verification) -->
+<!-- What this round of code/state change must accomplish as an intermediate step toward the plan. -->
 
 ## Code changes (diff)
 
@@ -22,10 +22,6 @@
      Also list the file paths this round touched (one per line) for later retrieval:
      - file: path/to/file.py
      - file: path/to/other.cfg -->
-
-## Related experiments
-
-<!-- appended automatically by new-exp.sh (the exps linked to this iteration), do not edit by hand -->
 
 ## Environment
 
@@ -51,7 +47,7 @@
 
 ## Data artifacts
 
-<!-- What each file under data/ is and how it was produced (experiment artifacts + code diff).
+<!-- What each file under data/ is and how it was produced (run artifacts + code diff).
      data/ is kept locally in full, shielded by gitignore, never committed.
      Every path named here must exist; doctor [19] reports a missing artifact. -->
 

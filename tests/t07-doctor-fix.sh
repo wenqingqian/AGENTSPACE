@@ -13,8 +13,8 @@ python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- |",
-              "| --- | --- | --- | --- |\n| 9999 | Broken | 2026-08-03 | [plan.md](plan.md) |", 1)
+s = s.replace("| --- | --- | --- | --- | --- | --- |",
+              "| --- | --- | --- | --- | --- | --- |\n| 9999 | dev-plan | Broken | todo | 2026-08-03 | [plan.md](plan.md) |", 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -58,14 +58,14 @@ rm -rf "$SB"
 # --- [7] note file missing from notes.md: row backfilled by --fix ---
 SB="$(build_sandbox t07c)"
 WS="$SB/AGENTSPACE"
-OUT="$(bash "$WS/scripts/new-plan.sh" "backfill plan")"
-PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
+make_plan_ready "$WS" "backfill plan" dev
+PID="$READY_PLAN_ID"
 sed -e "s/{{TITLE}}/Backfill note/" -e "s/{{DATE}}/2026-08-04/" "$WS/templates/note.md" > "$WS/notes/backfill-note.md"
 python3 - "$WS/notes/backfill-note.md" "$PID" <<'EOF'
 import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
-s = s.replace("<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->", f"plan:{pid}")
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", f"plan:{pid}")
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -88,8 +88,8 @@ python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- |",
-              "| --- | --- | --- | --- |\n| 7777 | Broken | 2026-08-03 | [plan.md](plan.md) |", 1)
+s = s.replace("| --- | --- | --- | --- | --- | --- |",
+              "| --- | --- | --- | --- | --- | --- |\n| 7777 | dev-plan | Broken | todo | 2026-08-03 | [plan.md](plan.md) |", 1)
 open(p, "w").write(s)
 EOF
 sed -e "s/{{TITLE}}/Ro note/" -e "s/{{DATE}}/2026-08-04/" "$WS/templates/note.md" > "$WS/notes/ro-note.md"
@@ -97,7 +97,7 @@ python3 - "$WS/notes/ro-note.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->", "plan:%04d" % 1)
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", "plan:%04d" % 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -111,14 +111,14 @@ rm -rf "$SB"
 # --- [7] row insert failure: --fix must not claim a fix that did not happen ---
 SB="$(build_sandbox t07e)"
 WS="$SB/AGENTSPACE"
-OUT="$(bash "$WS/scripts/new-plan.sh" "sep fail plan")"
-PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
+make_plan_ready "$WS" "sep fail plan" dev
+PID="$READY_PLAN_ID"
 sed -e "s/{{TITLE}}/Sep fail note/" -e "s/{{DATE}}/2026-08-04/" "$WS/templates/note.md" > "$WS/notes/sep-fail-note.md"
 python3 - "$WS/notes/sep-fail-note.md" "$PID" <<'EOF'
 import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
-s = s.replace("<!-- required: plan:NNNN / iteration_NNNN / exp_NNNN -->", f"plan:{pid}")
+s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", f"plan:{pid}")
 open(p, "w").write(s)
 EOF
 # corrupt the notes.md table separator so the awk insert cannot find it
@@ -146,15 +146,19 @@ rm -rf "$SB"
 # --- [2] duplicated id across sections: --fix removes only the orphan row ---
 SB="$(build_sandbox t07f)"
 WS="$SB/AGENTSPACE"
-OUT="$(bash "$WS/scripts/new-plan.sh" "dup fix plan")"
-PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
-# complete the plan first so id $PID has a legitimate Done row + plan/done file
-python3 - "$WS/plan/todo/$PID-"*.md <<'EOF'
+make_plan_ready "$WS" "dup fix plan" dev
+PID="$READY_PLAN_ID"
+TP="$READY_PLAN_PKG"
+bash "$WS/scripts/start-plan.sh" "$PID" >/dev/null
+# complete the plan first so id $PID has a legitimate Done row + plan/done package
+python3 - "$TP/progress.md" <<'EOF'
 import sys
-p = sys.argv[1]
-s = open(p).read()
-s = s.replace("<!-- Fill in when done: one-line conclusion", "conclusion: test result", 1)
-open(p, "w").write(s)
+from pathlib import Path
+p = Path(sys.argv[1])
+s = p.read_text().replace("- [ ] T01 [AC-1]", "- [x] T01 [AC-1]")
+s = s.replace("| AC-1 | repository check | pending | - |", "| AC-1 | repository check | pass | test result |")
+s = s.replace("## Outcome\n\n- Pending.", "## Outcome\n\n- test result")
+p.write_text(s)
 EOF
 bash "$WS/scripts/complete-plan.sh" "$PID" done "test result" >/dev/null
 # inject an orphan Todo row reusing the same id (no file in plan/todo/)
@@ -162,8 +166,8 @@ python3 - "$WS/plan.md" "$PID" <<'EOF'
 import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- |",
-              "| --- | --- | --- | --- |\n| " + pid + " | Duplicate orphan | 2026-08-03 | [plan.md](plan.md) |", 1)
+s = s.replace("| --- | --- | --- | --- | --- | --- |",
+              "| --- | --- | --- | --- | --- | --- |\n| " + pid + " | dev-plan | Duplicate orphan | todo | 2026-08-03 | [plan.md](plan.md) |", 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -171,13 +175,13 @@ git -C "$WS" commit -qm "test: t07f milestone (fault)" >/dev/null 2>&1
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "orphan row"
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
-assert_output_contains "$OUT" "removed orphan Todo row $PID (no file)"
+assert_output_contains "$OUT" "removed orphan Todo row $PID (no package)"
 assert_output_not_contains "$OUT" "[issue]"
 assert_output_contains "$OUT" "== Done: 0 issues, 1 auto-repaired =="
 # the orphan row is gone from the Todo section...
 assert_not_contains "$WS/plan.md" "Duplicate orphan"
 # ...while the legitimate Done row (plan/done file present) survives
-assert_contains "$WS/plan.md" "| $PID | dup fix plan |"
+assert_contains "$WS/plan.md" "| $PID | dev-plan | dup fix plan | done |"
 # blast radius: --fix modified only plan.md
 [ "$(git -C "$WS" diff --name-only)" = "plan.md" ] \
   || fail "unexpected blast radius after --fix: $(git -C "$WS" diff --name-only)"
@@ -196,8 +200,8 @@ import sys
 p = sys.argv[1]
 s = open(p).read()
 s = s.replace("## Todo", "## Todo ", 1)
-s = s.replace("| --- | --- | --- | --- |",
-              "| --- | --- | --- | --- |\n| 9998 | Drifted Ghost | 2026-08-03 | [plan/todo/9998-x.md](plan/todo/9998-x.md) |", 1)
+s = s.replace("| --- | --- | --- | --- | --- | --- |",
+              "| --- | --- | --- | --- | --- | --- |\n| 9998 | dev-plan | Drifted Ghost | todo | 2026-08-03 | [plan/todo/9998-x/plan.md](plan/todo/9998-x/plan.md) |", 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -205,7 +209,7 @@ git -C "$WS" commit -qm "test: t07g milestone (fault)" >/dev/null 2>&1
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "orphan row"
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
-assert_output_contains "$OUT" "removed orphan Todo row 9998 (no file)"
+assert_output_contains "$OUT" "removed orphan Todo row 9998 (no package)"
 assert_output_not_contains "$OUT" "NOT removed"
 rm -rf "$SB"
 

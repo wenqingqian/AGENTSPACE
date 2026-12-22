@@ -27,7 +27,7 @@ Triggered ONLY by explicit `/agentspace-update`. Never run automatically.
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-preflight.sh" "$PROJECT_ROOT" "$TARGET"
 ```
 
-- `PREFLIGHT: STOP` → show every `blocked:` line to the user and stop. Never work around a blocked preflight: no stash, no cleanup, no tag moved by hand.
+- `PREFLIGHT: STOP` → show every `blocked:` line to the user and stop. Never work around a blocked preflight: no stash, no cleanup, no tag moved by hand. A blocked cross-major upgrade (v1.x → v2.x) requires a new workspace; no migration is attempted.
 - `PREFLIGHT: ALREADY-CURRENT (consistent)` → run `"$WS/scripts/status.sh"`. With `edition: full`: report "Already up to date (v<TARGET>)" and stop. With `edition: light`: the version is current but the workspace can still be expanded to the full one. Say so and offer the expansion. Only on the user's yes run the transaction (step 6) with an empty chain.
 - `PREFLIGHT: GO` → keep the output: `current_version`, `chain`, `will_change`, `gitignore_user_lines` and the `warn:` lines feed the plan.
 
@@ -159,7 +159,7 @@ Versions; files replaced; relocations and reference rewrites with their counts (
 - **User-owned content is never rewritten**: inside the user-owned and workspace-custom `## ` sections of AGENTS.md every line the workspace wrote comes through unchanged and in its order (verified in 6.7); the plugin's own lines there — its guidance, its placeholder — follow the asset, and only the plugin's headings are renamed.
 - **Custom sections keep names of their own**: a workspace section titled like a plugin section (`## Layout`, `## Discipline`, …, in either language) is that plugin section to the sync — its body is treated as managed text.
 - **View-file schema rebuilds**: extract the existing data rows first, write the new header from the target architecture.json, re-insert the rows (new columns empty), re-apply the `maxRows` truncation.
-- **Reference rewrites** use the changelog's mapping table. `plan/base/` files are immutable and are never rewritten — the mapping table is the permanent record for reading them.
+- **Reference rewrites** use the changelog's mapping table. Version updates never rewrite an activated plan package's `plan.md`; contract changes remain user-directed.
 
 ## Notes
 

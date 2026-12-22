@@ -4,8 +4,8 @@
 Usage: doctor-content.py <workspace-root> links|data
 
 links: every tracked Markdown document except the script-managed table files,
-       plan/base/ (immutable) and handoff/ (disposable) — a relative link that
-       does not resolve from the document's own directory is reported.
+       handoff/ (disposable) — a relative link that does not resolve from the
+       document's own directory is reported.
 data:  iteration readmes' Data artifacts section and notes' Data: lines — a
        referenced artifact that exists neither in the iteration/note directory
        nor at the workspace root is reported.
@@ -21,9 +21,9 @@ import sys
 
 TABLE_FILES = {
     "plan.md", "plan/index.md", "iterations.md", "iterations/index.md",
-    "exp.md", "exp/index.md", "register.md",
+    "register.md",
 }
-SKIP_PREFIXES = ("plan/base/", "handoff/", "scripts/", "templates/")
+SKIP_PREFIXES = ("handoff/", "scripts/", "templates/")
 LINK_RE = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 BACKTICK_RE = re.compile(r"`([^`]+)`")
 DATA_LINE_RE = re.compile(r"^>\s*(?:Data|数据)\s*[:：]\s*(.+)$")

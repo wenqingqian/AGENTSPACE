@@ -1,18 +1,18 @@
 ---
 name: agentspace-better-exp
-description: "Experiment-design interrogation for AGENTSPACE workspaces after the user opted into recording an experiment through the agentspace-exp trigger. Interview one question at a time over five axes — scope, baseline/control fairness, measurement accuracy, data completeness, reproducibility and stopping criteria — each with a recommended answer; look up what the environment can answer instead of asking; enrollment always requires explicit user confirmation, never automatic; do not launch before consensus."
+description: "Experiment-design interrogation for AGENTSPACE exp-plan packages. Activate after the user confirms an experiment goal or asks to improve experiment design. Interview one question at a time across scope, baseline/control fairness, measurement accuracy, data completeness, reproducibility and stopping criteria; look up facts from the environment; enrollment always requires explicit user confirmation, never automatic; do not launch before consensus."
 ---
 
 # Better Experiments (agentspace-better-exp)
 
-> Experiment-specialized interrogation: align the experiment design with the user BEFORE it runs and BEFORE exp registration. The workspace mechanics (exp scripts, exp/exp_spec/, exp_data/) are owned by the project's AGENTSPACE AGENTS.md — this skill owns the thinking discipline, not the file plumbing.
+> Experiment-specialized interrogation: align the experiment design with the user BEFORE the exp-plan starts. Workspace mechanics (`plan.md`, `progress.md`, `content/config/`, `content/runs/`, `report.md`) belong to the project's AGENTSPACE AGENTS.md — this skill owns the thinking discipline, not the file plumbing.
 
 ## 0. Iron rules
 
-1. **Post-consent only** — this skill activates after the user opted into recording the experiment through the agentspace-exp trigger (explicit /agentspace-exp request, or accepted your one-time offer). Never activate merely to make the offer. Enrollment always requires explicit user confirmation, never an automatic step. Never enroll correctness-verification runs.
+1. **Post-consent only** — this skill activates after the user confirms an experiment goal and an `exp-plan` package is proposed or explicitly requested. Enrollment always requires explicit user confirmation, never an automatic step. Never register routine correctness-verification runs.
 2. **One question at a time** — wait for each answer before the next; every question carries your recommended answer (the interviewer is never a blank interrogator).
 3. **Facts vs decisions** — anything readable from the environment (repo state, existing configs, the env.md environment, utils tools when enabled, prior notes/iterations) is looked up, never asked. Only genuine decisions go to the user.
-4. **No launch before consensus** — the experiment is neither registered nor run until the user confirms shared understanding. The manual's "Question and scope" and "Hypotheses and expectations" sections are the written proof of that consensus.
+4. **No launch before consensus** — the exp-plan is neither started nor run until the user confirms shared understanding. The confirmed `plan.md` sections Question, Hypotheses, Experiment design and Decision rules are the written proof.
 5. **Coverage before depth** — every axis in §1 is touched at least once; an axis is skipped only when the user explicitly says it does not apply.
 
 ## 1. The five axes
@@ -42,25 +42,25 @@ Walk the axes in order — earlier answers unlock later questions. For each axis
 
 ### Axis 4 — Data completeness
 
-- The summary ↔ detail chain — every run's raw logs land in exp/exp_data/exp_NNNN/, configs in exp/exp_spec/exp_NNNN/; per-run metadata (date, commit, seed, duration) recorded alongside.
+- The summary ↔ detail chain — every exp-plan run's raw logs land in `content/runs/` (local-only), configs in `content/config/`, and every logical file or bundle is registered in `content_index.md`; per-run metadata (date, commit, seed, duration) is recorded alongside.
 - Enough detail to re-derive the summary later — a later report (agentspace-better-exp-report) can only be as complete as what was captured now.
-- Linked iterations — data that also exists in iteration_NNNN/data/ is copied into exp_data; exp_data is the canonical full record.
+- Linked iterations — artifacts already owned by `iteration_NNNN/data/` stay there; the exp-plan references that single authoritative location instead of copying it.
 - Probing questions — "If a number looks anomalous next week, which file tells you which seed and commit produced it?"; "Could someone else reconstruct the summary table from the files alone?"
 
 ### Axis 5 — Reproducibility and stopping
 
-- Exact commands recorded in the manual; tested key-repo commits recorded as points (repo@sha via complete-exp.sh --commit at close).
+- Exact commands recorded in `progress.md` or `report.md`; tested key-repo commits recorded as `repo@sha` in the report evidence.
 - Success and falsification criteria written BEFORE launch (Hypotheses and expectations); budget and abort conditions (runtime/cost ceiling, "stop when X").
 - Pilot run — a tiny end-to-end run before the full budget burns (catches pipeline bugs, sizes the real runtime).
 - Probing questions — "What result would make you abandon this direction entirely — and is that written down?"; "What is the largest run you can afford to lose to a crash?"
 
 ## 2. Output contract
 
-Distill the confirmed answers into the exp manual (templates/exp-manual.md):
+Distill the confirmed answers into the `exp-plan` templates:
 
-- Question and scope ← Axis 1; Hypotheses and expectations ← Axis 5 (criteria + budget); Design and configs ← Axes 2–3, with every config file in exp/exp_spec/exp_NNNN/ registered under a one-line description.
+- `plan.md` Question / Scope / Hypotheses / Decision rules / Budget ← Axes 1 and 5; Experiment design ← Axes 2–3; every config file in `content/config/` gets a row in `content_index.md`.
 
-Then register — `scripts/new-exp.sh "title" [--plan NNNN] [--iteration NNNN]` (title slug contract same as plans — lowercase english words, digits, single hyphens). Launch and close follow the workspace AGENTS.md Modules: exp.
+Then create the confirmed package — `scripts/new-plan.sh "title" --kind exp` (lowercase English words, digits and single hyphens). Fill the generated templates, then follow the workspace AGENTS.md plan-package rules for start, rounds and completion.
 
 ## 3. Boundaries
 

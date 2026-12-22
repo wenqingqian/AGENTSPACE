@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Rewrite the Link column of the script-managed index tables to targets
-# relative to the index file itself. plan/index.md, iterations/index.md and
-# exp/index.md live in subdirectories; a workspace-root-relative target in
-# them renders as plan/plan/... in a Markdown viewer even though it exists
-# from the workspace root.
+# relative to the index file itself. plan/index.md and iterations/index.md
+# live in subdirectories; a workspace-root-relative target renders with a
+# duplicated directory name even though it exists from the workspace root.
 #
 # Only the last cell of a table data row is touched; user result cells are
 # left alone. A target already resolving from the index directory is kept, as
@@ -30,7 +29,7 @@ import sys
 
 root = os.path.abspath(sys.argv[1])
 dry = sys.argv[2] == "1"
-files = ("plan/index.md", "iterations/index.md", "exp/index.md")
+files = ("plan/index.md", "iterations/index.md")
 link_re = re.compile(r"\]\(([^)\s]+)((?:\s+\"[^\"]*\")?)\)")
 cell_split = re.compile(r"(?<!\\)\|")
 

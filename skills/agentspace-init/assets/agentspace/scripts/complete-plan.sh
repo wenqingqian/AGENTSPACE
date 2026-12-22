@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Complete a plan: move file todo→done, update doc header status,
-# remove Todo row from plan.md + insert into Done table (truncate to 10),
-# update plan/index.md status/result.
+# Close an active plan package: validate completion, update progress, move the
+# package to plan/done and refresh the entry view and full index.
 # Usage: complete-plan.sh <id> <done|failed|abandoned> "result"
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
@@ -9,90 +8,66 @@ source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 ID="$(as_norm_id "${1:-}")"
 STATUS_ARG="${2:-}"
 RESULT="${3:-}"
-
 case "$STATUS_ARG" in
-  done)       STATUS_CN="done" ;;
-  failed)     STATUS_CN="failed" ;;
-  abandoned)  STATUS_CN="abandoned" ;;
-  *) as_die "Status must be done|failed|abandoned" ;;
+  done|failed|abandoned) ;;
+  *) as_die "Usage: complete-plan.sh <id> <done|failed|abandoned> \"result\"" ;;
 esac
 [ -n "$RESULT" ] || as_die "Usage: complete-plan.sh <id> <done|failed|abandoned> \"result\""
 
-SRC=( "$AS_ROOT"/plan/todo/"$ID"-*.md )
-[ -e "${SRC[0]}" ] || as_die "plan:$ID not in plan/todo/ (does not exist or already completed)"
-
-TITLE="$(as_row_cell "$AS_ROOT/plan.md" "$ID" 3)"
-[ -n "$TITLE" ] || as_die "plan:$ID not found in plan.md Todo table"
-DATE="$(as_today)"
-RESULT_CELL="$(as_cell "$RESULT")"
-
-DEST="plan/done/$(basename "${SRC[0]}")"
-
-# Validate all preconditions before first mutation
-grep -qx "$STATUS_TODO" "${SRC[0]}" || as_die "plan:$ID status line is not $STATUS_TODO"
-# Gate: results section carries a real conclusion (non-comment content —
-# keeping the template guidance comments is fine, they are not content)
-if ! as_section_filled "${SRC[0]}" "Result"; then
-  as_die "Results section is empty: ${SRC[0]} — write the one-line conclusion under '## Result' (template guidance comments don't count as content)"
-fi
-# A plan is done only when its iterations are done (audit feedback): the
-# In-progress table must not still reference this plan. Full edition only —
-# a light workspace has no iterations module.
-if [ -f "$AS_ROOT/iterations.md" ]; then
-  open_iters="$(awk -F'|' -v sec="$SEC_PROGRESS" -v pid="plan:$ID" '
-    $0 ~ ("^## " sec "[[:space:]]*$") { f=1; next }
-    /^## / { f=0 }
-    f && /^\| [0-9]/ {
-      c=$3; gsub(/^ +| +$/, "", c)
-      if (index(c, pid)) n++
-    }
-    END { print n+0 }
-  ' "$AS_ROOT/iterations.md" 2>/dev/null || true)"
-  [ "${open_iters:-0}" -eq 0 ] || as_die "plan:$ID still has $open_iters iteration(s) in the In progress table — close them first: scripts/close-iteration.sh <id> \"result\""
-fi
-
 as_lock
-
-# plan.md: update tables (remove Todo → insert Done → truncate)
-as_remove_row "$AS_ROOT/plan.md" "$ID"
-as_insert_row "$AS_ROOT/plan.md" "$SEC_DONE" \
-  "| $ID | $TITLE | $STATUS_CN | $RESULT_CELL | $DATE | [$DEST]($DEST) |"
-as_truncate_section "$AS_ROOT/plan.md" "$SEC_DONE" 10
-
-# plan/index.md: status / completed date / result / link ($4 $7 $8 $9; $5=Base
-# stays untouched). The link is relative to plan/index.md.
-IDX_LINK="$(as_index_link plan/index.md "$DEST")"
-as_set_row_cells "$AS_ROOT/plan/index.md" "$ID" "index missing plan:$ID" \
-  "4=$STATUS_CN" "7=$DATE" "8=$RESULT_CELL" "9=[$IDX_LINK]($IDX_LINK)"
-
-# Move file + update status line (only after above operations succeed)
-mv "${SRC[0]}" "$AS_ROOT/$DEST"
-as_replace_line "$AS_ROOT/$DEST" "$STATUS_TODO" "> Status: $STATUS_CN ($DATE)"
-
-echo "plan:$ID → $STATUS_CN ($DEST)"
-# Soft reminder: linked open experiments survive a plan's closure (an exp may
-# outlive its plan); reverse lookup on the exp/index.md Plan column. Escape-
-# aware read (\| shielded before the -F'|' split), same as status.sh.
-_RE="$(printf '\037')"
-OPEN_EXPS="$(sed "s/\\\\|/$_RE/g" "$AS_ROOT/exp/index.md" 2>/dev/null | awk -F'|' -v pid="plan:$ID" '
-  /^\| [0-9]/ {
-    pl=$5; gsub(/^ +| +$/, "", pl); state=$4; gsub(/^ +| +$/, "", state)
-    if (index(pl, pid) && (state == "todo" || state == "doing")) n++
+PKG=""
+for d in "$AS_ROOT"/plan/todo/"$ID"-*; do
+  [ -d "$d" ] || continue
+  [ -z "$PKG" ] || as_die "multiple todo packages exist for plan:$ID"
+  PKG="$d"
+done
+[ -n "$PKG" ] || as_die "plan:$ID is not an open todo package"
+if ! grep -qx 'status: active' "$PKG/progress.md"; then
+  as_die "plan:$ID must be active before completion — run start-plan.sh $ID first"
+fi
+EXPECTED="$(as_row_cell "$AS_ROOT/plan/index.md" "$ID" 9)"
+[ -n "$EXPECTED" ] && [ "$EXPECTED" != "-" ] || as_die "plan:$ID has no pinned contract hash"
+OPEN_ITERS="$(awk -F'|' -v sec="$SEC_PROGRESS" -v pid="plan:$ID" '
+  $0 ~ ("^## " sec "[[:space:]]*$") { f=1; next }
+  /^## / { f=0 }
+  f && /^\| [0-9]/ {
+    p=$3; gsub(/^ +| +$/, "", p)
+    if (p == pid) n++
   }
   END { print n+0 }
-' || true)"
-if [ "${OPEN_EXPS:-0}" -gt 0 ]; then
-  echo "note: $OPEN_EXPS linked open experiment(s) reference plan:$ID — they stay open (an exp may outlive its plan); remember to close them separately"
+' "$AS_ROOT/iterations.md" 2>/dev/null || true)"
+[ "${OPEN_ITERS:-0}" -eq 0 ] || as_die "plan:$ID still has $OPEN_ITERS iteration(s) in progress — close them before completing the plan"
+TOOL="$AS_ROOT/scripts/plan-check.py"
+NOW="$(python3 "$TOOL" hash "$PKG/plan.md")"
+[ "$NOW" = "$EXPECTED" ] || as_die "plan:$ID plan.md changed without an approved revision (pinned $EXPECTED, current $NOW); report to the user"
+if ! CHECK="$(python3 "$TOOL" validate "$AS_ROOT" "$PKG" --phase complete --status "$STATUS_ARG" 2>&1)"; then
+  printf '%s\n' "$CHECK" >&2
+  as_die "plan:$ID failed completion validation"
 fi
-# v0.3.2: lesson distillation upgraded from SHOULD to MUST — every completed
-# plan's transferable lessons must land in notes/ before the milestone commit.
-# Light workspaces (plan module only) have no notes module: the MUST adapts to
-# the plan doc's own Result section and the commit hint drops the notes paths
-# (git add on absent paths would error).
+KIND="$(as_row_cell "$AS_ROOT/plan/index.md" "$ID" 3)"
+TITLE_CELL="$(as_row_cell "$AS_ROOT/plan/index.md" "$ID" 4)"
+DATE="$(as_today)"
+RESULT_CELL="$(as_cell "$RESULT")"
+RESULT_LOG="$(printf '%s' "$RESULT" | tr '\n\r\t' '   ')"
+python3 "$TOOL" set-progress "$PKG/progress.md" "$STATUS_ARG" "$DATE"
+as_append_to_section "$PKG/progress.md" "Log" "- $DATE closed ($STATUS_ARG): $RESULT_LOG"
+
+BASE="$(basename "$PKG")"
+DONE_REL="plan/done/$BASE"
+mv "$PKG" "$AS_ROOT/$DONE_REL"
+DONE_LINK="$DONE_REL/plan.md"
+as_remove_row "$AS_ROOT/plan.md" "$ID"
+as_insert_row "$AS_ROOT/plan.md" "$SEC_DONE" \
+  "| $ID | $KIND | $TITLE_CELL | $STATUS_ARG | $RESULT_CELL | $DATE | [$DONE_LINK]($DONE_LINK) |"
+as_truncate_section "$AS_ROOT/plan.md" "$SEC_DONE" 10
+IDX_LINK="$(as_index_link plan/index.md "$DONE_LINK")"
+as_set_row_cells "$AS_ROOT/plan/index.md" "$ID" "plan/index.md row missing plan:$ID" \
+  "5=$STATUS_ARG" "7=$DATE" "8=$RESULT_CELL" "10=[$IDX_LINK]($IDX_LINK)"
+
+echo "plan:$ID $STATUS_ARG → $DONE_REL/"
 if [ -f "$AS_ROOT/notes.md" ]; then
-  echo "Next [MUST]: review this plan's iterations (Result / code diff) and distill transferable lessons into notes with source plan:$ID"
-  as_commit_hint "plan: complete $ID + notes" plan.md plan/index.md "plan/todo/$(basename "${SRC[0]}")" "$DEST" notes.md notes/
+  echo "Next [SHOULD]: if the result transfers beyond this plan, write a note with source plan:$ID"
 else
-  echo "Next: light workspace (no iterations/notes module) — record transferable lessons in the plan doc's Result section with source plan:$ID"
-  as_commit_hint "plan: complete $ID" plan.md plan/index.md "plan/todo/$(basename "${SRC[0]}")" "$DEST"
+  echo "Note: light workspace has no notes module — run /agentspace-update to expand."
 fi
+as_commit_hint "plan: complete $ID" plan.md plan/index.md "$DONE_REL"

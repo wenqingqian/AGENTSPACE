@@ -56,42 +56,16 @@ AP="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$S
   f && /^\| [0-9]/ { n++ }
   END { print n+0 }
 ' || true)"
+AP_ACTIVE="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" '
+  $0 == ("## " sec) { f=1; next }
+  /^## / { f=0 }
+  f && /^\| [0-9]/ { s=$5; gsub(/^ +| +$/, "", s); if (s == "active") n++ }
+  END { print n+0 }
+' || true)"
 AI="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations.md" 2>/dev/null | awk -F'|' -v sec="$SEC_PROGRESS" '
   $0 == ("## " sec) { f=1; next }
   /^## / { f=0 }
   f && /^\| [0-9]/ { n++ }
-  END { print n+0 }
-' || true)"
-EXP_TODO="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| [0-9]/ { n++ }
-  END { print n+0 }
-' || true)"
-EXP_DOING="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp.md" 2>/dev/null | awk -F'|' -v sec="$SEC_EXP_DOING" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| [0-9]/ { n++ }
-  END { print n+0 }
-' || true)"
-# Base plans: the entry view's Base section keeps only open states (pending review / active),
-# counted per state — the pending count also drives a soft alert (the draft waits for the user's file comments).
-BASE_ACTIVE="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_BASE" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| base:/ {
-    s=$4; gsub(/^ +| +$/, "", s)
-    if (s == "active") n++
-  }
-  END { print n+0 }
-' || true)"
-BASE_DRAFT="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_BASE" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| base:/ {
-    s=$4; gsub(/^ +| +$/, "", s)
-    if (s == "pending review") n++
-  }
   END { print n+0 }
 ' || true)"
 NOTES="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/notes.md" 2>/dev/null | awk -F'|' '
@@ -111,7 +85,7 @@ esac
 
 echo "## Project overview"
 echo "- Project: —"
-echo "- State: workspace v$WS_VERSION | $AP plan / $AI iteration in progress | base $BASE_ACTIVE active / $BASE_DRAFT pending review | exp $EXP_TODO todo / $EXP_DOING doing | $NOTES notes | next: plan $(as_next_plan_id) / base $(as_next_base_id) / iteration $(as_next_iteration_id) / exp $(as_next_exp_id) | doctor $DOC_MSG"
+echo "- State: workspace v$WS_VERSION | $AP open plan ($AP_ACTIVE active) / $AI iteration in progress | $NOTES notes | next: plan $(as_next_plan_id) / iteration $(as_next_iteration_id) | doctor $DOC_MSG"
 echo
 
 # --- key code repos: registry-driven (one line of mechanical fact per repo: branch/dirty/latest/upstream).
@@ -224,7 +198,7 @@ if [ -n "$overview" ]; then
     title="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v pid="${p#plan:}" -v esc="$ESC" '
       /^\| [0-9]/ {
         gsub(/^ +| +$/, "", $2)
-        if ($2 == pid) { gsub(/^ +| +$/, "", $3); gsub(esc, "\\|", $3); print $3; exit }
+        if ($2 == pid) { gsub(/^ +| +$/, "", $4); gsub(esc, "\\|", $4); print $4; exit }
       }
     ' || true)"
     [ -n "$title" ] || title="—"
@@ -237,24 +211,13 @@ echo
 
 # --- in progress ---
 echo "## In progress"
-active="$( { sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_BASE" -v esc="$ESC" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| base:/ {
-    gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4)
-    gsub(esc, "\\|", $3)
-    print "- " $2 " — " $3 " (base " $4 ")"
-  }
-' || true
-sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" -v esc="$ESC" '
+active="$( { sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" -v esc="$ESC" '
   $0 == ("## " sec) { f=1; next }
   /^## / { f=0 }
   f && /^\| [0-9]/ {
-    gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4)
-    gsub(esc, "\\|", $3)
-    line="- plan:" $2 " — " $3
-    if ($4 != "" && $4 != "-") line=line " (" $4 ")"
-    print line
+    gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4); gsub(/^ +| +$/, "", $5)
+    gsub(esc, "\\|", $4)
+    print "- plan:" $2 " — " $4 " (" $3 ", " $5 ")"
   }
 ' || true
 sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations.md" 2>/dev/null | awk -F'|' -v sec="$SEC_PROGRESS" -v esc="$ESC" '
@@ -264,15 +227,6 @@ sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations.md" 2>/dev/null | awk -F'|' -v sec="$S
     gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4)
     gsub(esc, "\\|", $3); gsub(esc, "\\|", $4)
     print "- " $3 " — " $4 " (iteration_" $2 ")"
-  }
-' || true
-sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp.md" 2>/dev/null | awk -F'|' -v sec="$SEC_EXP_DOING" -v esc="$ESC" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| [0-9]/ {
-    gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3)
-    gsub(esc, "\\|", $3)
-    print "- exp_" $2 " — " $3
   }
 ' || true; } )"
 if [ -n "$active" ]; then
@@ -336,7 +290,7 @@ host_link() {
   ' || true)"
   [ -n "$plan" ] || return 0
   title="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v pid="${plan#plan:}" -v esc="$ESC" '
-    /^\| [0-9]/ { gsub(/^ +| +$/, "", $2); if ($2 == pid) { gsub(/^ +| +$/, "", $3); gsub(esc, "\\|", $3); print $3; exit } }
+    /^\| [0-9]/ { gsub(/^ +| +$/, "", $2); if ($2 == pid) { gsub(/^ +| +$/, "", $4); gsub(esc, "\\|", $4); print $4; exit } }
   ' || true)"
   printf 'iteration_%s · %s %s' "$id" "$plan" "$(trunc "${title:-—}" 30)"
 }
@@ -422,30 +376,19 @@ echo
 echo "### Workspace events (last 10)"
 recent="$(
   {
-    # Base: created / activated (review date) — the first column of a Base-section row is base:NNNN and
-    # is split off from ordinary rows; rows never leave the index, old events drop out of the window by date.
-    sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
-      /^\| base:/ {
-        gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3)
-        gsub(/^ +| +$/, "", $5); gsub(/^ +| +$/, "", $6)
-        if ($5 != "") { gsub(esc, "\\|", $3); buf[++n] = $5 " base created: " $3 " (" $2 ")" }
-        if ($6 != "") { gsub(esc, "\\|", $3); buf[++n] = $6 " base activated: " $3 " (" $2 ")" }
-      }
-      END { for (i = n; i >= 1; i--) print buf[i] }
-    '
     # Plans: created (created date, only while open) / completed·failed·abandoned (completed date) — a plan
     # closed the same day is represented by its completed event, with no repeated created one, leaving room for the commit stream.
     # The index is appended at the end → END reverses it so the stream runs new→old.
     # With the | field separator the first column starts with | → $1 is always empty and the real columns start at $2 (ID) — same convention script-wide.
-    # columns: $2 ID $3 plan $4 status $5 base $6 created $7 completed.
+    # columns: $2 ID $3 kind $4 plan $5 status $6 created $7 completed.
     sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
       /^\| [0-9]/ {
-        gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4)
+        gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $4); gsub(/^ +| +$/, "", $5)
         gsub(/^ +| +$/, "", $6); gsub(/^ +| +$/, "", $7)
-        if ($6 != "" && $7 == "") { gsub(esc, "\\|", $3); buf[++n] = $6 " plan created: " $3 " (plan:" $2 ")" }
+        if ($6 != "" && $7 == "") { gsub(esc, "\\|", $4); buf[++n] = $6 " plan created: " $4 " (plan:" $2 ")" }
         if ($7 != "") {
-          k = ($4 == "failed" ? "failed" : ($4 == "abandoned" ? "abandoned" : "completed"))
-          gsub(esc, "\\|", $3); buf[++n] = $7 " plan " k ": " $3 " (plan:" $2 ")"
+          k = ($5 == "failed" ? "failed" : ($5 == "abandoned" ? "abandoned" : "completed"))
+          gsub(esc, "\\|", $4); buf[++n] = $7 " plan " k ": " $4 " (plan:" $2 ")"
         }
       }
       END { for (i = n; i >= 1; i--) print buf[i] }
@@ -457,20 +400,6 @@ recent="$(
         gsub(/^ +| +$/, "", $6); gsub(/^ +| +$/, "", $7)
         if ($6 != "" && $7 == "") { gsub(esc, "\\|", $4); buf[++n] = $6 " iteration opened: " $4 " (iteration_" $2 ")" }
         if ($7 != "") { gsub(esc, "\\|", $4); buf[++n] = $7 " iteration closed: " $4 " (iteration_" $2 ")" }
-      }
-      END { for (i = n; i >= 1; i--) print buf[i] }
-    '
-    # Experiments: registered (created date, only while open) / completed (completed date, incl. failed/abandoned); same reversal.
-    # exp/index.md columns: $2 ID $3 experiment $4 status $9 created $10 completed.
-    sed "s/\\\\|/$ESC/g" "$AS_ROOT/exp/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
-      /^\| [0-9]/ {
-        gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4)
-        gsub(/^ +| +$/, "", $9); gsub(/^ +| +$/, "", $10)
-        if ($9 != "" && $10 == "") { gsub(esc, "\\|", $3); buf[++n] = $9 " exp registered: " $3 " (exp_" $2 ")" }
-        if ($10 != "") {
-          k = ($4 == "failed" ? "failed" : ($4 == "abandoned" ? "abandoned" : "completed"))
-          gsub(esc, "\\|", $3); buf[++n] = $10 " exp " k ": " $3 " (exp_" $2 ")"
-        }
       }
       END { for (i = n; i >= 1; i--) print buf[i] }
     '
@@ -525,7 +454,7 @@ echo
 
 # --- soft alerts: entry-file row-shape validation + version drift + uncommitted + doctor ---
 alerts=""
-for f in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/index.md notes.md register.md env.md utils.md data.md handoff/index.md; do
+for f in plan.md plan/index.md iterations.md iterations/index.md notes.md register.md env.md utils.md data.md handoff/index.md; do
   [ -f "$AS_ROOT/$f" ] || continue
   a="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/$f" 2>/dev/null | awk -F'|' -v f="$f" '
     /^## / { sec=$0; sub(/^## +/, "", sec); expect=0; next }
@@ -537,9 +466,6 @@ for f in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/inde
   # append only when something was actually produced — appending an empty output leaves one blank line per file
   [ -n "$a" ] && alerts+="$a"$'\n'
 done
-if [ "${BASE_DRAFT:-0}" -gt 0 ]; then
-  alerts+="  ⚠ base: $BASE_DRAFT base plan(s) awaiting the user's review (the draft is written, waiting for the user's comments on the file)"$'\n'
-fi
 if [ -n "$PLUGIN_VERSION" ] && [ "$WS_VERSION" != "$PLUGIN_VERSION" ]; then
   alerts+="  ⚠ version: workspace v$WS_VERSION != plugin v$PLUGIN_VERSION"$'\n'
 fi

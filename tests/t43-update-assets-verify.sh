@@ -34,8 +34,9 @@ PY
 [ -n "$W1" ] || fail "cannot read an older archive version"
 
 MARKER="# ---- agentspace user region (copied verbatim on update) ----"
-# base-plan file names carry a realized id; the fixture builds its own at runtime
-BASE_ANCHOR="$(printf 'plan/base/%04d-anchor.md' 1)"
+# plan contract paths carry a realized id; the fixture builds the path at runtime
+PLAN_ANCHOR="$(printf 'plan/todo/%04d-anchor/plan.md' 1)"
+mkdir -p "$WS/$(dirname "$PLAN_ANCHOR")"
 
 gc() { git -C "$WS" -c user.name=test -c user.email=test@test "$@"; }
 commit_all() { gc add -A >/dev/null && gc commit -qm "$1" >/dev/null; }
@@ -57,7 +58,7 @@ user_region() {  # user region of a .gitignore, verbatim
 
 # --- 1. simulate an older workspace and tag the rollback point -------------
 printf '\n# older workspace edit\n' >> "$WS/scripts/status.sh"
-printf '\n<!-- older workspace edit -->\n' >> "$WS/templates/plan.md"
+printf '\n<!-- older workspace edit -->\n' >> "$WS/templates/plan-contract-dev.md"
 printf '# user whitelist line\n' >> "$WS/.agentspace-whitelist"
 commit_all "simulate an older workspace"
 tag_head
@@ -70,7 +71,7 @@ DRY="$(assets replace --dry-run 2>&1)" || DRY_RC=$?
 [ "$DRY_RC" -eq 0 ] || fail "replace --dry-run failed: $DRY"
 [ "$(git -C "$WS" status --porcelain)" = "$status_before" ] || fail "replace --dry-run changed the workspace"
 assert_output_contains "$DRY" "DRY-RUN replaced scripts/status.sh"
-assert_output_contains "$DRY" "DRY-RUN replaced templates/plan.md"
+assert_output_contains "$DRY" "DRY-RUN replaced templates/plan-contract-dev.md"
 if printf '%s\n' "$DRY" | grep -q '^CHANGED '; then
   fail "dry-run printed an unprefixed CHANGED line"
 fi
@@ -79,18 +80,18 @@ cmp -s "$WS/scripts/status.sh" "$ASSET/scripts/status.sh" && fail "dry-run resto
 # --- 3. replace restores the managed set byte-identically ------------------
 OUT="$(assets replace 2>&1)"
 assert_output_contains "$OUT" "replaced scripts/status.sh"
-assert_output_contains "$OUT" "replaced templates/plan.md"
+assert_output_contains "$OUT" "replaced templates/plan-contract-dev.md"
 assert_output_contains "$OUT" "same scripts/lib.sh"
 assert_output_contains "$OUT" "CHANGED scripts/status.sh"
-assert_output_contains "$OUT" "CHANGED templates/plan.md"
+assert_output_contains "$OUT" "CHANGED templates/plan-contract-dev.md"
 cmp -s "$WS/scripts/status.sh" "$ASSET/scripts/status.sh" || fail "scripts/status.sh not restored byte-identically"
-cmp -s "$WS/templates/plan.md" "$ASSET/templates/plan.md" || fail "templates/plan.md not restored byte-identically"
+cmp -s "$WS/templates/plan-contract-dev.md" "$ASSET/templates/plan-contract-dev.md" || fail "templates/plan-contract-dev.md not restored byte-identically"
 python3 -c "import os,sys; assert os.access(sys.argv[1], os.X_OK)" "$WS/scripts/status.sh" \
   || fail "replaced script is not executable"
 [ "$(cat "$WS/.agentspace-whitelist")" = "$wl_before" ] || fail "replace touched .agentspace-whitelist"
 status_now="$(git -C "$WS" status --porcelain)"
 [ "$status_now" = " M scripts/status.sh
- M templates/plan.md" ] || fail "replace touched unexpected paths: $status_now"
+ M templates/plan-contract-dev.md" ] || fail "replace touched unexpected paths: $status_now"
 
 # --- 3b. replace surfaces stray files under the managed directories ---------
 printf 'stray\n' > "$WS/templates/stray.md"
@@ -109,8 +110,9 @@ iterations/*/data/
 # latest 软连接: 脚本运行时状态, 契约禁止引用(id 才是引用形态), 不入 git
 iterations/latest
 
-# ---- exp 完整实验记录: 本机全量, 不入 git ----
-exp/exp_data/
+# ---- plan run artifacts: local-only, never committed ----
+plan/*/*/content/runs/*
+!plan/*/*/content/runs/.gitkeep
 
 # ---- 公用数据: 全部不入 git (训练集/模型权重/软连接等) ----
 data/
@@ -233,14 +235,14 @@ assert_output_contains "$OUT" "nothing"
 # --- 9. rewrite-path: tracked docs only, plan/base and scripts untouched --
 mkdir -p "$WS/utils"
 printf 'old/path/doc.md is the canonical location\nand old/path/doc.md again\n' > "$WS/utils/paths.md"
-printf 'old/path/doc.md inside a frozen anchor\n' > "$WS/$BASE_ANCHOR"
+printf 'old/path/doc.md inside a frozen anchor\n' > "$WS/$PLAN_ANCHOR"
 printf '\n# old/path/doc.md inside a managed script\n' >> "$WS/scripts/mode.sh"
 commit_all "path rewrites"
 tag_head
 OUT="$(assets rewrite-path old/path/doc.md new/path/doc.md 2>&1)"
 assert_output_contains "$OUT" "rewritten utils/paths.md (2)"
 assert_contains "$WS/utils/paths.md" "new/path/doc.md"
-assert_contains "$WS/$BASE_ANCHOR" "old/path/doc.md"
+assert_contains "$WS/$PLAN_ANCHOR" "old/path/doc.md"
 assert_contains "$WS/scripts/mode.sh" "old/path/doc.md"
 [ "$(tail -c 1 "$WS/utils/paths.md" | od -An -tx1 | tr -d ' ')" = "0a" ] || fail "rewrite-path removed a trailing newline"
 cp "$ASSET/scripts/mode.sh" "$WS/scripts/mode.sh"
@@ -267,7 +269,7 @@ assert_contains "$WS/notes/nonl.md" "token-b at the end, no newline"
 
 # drop the fixtures: doctor owns notes rows and base-plan registration, and the
 # verifier must see a workspace the user could legitimately keep
-rm -f "$WS/utils/paths.md" "$WS/notes/moved-doc.md" "$WS/$BASE_ANCHOR" "$WS/notes/newref.md" "$WS/notes/nonl.md"
+rm -f "$WS/utils/paths.md" "$WS/notes/moved-doc.md" "$WS/$PLAN_ANCHOR" "$WS/notes/newref.md" "$WS/notes/nonl.md"
 commit_all "restore the managed script and drop the path fixtures"
 
 # --- 10. prune --dry-run lists a file the newest archive dropped ----------
@@ -313,32 +315,27 @@ cp "$TMP/asset.gitignore" "$ASSET_GI"
 
 # --- 11. expand-light creates only what is missing ------------------------
 printf '\n- user note line\n' >> "$WS/notes.md"
-rm -f "$WS/exp.md" "$WS/exp/index.md" "$WS/env.md" "$WS/register.md" "$WS/handoff/index.md"
-rm -rf "$WS/exp/done"
+rm -f "$WS/env.md" "$WS/register.md" "$WS/handoff/index.md"
+rm -rf "$WS/handoff"
 commit_all "light workspace gaps"
 tag_head
 OUT="$(assets expand-light 2>&1)"
 assert_output_contains "$OUT" "kept notes.md"
 assert_output_contains "$OUT" "kept iterations.md"
-assert_output_contains "$OUT" "created exp.md"
-assert_output_contains "$OUT" "created exp/index.md"
-assert_output_contains "$OUT" "created exp/done/"
-assert_output_contains "$OUT" "created exp/done/.gitkeep"
 assert_output_contains "$OUT" "created env.md"
 assert_output_contains "$OUT" "created register.md"
 assert_output_contains "$OUT" "created handoff/index.md"
+assert_output_not_contains "$OUT" "created exp.md"
 # the on-demand modules are not part of the expansion: a full workspace
 # starts without them and enables them when needed
 assert_output_not_contains "$OUT" "created data"
 assert_output_not_contains "$OUT" "created utils"
 assert_output_not_contains "$OUT" "created tests"
 assert_output_not_contains "$OUT" "created examples"
-assert_output_contains "$OUT" "CHANGED exp.md"
 assert_output_contains "$OUT" "CHANGED env.md"
 assert_contains "$WS/notes.md" "user note line"
-cmp -s "$WS/exp.md" "$ASSET/exp.md" || fail "expand-light did not copy exp.md from the assets"
 cmp -s "$WS/env.md" "$ASSET/env.md" || fail "expand-light did not copy env.md from the assets"
-[ -f "$WS/exp/done/.gitkeep" ] || fail "expand-light did not create exp/done/.gitkeep"
+[ ! -e "$WS/exp" ] && [ ! -e "$WS/exp.md" ] || fail "expand-light created removed exp files"
 [ -f "$WS/notes/.gitkeep" ] || fail "expand-light did not create notes/.gitkeep"
 
 # --- 11b. rollback: the ledger returns to the tagged pre-update state --------
@@ -626,16 +623,15 @@ assert_output_contains "$VER" "retired_ref: utils/legacy.md (1)"
 rm -f "$WS/utils/legacy.md"
 commit_all "drop the retired token fixture"
 tag_head
-BASE_OUT="$(bash "$WS/scripts/new-base-plan.sh" "immutable direction anchor" 2>&1)"
-BASE_FILE="$(ls "$WS"/plan/base/*.md 2>/dev/null | head -1 || true)"
-[ -n "$BASE_FILE" ] || fail "new-base-plan did not create a file: $BASE_OUT"
-printf 'legacy-token lives in a frozen anchor\n' >> "$BASE_FILE"
-commit_all "base plan carrying the retired token"
+make_plan_ready "$WS" "immutable contract" dev
+IMMUTABLE_CONTRACT="${READY_PLAN_PKG#$WS/}/plan.md"
+printf 'legacy-token lives in a frozen contract\n' >> "$WS/$IMMUTABLE_CONTRACT"
+commit_all "plan contract carrying the retired token"
 tag_head
 VER_RC=0
 VER="$(bash "$UPD/update-verify.sh" "$SB" "$TARGET" "$TAG" --retired legacy-token 2>&1)" || VER_RC=$?
-[ "$VER_RC" -eq 0 ] || fail "a retired token under plan/base/ must not fail: $VER"
-assert_output_contains "$VER" "retired_ref_immutable: plan/base/"
+[ "$VER_RC" -eq 0 ] || fail "a retired token in a plan contract must not fail: $VER"
+assert_output_contains "$VER" "retired_ref_immutable: $IMMUTABLE_CONTRACT (1)"
 assert_output_contains "$VER" "VERIFY: PASS"
 
 # --- 17. verify: a managed file altered after replace -------------------

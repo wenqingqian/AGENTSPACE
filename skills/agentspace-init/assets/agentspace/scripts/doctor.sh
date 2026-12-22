@@ -2,8 +2,7 @@
 # Consistency check: entry tables / full indexes ↔ filesystem.
 # Issues reported; tier-1 repairs (latest symlink, orphan table rows, missing
 # notes.md rows, dangling handoff index rows) applied with --fix only. Check
-# [18] is report-only: organization hints ([hint] lines) never change the exit
-# code and never block a wrap-up.
+# Report-only organization hints ([hint] lines) never change the exit code or block wrap-up.
 # Semantic issues are always reported, never auto-fixed.
 # Usage: doctor.sh [--fix] [--data-links]
 set -euo pipefail
@@ -42,13 +41,13 @@ notes_insert_row() {
   as_atomic_write "$AS_ROOT/notes.md" "$tmp"
 }
 
-# Primary source ref (plan:NNNN / iteration_NNNN / exp_NNNN) of a note file, from its
+# Primary source ref (plan:NNNN or iteration_NNNN) of a note file, from its
 # "> Source:" header line — first matching token wins, trailing context ignored.
 # The numeric part is zero-pad-normalized (as_norm_id) so hand-written refs
 # like plan:1 match the padded index rows / iteration dir names in [7]/[8].
 note_primary_ref() {
   local ref
-  ref="$(grep -E '^> Source:' "$1" 2>/dev/null | head -1 | grep -oE 'plan:[0-9]+|iteration_[0-9]+|exp_[0-9]+' | head -1 || true)"
+  ref="$(grep -E '^> Source:' "$1" 2>/dev/null | head -1 | grep -oE 'plan:[0-9]+|iteration_[0-9]+' | head -1 || true)"
   if [ -n "$ref" ]; then
     case "$ref" in
       plan:*)
@@ -58,10 +57,6 @@ note_primary_ref() {
       iteration_*)
         if [[ "${ref#iteration_}" =~ ^[0-9]+$ ]]; then
           ref="iteration_$(as_norm_id "${ref#iteration_}")"
-        fi ;;
-      exp_*)
-        if [[ "${ref#exp_}" =~ ^[0-9]+$ ]]; then
-          ref="exp_$(as_norm_id "${ref#exp_}")"
         fi ;;
     esac
   fi
@@ -121,7 +116,6 @@ if [ -e "$AS_ROOT/.git" ]; then  # -e covers git worktrees (.git as file), match
         if (p ~ /^plan\//) return "plan"
         if (p ~ /^iterations\/iteration_[0-9]+/) { match(p, /iteration_[0-9]+/); return substr(p, RSTART, RLENGTH) }
         if (p ~ /^iterations\//) return "iterations"
-        if (p ~ /^exp\//) return "exp"
         if (p ~ /^notes\//) return "notes"
         if (p ~ /^tests\//) return "tests"
         if (p ~ /^examples\//) return "examples"
@@ -168,56 +162,70 @@ if [ ! -L "$L" ]; then
   fi
 fi
 
-# ---- 2. plan: files ↔ entry table ↔ full index ----
-echo "[2] plan consistency"
+# ---- 2. plan packages ↔ entry table ↔ full index ----
+echo "[2] plan package consistency"
 shopt -s nullglob
 
-for f in "$AS_ROOT"/plan/todo/[0-9]*.md; do
-  id="$(basename "$f" | cut -d- -f1)"
-  [ -n "$(as_row_cell "$AS_ROOT/plan.md" "$id" 3)" ] \
-    || warn "plan.md Todo missing $id ($(basename "$f"))"
-  grep -q "^| *$id *|" "$AS_ROOT/plan/index.md" \
-    || warn "plan/index.md missing $id ($(basename "$f"))"
+for d in "$AS_ROOT"/plan/todo/[0-9]*-*/ "$AS_ROOT"/plan/done/[0-9]*-*/; do
+  [ -d "$d" ] || continue
+  base="$(basename "${d%/}")"
+  id="${base%%-*}"
+  if ! [[ "$base" =~ ^[0-9]{4}-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+    warn "plan package name must be NNNN-slug: $base"
+  fi
+  [ -f "$d/plan.md" ] || warn "plan package $base missing plan.md"
+  [ -f "$d/progress.md" ] || warn "plan package $base missing progress.md"
+  [ -f "$d/content_index.md" ] || warn "plan package $base missing content_index.md"
+  [ -d "$d/content" ] || warn "plan package $base missing content/"
+  [ -n "$(as_row_cell "$AS_ROOT/plan/index.md" "$id" 3 2>/dev/null || true)" ] \
+    || warn "plan/index.md missing plan:$id ($base)"
+  case "${d%/}" in
+    "$AS_ROOT"/plan/todo/*)
+      [ -n "$(as_row_cell "$AS_ROOT/plan.md" "$id" 3 2>/dev/null || true)" ] \
+        || warn "plan.md Todo view missing plan:$id ($base)" ;;
+  esac
 done
 
-for f in "$AS_ROOT"/plan/done/[0-9]*.md; do
-  id="$(basename "$f" | cut -d- -f1)"
-  grep -q "^| *$id *|" "$AS_ROOT/plan/index.md" \
-    || warn "plan/index.md missing completed $id ($(basename "$f"))"
+for f in "$AS_ROOT"/plan/todo/*.md "$AS_ROOT"/plan/done/*.md; do
+  [ -f "$f" ] || continue
+  warn "legacy flat plan file is unsupported in v2: ${f#"$AS_ROOT"/}"
 done
 
-# Todo rows must have corresponding files
 todo_ids="$(awk -F'|' -v sec="$SEC_TODO" '
   $0 ~ ("^## " sec "[[:space:]]*$") { f=1; next }
   /^## / { f=0 }
   f && /^\| [0-9]/ { gsub(/ /, "", $2); print $2 }
 ' "$AS_ROOT/plan.md" 2>/dev/null || true)"
 for id in $todo_ids; do
-  # Normalize before matching files: a hand-written `| 1 |` row must resolve
-  # to 0001-*.md — deleting on the raw id would remove a live row (audit R4)
   if [[ "$id" =~ ^[0-9]+$ ]]; then
     id="$(as_norm_id "$id")"
   else
-    warn "plan.md Todo row $id malformed (non-numeric id) — not removed"
+    warn "plan.md Todo row $id malformed (non-numeric id)"
     continue
   fi
-  # compgen -G: nullglob is on for the forward loops, which would turn a bare
-  # unmatched glob into an empty arg and make `ls` succeed on cwd (silent no-op)
-  if compgen -G "$AS_ROOT/plan/todo/$id-*.md" >/dev/null; then
+  if compgen -G "$AS_ROOT/plan/todo/$id-*" >/dev/null; then
     :
   elif [ "$FIX" -eq 1 ]; then
     before="$(wc -l < "$AS_ROOT/plan.md")"
     as_remove_row_section "$AS_ROOT/plan.md" "$SEC_TODO" "$id"
     if [ "$(wc -l < "$AS_ROOT/plan.md")" -lt "$before" ]; then
-      ok "removed orphan Todo row $id (no file)"
+      ok "removed orphan Todo row $id (no package)"
     else
-      # v0.3.3: a failed repair must not report green — surface it instead
       warn "plan.md orphan row $id NOT removed (section \"$SEC_TODO\" missing or drifted)"
     fi
   else
-    warn "plan.md Todo row $id has no corresponding file (orphan row)"
+    warn "plan.md Todo row $id has no plan/todo/$id-* package (orphan row)"
   fi
 done
+
+while IFS= read -r id; do
+  [ -n "$id" ] || continue
+  [[ "$id" =~ ^[0-9]+$ ]] || continue
+  id="$(as_norm_id "$id")"
+  compgen -G "$AS_ROOT/plan/todo/$id-*" >/dev/null && continue
+  compgen -G "$AS_ROOT/plan/done/$id-*" >/dev/null && continue
+  warn "plan/index.md row plan:$id has no package under plan/todo|done/"
+done < <(as_row_ids "$AS_ROOT/plan/index.md")
 
 # ---- 3. iterations: dirs ↔ entry table ↔ full index ----
 echo "[3] iterations consistency"
@@ -274,7 +282,7 @@ done
 # ---- 4. link validity: script-managed tables only (links are script contract output) ----
 echo "[4] link validity"
 # shellcheck disable=SC2016
-for t in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/index.md register.md; do
+for t in plan.md plan/index.md iterations.md iterations/index.md register.md; do
   tfile="$AS_ROOT/$t"
   [ -f "$tfile" ] || continue
   # Index files live in subdirectories: resolve their links relative to the
@@ -305,10 +313,9 @@ for t in plan.md plan/index.md iterations.md iterations/index.md exp.md exp/inde
   done < <(grep '^| ' "$tfile" | grep -o ']([^)]*)' | sed 's/^](//; s/)$//')
 done
 
-# Content documents (iteration readmes, plan prose, notes, exp manuals) are
-# outside the script-managed table check above; a relative link that does not
-# resolve from the document's own directory is report-only. plan/base/ is
-# immutable and handoff/ is disposable, so both are skipped.
+# Content documents (iteration readmes, plan packages, notes) are outside the
+# script-managed table check above; relative-link problems are report-only.
+# handoff/ is disposable and skipped.
 if [ -f "$AS_ROOT/scripts/doctor-content.py" ]; then
   while IFS= read -r _msg; do
     [ -n "$_msg" ] || continue
@@ -317,8 +324,20 @@ if [ -f "$AS_ROOT/scripts/doctor-content.py" ]; then
 fi
 
 # ---- 5. contract: placeholder constants must still match templates ----
-echo "[5] placeholder contract"
-for pair in "RESUME_PH_ITER:templates/iteration-readme.md" "RESULT_PH_ITER:templates/iteration-readme.md" "RESULT_PH_PLAN:templates/plan.md" "RESULT_PH_EXP:templates/exp-manual.md"; do
+echo "[5] template contract"
+for f in templates/plan-schema.json templates/plan-contract-dev.md templates/plan-contract-exp.md templates/plan-progress-dev.md templates/plan-progress-exp.md templates/plan-content-index.md templates/plan-report-dev.md templates/plan-report-exp.md; do
+  [ -f "$AS_ROOT/$f" ] || warn "required plan template missing: $f"
+done
+if [ -f "$AS_ROOT/templates/plan-schema.json" ] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$AS_ROOT/templates/plan-schema.json" <<'PY' || warn "templates/plan-schema.json is not valid v2 plan schema"
+import json, sys
+doc = json.load(open(sys.argv[1]))
+required = {"dev-plan", "exp-plan"}
+if doc.get("schema") != "agentspace.plan-schema/v2" or not required.issubset(doc.get("kinds", {})):
+    raise SystemExit(1)
+PY
+fi
+for pair in "RESUME_PH_ITER:templates/iteration-readme.md" "RESULT_PH_ITER:templates/iteration-readme.md"; do
   const="${pair%%:*}"; tpl="${pair##*:}"
   val="$(eval "printf '%s' \"\${$const}\"")"
   grep -Fq "$val" "$AS_ROOT/$tpl" || warn "constant $const no longer matches $tpl (contract drift — update the constant or the template)"
@@ -368,7 +387,7 @@ for f in "$AS_ROOT"/notes/*.md; do
     warn "notes.md missing a row for $slug (add a row with Source/Date/Link)"
   fi
   if [ -z "$ref" ]; then
-    warn "notes/$slug: Source missing or malformed (need plan:NNNN / iteration_NNNN / exp_NNNN)"
+    warn "notes/$slug: Source missing or malformed (need plan:NNNN or iteration_NNNN)"
   else
     case "$ref" in
       plan:*)
@@ -379,10 +398,6 @@ for f in "$AS_ROOT"/notes/*.md; do
         iid="${ref#iteration_}"
         [ -d "$AS_ROOT/iterations/iteration_$iid" ] \
           || warn "notes/$slug: Source $ref target dir not found" ;;
-      exp_*)
-        eid="${ref#exp_}"
-        grep -q "^| *$eid *|" "$AS_ROOT/exp/index.md" \
-          || warn "notes/$slug: Source $ref not found in exp/index.md" ;;
     esac
   fi
 done
@@ -818,7 +833,7 @@ while IFS= read -r repo; do
   while IFS= read -r sha; do
     [ -n "$sha" ] || continue
     msg="$(git -C "$repo" log -1 --format=%B "$sha" 2>/dev/null || true)"
-    mhit="$(printf '%s' "$msg" | grep -inE "$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE|$COMMIT_BAN_EXP_RE|$COMMIT_BAN_BASE_RE" 2>/dev/null | head -1 || true)"
+    mhit="$(printf '%s' "$msg" | grep -inE "$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE" 2>/dev/null | head -1 || true)"
     if [ -n "$mhit" ]; then
       warn "$repo @$sha: commit message carries a workspace bookkeeping reference — \"${mhit#*:}\" (already in history, report only: the user decides)"
     fi
@@ -884,286 +899,59 @@ while IFS= read -r repo; do
   done < <(git -C "$repo" log -"$COMMIT_AUDIT_N" --format=%h 2>/dev/null || true)
 done < <(as_repos)
 
-# ---- 16. exp: manuals ↔ exp.md sections ↔ full index ↔ exp_spec ↔ exp_data ----
-# Directionality notes:
-# - exp_spec/ is TRACKED → bidirectional check (row↔dir both reported).
-# - exp_data/ is gitignored local-only → a fresh clone lacks every exp_data dir,
-#   so row→dir is a silent skip (never red on another machine); an exp_data dir
-#   without an index row IS reported (script-created implies a row existed).
-# - --fix is RECONCILIATION first: an exp.md Todo/Doing row whose manual sits in
-#   the other open dir is MOVED to the matching section (a mid-script crash
-#   between mv and table writes leaves exactly this shape); a row with no manual
-#   anywhere is an orphan and is removed (same data-loss-free pattern as [2]/[3]).
-echo "[16] exp consistency"
-if [ -f "$AS_ROOT/exp/index.md" ] || [ -d "$AS_ROOT/exp" ]; then
-  # forward: manual files → tables. Open manuals must appear in the entry view
-  # IN THE MATCHING SECTION (section-bounded: a Recently done row does not count —
-  # a completed row while the manual sits in todo/doing is an anomaly the rows
-  # loop below reports from its side).
-  for d in todo doing done; do
-    for f in "$AS_ROOT"/exp/$d/exp_[0-9]*.md; do
-      [ -f "$f" ] || continue
-      id="$(basename "$f" | sed 's/^exp_//; s/-.*$//')"
-      grep -q "^| *$id *|" "$AS_ROOT/exp/index.md" 2>/dev/null \
-        || warn "exp/index.md missing exp_$id ($(basename "$f"))"
-      if [ "$d" = "todo" ] || [ "$d" = "doing" ]; then
-        if [ "$d" = "todo" ]; then want_sec="$SEC_TODO"; else want_sec="$SEC_EXP_DOING"; fi
-        if ! awk -F'|' -v sec="$want_sec" -v id="$id" '
-          $0 ~ ("^## " sec "[[:space:]]*$") { f=1; next }
-          /^## / { f=0 }
-          f && /^\| [0-9]/ { c=$2; gsub(/^ +| +$/, "", c); if (c == id) { found=1; exit } }
-          END { exit found ? 0 : 1 }
-        ' "$AS_ROOT/exp.md" 2>/dev/null; then
-          warn "exp.md $want_sec missing open exp_$id ($(basename "$f"))"
-        fi
-      fi
-    done
+# ---- 16. plan package validation ----
+echo "[16] plan package validation"
+if [ ! -f "$AS_ROOT/scripts/plan-check.py" ]; then
+  warn "scripts/plan-check.py missing — cannot validate plan packages"
+else
+  for d in "$AS_ROOT"/plan/todo/[0-9]*-*/ "$AS_ROOT"/plan/done/[0-9]*-*/; do
+    [ -d "$d" ] || continue
+    base="$(basename "${d%/}")"
+    id="${base%%-*}"
+    if ! out="$(python3 "$AS_ROOT/scripts/plan-check.py" validate "$AS_ROOT" "${d%/}" 2>&1)"; then
+      while IFS= read -r msg; do
+        [ -n "$msg" ] || continue
+        warn "plan:$id: $msg"
+      done <<< "$out"
+    fi
+    [ -f "$d/plan.md" ] || continue
+    [ -f "$d/progress.md" ] || continue
+    kind="$(sed -n 's/^kind: //p' "$d/plan.md" | head -1)"
+    progress_status="$(sed -n 's/^status: //p' "$d/progress.md" | head -1)"
+    idx_kind="$(as_row_cell "$AS_ROOT/plan/index.md" "$id" 3 2>/dev/null || true)"
+    idx_status="$(as_row_cell "$AS_ROOT/plan/index.md" "$id" 5 2>/dev/null || true)"
+    view_status="$(as_row_cell "$AS_ROOT/plan.md" "$id" 5 2>/dev/null || true)"
+    [ -z "$idx_kind" ] || [ "$idx_kind" = "$kind" ] || warn "plan:$id kind mismatch: plan.md=$kind plan/index.md=$idx_kind"
+    [ -z "$idx_status" ] || [ "$idx_status" = "$progress_status" ] || warn "plan:$id status mismatch: progress.md=$progress_status plan/index.md=$idx_status"
+    [ -z "$view_status" ] || [ "$view_status" = "$progress_status" ] || warn "plan:$id status mismatch: progress.md=$progress_status plan.md=$view_status"
   done
-  # entry rows: section position ↔ dir position (reconcile under --fix, orphans removed)
-  for pair_sec_dir in "$SEC_TODO:todo" "$SEC_EXP_DOING:doing"; do
-    sec="${pair_sec_dir%%:*}"; want_dir="${pair_sec_dir##*:}"
-    other_dir="doing"; [ "$want_dir" = "doing" ] && other_dir="todo"
-    sec_ids="$(awk -F'|' -v sec="$sec" '
-      $0 ~ ("^## " sec "[[:space:]]*$") { f=1; next }
-      /^## / { f=0 }
-      f && /^\| [0-9]/ { gsub(/ /, "", $2); print $2 }
-    ' "$AS_ROOT/exp.md" 2>/dev/null || true)"
-    for id in $sec_ids; do
-      if [[ "$id" =~ ^[0-9]+$ ]]; then
-        id="$(as_norm_id "$id")"
-      else
-        warn "exp.md $sec row $id malformed (non-numeric id) — not removed"
-        continue
-      fi
-      if compgen -G "$AS_ROOT/exp/$want_dir/exp_$id-*.md" >/dev/null; then
-        continue
-      fi
-      if compgen -G "$AS_ROOT/exp/$other_dir/exp_$id-*.md" >/dev/null; then
-        if [ "$FIX" -eq 1 ]; then
-          title="$(as_row_cell "$AS_ROOT/exp.md" "$id" 3)"
-          mdate="$(as_row_cell "$AS_ROOT/exp.md" "$id" 4)"
-          mfile="$(compgen -G "$AS_ROOT/exp/$other_dir/exp_$id-*.md" | head -1)"
-          dest="exp/$other_dir/$(basename "$mfile")"
-          as_remove_row_section "$AS_ROOT/exp.md" "$sec" "$id"
-          if [ "$other_dir" = "doing" ]; then tgt_sec="$SEC_EXP_DOING"; else tgt_sec="$SEC_TODO"; fi
-          as_insert_row "$AS_ROOT/exp.md" "$tgt_sec" \
-            "| $id | $title | $mdate | [$dest]($dest) |"
-          ok "exp.md row exp_$id moved $sec → $tgt_sec (manual sits in exp/$other_dir/)"
-        else
-          warn "exp.md $sec row exp_$id: manual is in exp/$other_dir/ (section ≠ dir position — run --fix to reconcile)"
-        fi
-      elif [ "$FIX" -eq 1 ]; then
-        before="$(wc -l < "$AS_ROOT/exp.md")"
-        as_remove_row_section "$AS_ROOT/exp.md" "$sec" "$id"
-        if [ "$(wc -l < "$AS_ROOT/exp.md")" -lt "$before" ]; then
-          ok "removed orphan $sec row exp_$id (no manual)"
-        else
-          warn "exp.md orphan row exp_$id NOT removed (section \"$sec\" missing or drifted)"
-        fi
-      else
-        warn "exp.md $sec row exp_$id has no corresponding manual (orphan row)"
-      fi
-    done
-  done
-  # index rows must own a manual somewhere
-  idx_ids="$(grep -hoE '^\| *[0-9]+' "$AS_ROOT/exp/index.md" 2>/dev/null | grep -oE '[0-9]+' || true)"
-  for id in $idx_ids; do
-    compgen -G "$AS_ROOT/exp/todo/exp_$id-*.md" >/dev/null && continue
-    compgen -G "$AS_ROOT/exp/doing/exp_$id-*.md" >/dev/null && continue
-    compgen -G "$AS_ROOT/exp/done/exp_$id-*.md" >/dev/null && continue
-    warn "exp/index.md row exp_$id has no manual in exp/todo|doing|done/"
-  done
-  # exp_spec (tracked): bidirectional
-  if [ -d "$AS_ROOT/exp/exp_spec" ]; then
-    for d in "$AS_ROOT"/exp/exp_spec/exp_[0-9]*; do
-      [ -d "$d" ] || continue
-      sid="$(basename "$d" | sed 's/^exp_//')"
-      grep -q "^| *$sid *|" "$AS_ROOT/exp/index.md" 2>/dev/null \
-        || warn "exp/exp_spec/exp_$sid has no exp/index.md row (orphan config dir)"
-    done
-  fi
-  while IFS= read -r id; do
-    [ -n "$id" ] || continue
-    [ -d "$AS_ROOT/exp/exp_spec/exp_$id" ] \
-      || warn "exp_$id: missing exp/exp_spec/exp_$id/ (config contract — new-exp.sh creates it)"
-  done <<< "$idx_ids"
-  # exp_data (local-only): dir → row only
-  if [ -d "$AS_ROOT/exp/exp_data" ]; then
-    for d in "$AS_ROOT"/exp/exp_data/exp_[0-9]*; do
-      [ -d "$d" ] || continue
-      did="$(basename "$d" | sed 's/^exp_//')"
-      grep -q "^| *$did *|" "$AS_ROOT/exp/index.md" 2>/dev/null \
-        || warn "exp/exp_data/exp_$did has no exp/index.md row (orphan data dir)"
-    done
-  fi
-  # hygiene: the exp_data ignore pattern must exist — a missing line lets the
-  # next milestone commit sweep full experiment output into the
-  # ledger's history (silent data-hygiene damage)
-  grep -Fqx "exp/exp_data/" "$AS_ROOT/.gitignore" 2>/dev/null \
-    || warn ".gitignore missing the exp/exp_data/ line (full experiment output would enter the ledger repo — see v1.3.0 CHANGELOG)"
 fi
 
-# ---- 17. base plans: files ↔ Base rows ↔ immutability ↔ derived-plan links ----
-# Directionality notes:
-# - plan/base/ files ↔ plan/index.md Base rows are checked bidirectionally, but
-#   repair is asymmetric: an orphan ROW (no file) is removed under --fix (same
-#   data-loss-free pattern as [2]/[3]); an orphan FILE is report-only — a row
-#   cannot be rebuilt from the filename alone.
-# - The entry view (plan.md Base section) mirrors only open states (pending review /
-#   active); --fix reconciles it against the index both ways (view rows are
-#   deterministically rebuildable from index cells).
-# - Immutability is the load-bearing check: every row carrying a Checksum cell
-#   (pinned by activate-base-plan.sh) must still hash to it. A mismatch is
-#   report-only EVEN under --fix — a frozen anchor that changed is corruption
-#   the user alone adjudicates, never something the scripts rewrite back.
-# - Derived-plan links (regular rows' Base cell): a missing target is always
-#   reported; a non-active target is reported only while the derived plan is
-#   open (todo) — a replaced/voided anchor with open derived plans is exactly
-#   the direction decision the user must make.
-echo "[17] base plan consistency"
-if [ -d "$AS_ROOT/plan/base" ] || grep -q '^| *base:' "$AS_ROOT/plan/index.md" 2>/dev/null; then
-  _ESC="$(printf '\037')"
-  base_ids="$(grep -hoE '^\| *base: *[0-9]+' "$AS_ROOT/plan/index.md" 2>/dev/null | grep -oE '[0-9]+' | sort -u || true)"
-  # per-row state/hash reader (escape-aware; prints "state<TAB>hash")
-  _base_state() {
-    sed "s/\\\\|/$_ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v id="base:$1" -v esc="$_ESC" '
-      BEGIN { pat="^\\| *" id " *\\|" }
-      $0 ~ pat {
-        s=$4; h=$7; gsub(/^ +| +$/, "", s); gsub(/^ +| +$/, "", h)
-        gsub(esc, "\\|", s); gsub(esc, "\\|", h); print s "\t" h; exit
-      }
-    '
-  }
-  # forward: files → index row. (Entry-view presence for open states is
-  # reported ONCE, with --fix repair, by the open-state reconciliation loop
-  # below — checking it here too would double-warn the same defect.)
-  for f in "$AS_ROOT"/plan/base/[0-9]*.md; do
-    [ -f "$f" ] || continue
-    id="$(basename "$f" | cut -d- -f1)"
-    grep -q "^| *base:$id *|" "$AS_ROOT/plan/index.md" 2>/dev/null \
-      || warn "plan/index.md Base section missing base:$id ($(basename "$f"))"
-  done
-  # reverse: index rows → file; retire-crash window; activation-crash window
-  for id in $base_ids; do
-    key="base:$id"
-    st="$(_base_state "$id")"; state="${st%%$'\t'*}"; hash="${st##*$'\t'}"
-    if ! compgen -G "$AS_ROOT/plan/base/$id-*.md" >/dev/null; then
-      if [ "$FIX" -eq 1 ]; then
-        before="$(wc -l < "$AS_ROOT/plan/index.md")"
-        as_remove_row "$AS_ROOT/plan/index.md" "$key"
-        if [ "$(wc -l < "$AS_ROOT/plan/index.md")" -lt "$before" ]; then
-          ok "removed orphan Base row $key (no file)"
-        else
-          warn "plan/index.md orphan Base row $key NOT removed (row drifted)"
-        fi
-        as_remove_row "$AS_ROOT/plan.md" "$key" 2>/dev/null || true
-      else
-        warn "plan/index.md Base row $key has no file in plan/base/ (orphan row)"
-      fi
-      continue
-    fi
-    [ "$state" = "active" ] && [ -z "$hash" ] \
-      && warn "$key is active but carries no activation checksum (activation crash window — discuss with the user, do not hand-edit)"
-  done
-  # entry view ↔ index open states (reconcile under --fix)
-  view_keys="$(awk -F'|' -v sec="$SEC_BASE" '
-    $0 ~ ("^## " sec "[[:space:]]*$") { f=1; next }
-    /^## / { f=0 }
-    f && /^\| base:/ { c=$2; gsub(/^ +| +$/, "", c); print c }
-  ' "$AS_ROOT/plan.md" 2>/dev/null || true)"
-  for key in $view_keys; do
-    st="$(_base_state "${key#base:}")"; state="${st%%$'\t'*}"
-    if [ -z "$state" ]; then
-      if [ "$FIX" -eq 1 ]; then
-        before="$(wc -l < "$AS_ROOT/plan.md")"
-        as_remove_row "$AS_ROOT/plan.md" "$key"
-        [ "$(wc -l < "$AS_ROOT/plan.md")" -lt "$before" ] \
-          && ok "removed orphan plan.md Base row $key (no index row)" \
-          || warn "plan.md orphan Base row $key NOT removed (section \"$SEC_BASE\" missing or drifted)"
-      else
-        warn "plan.md Base row $key has no plan/index.md Base row (orphan row)"
-      fi
-    elif [ "$state" != "pending review" ] && [ "$state" != "active" ]; then
-      if [ "$FIX" -eq 1 ]; then
-        before="$(wc -l < "$AS_ROOT/plan.md")"
-        as_remove_row "$AS_ROOT/plan.md" "$key"
-        [ "$(wc -l < "$AS_ROOT/plan.md")" -lt "$before" ] \
-          && ok "removed retired $key from plan.md Base view (index says $state — retire crash window)" \
-          || warn "plan.md Base row $key NOT removed (section \"$SEC_BASE\" missing or drifted)"
-      else
-        warn "plan.md Base row $key still listed while index says $state (retire crash window — run --fix)"
-      fi
+# ---- 17. plan contract integrity ----
+echo "[17] plan contract integrity"
+if [ -f "$AS_ROOT/scripts/plan-check.py" ]; then
+  for d in "$AS_ROOT"/plan/todo/[0-9]*-*/ "$AS_ROOT"/plan/done/[0-9]*-*/; do
+    [ -d "$d" ] || continue
+    base="$(basename "${d%/}")"
+    id="${base%%-*}"
+    [ -f "$d/plan.md" ] || continue
+    [ -f "$d/progress.md" ] || continue
+    status="$(sed -n 's/^status: //p' "$d/progress.md" | head -1)"
+    pinned="$(as_row_cell "$AS_ROOT/plan/index.md" "$id" 9 2>/dev/null || true)"
+    if [ -n "$pinned" ] && [ "$pinned" != "-" ]; then
+      now="$(python3 "$AS_ROOT/scripts/plan-check.py" hash "$d/plan.md" 2>/dev/null || true)"
+      [ "$now" = "$pinned" ] || warn "plan:$id plan.md differs from its pinned contract hash — report the drift to the user; do not auto-repair"
+    elif [ "$status" != "todo" ]; then
+      warn "plan:$id is $status but has no pinned contract hash in plan/index.md"
     fi
   done
-  for id in $base_ids; do
-    key="base:$id"
-    st="$(_base_state "$id")"; state="${st%%$'\t'*}"
-    [ "$state" = "pending review" ] || [ "$state" = "active" ] || continue
-    awk -F'|' -v sec="## $SEC_BASE" -v id="$key" '
-      $0 ~ ("^" sec "[[:space:]]*$") { f=1; next }
-      /^## / { f=0 }
-      f && /^\| base:/ { c=$2; gsub(/^ +| +$/, "", c); if (c == id) { found=1; exit } }
-      END { exit found ? 0 : 1 }
-    ' "$AS_ROOT/plan.md" 2>/dev/null && continue
-    if [ "$FIX" -eq 1 ]; then
-      title="$(as_row_cell "$AS_ROOT/plan/index.md" "$key" 3)"
-      mdate="$(as_row_cell "$AS_ROOT/plan/index.md" "$key" 5)"
-      mfile="$(compgen -G "$AS_ROOT/plan/base/$id-*.md" | head -1)"
-      [ -n "$mfile" ] || continue
-      dest="plan/base/$(basename "$mfile")"
-      as_insert_row "$AS_ROOT/plan.md" "$SEC_BASE" \
-        "| $key | $title | $state | $mdate | [$dest]($dest) |"
-      ok "plan.md Base view re-added $key ($state)"
-    else
-      warn "plan.md Base section missing open $key (run --fix to re-add from the index)"
-    fi
-  done
-  # immutability: rows carrying a Checksum cell must still hash to it (report-only
-  # under --fix as well — a frozen anchor is never rewritten by the scripts)
-  if command -v python3 >/dev/null 2>&1; then
-    pin_rows="$(sed "s/\\\\|/$_ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$_ESC" '
-      /^\| *base:/ {
-        id=$2; h=$7; gsub(/^ +| +$/, "", id); gsub(/^ +| +$/, "", h)
-        gsub(esc, "\\|", id); gsub(esc, "\\|", h)
-        if (h != "") print id "\t" h
-      }
-    ')"
-    while IFS=$'\t' read -r key hash; do
-      [ -n "$key" ] && [ -n "$hash" ] || continue
-      id="${key#base:}"
-      f="$(compgen -G "$AS_ROOT/plan/base/$id-*.md" | head -1 || true)"
-      [ -n "$f" ] || continue
-      now="$(PYTHONIOENCODING=utf-8 python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()[:12])" "$f" 2>/dev/null || true)"
-      [ "$now" = "$hash" ] || warn "$key no longer matches its activation checksum ($hash → ${now:-unreadable}) — a base plan is immutable once activated; do NOT rewrite or restore it yourself, the user decides"
-    done <<< "$pin_rows"
-  else
-    printf '  [note] python3 not found — base plan checksum verification skipped\n'
-  fi
-  # derived-plan links: Base cells in regular index rows (escape-aware read)
-  link_rows="$(sed "s/\\\\|/$_ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$_ESC" '
-    /^\| [0-9]/ {
-      gsub(/^ +| +$/, "", $2)
-      b=$5; gsub(/^ +| +$/, "", b); gsub(esc, "\\|", b)
-      if (b != "" && b != "-") { s=$4; gsub(/^ +| +$/, "", s); print $2 "\t" s "\t" b }
-    }
-  ')"
-  while IFS=$'\t' read -r pid pstate cell; do
-    [ -n "$pid" ] || continue
-    IFS=',' read -r -a _toks <<< "$cell"
-    for tok in "${_toks[@]}"; do
-      tok="$(printf '%s' "$tok" | sed 's/^ *//; s/ *$//')"
-      case "$tok" in
-        base:*) ;;
-        *) warn "plan:$pid Base cell token \"$tok\" malformed (expected base:NNNN)" ; continue ;;
-      esac
-      bid="${tok#base:}"
-      grep -q "^| *base:$bid *|" "$AS_ROOT/plan/index.md" 2>/dev/null \
-        || { warn "plan:$pid Base links $tok but no such Base row exists"; continue; }
-      [ "$pstate" = "todo" ] || continue
-      tstate="$(_base_state "$bid")"; tstate="${tstate%%$'\t'*}"
-      [ "$tstate" = "active" ] || warn "plan:$pid derives from $tok which is \"$tstate\" — the anchor was retired/awaiting review while the plan is open; the user decides the direction (report-only)"
-    done
-  done <<< "$link_rows"
+fi
+grep -Fqx 'plan/*/*/content/runs/*' "$AS_ROOT/.gitignore" 2>/dev/null \
+  || warn ".gitignore missing plan run-artifact ignore rule"
+grep -Fqx '!plan/*/*/content/runs/.gitkeep' "$AS_ROOT/.gitignore" 2>/dev/null \
+  || warn ".gitignore missing plan run-artifact .gitkeep exception"
+if [ -e "$AS_ROOT/exp.md" ] || [ -d "$AS_ROOT/exp" ] || [ -d "$AS_ROOT/plan/base" ]; then
+  warn "legacy 1.x exp/base-plan layout is unsupported in v2"
 fi
 
 # ---- 18. organization hints (report-only) ----
@@ -1203,7 +991,7 @@ done
 # History corrections carry their evidence: a `corrected:` or `> correction:`
 # line without an `(evidence: …)` / `证据：` suffix is report-only here (never
 # an issue or a gate). Index and environment documents are checked too.
-for f in "$AS_ROOT"/plan/done/*.md "$AS_ROOT"/plan/todo/*.md "$AS_ROOT"/iterations/iteration_*/readme.md "$AS_ROOT"/notes/*.md "$AS_ROOT/notes.md" "$AS_ROOT/env.md" "$AS_ROOT/tests.md" "$AS_ROOT/benchmarks.md" "$AS_ROOT"/exp/todo/*.md "$AS_ROOT"/exp/doing/*.md "$AS_ROOT"/exp/done/*.md; do
+for f in "$AS_ROOT"/plan/todo/*/*.md "$AS_ROOT"/plan/done/*/*.md "$AS_ROOT"/iterations/iteration_*/readme.md "$AS_ROOT"/notes/*.md "$AS_ROOT"/notes.md "$AS_ROOT"/env.md "$AS_ROOT"/tests.md "$AS_ROOT"/benchmarks.md; do
   [ -f "$f" ] || continue
   bad="$(awk '/(corrected:|correction:)/ && !/(evidence:|证据[:：])/ { print NR; exit }' "$f" 2>/dev/null || true)"
   if [ -n "$bad" ]; then
@@ -1248,15 +1036,19 @@ if [ -f "$AS_ROOT/scripts/doctor-content.py" ]; then
 fi
 
 echo "[20] plan lifecycle"
-for f in "$AS_ROOT"/plan/todo/*.md; do
-  [ -f "$f" ] || continue
-  checked="$(grep -c '^- \[x\]' "$f" 2>/dev/null || true)"
-  unchecked="$(grep -c '^- \[ \]' "$f" 2>/dev/null || true)"
-  if [ "${checked:-0}" -gt 0 ] && [ "${unchecked:-0}" -eq 0 ]; then
-    id="$(basename "$f" | cut -d- -f1)"
-    hint "plan:$id all milestones are checked but the plan is still todo — write Result and run complete-plan.sh $id done \"…\""
-  fi
-done
+if [ -f "$AS_ROOT/scripts/plan-check.py" ]; then
+  for d in "$AS_ROOT"/plan/todo/[0-9]*-*/; do
+    [ -d "$d" ] || continue
+    base="$(basename "${d%/}")"
+    id="${base%%-*}"
+    status="$(sed -n 's/^status: //p' "$d/progress.md" 2>/dev/null | head -1 || true)"
+    if [ "$status" = "todo" ] && python3 "$AS_ROOT/scripts/plan-check.py" validate "$AS_ROOT" "${d%/}" --phase ready >/dev/null 2>&1; then
+      hint "plan:$id is ready — run start-plan.sh $id to pin the contract and begin"
+    elif [ "$status" = "active" ] && python3 "$AS_ROOT/scripts/plan-check.py" validate "$AS_ROOT" "${d%/}" --phase complete --status done >/dev/null 2>&1; then
+      hint "plan:$id passes done validation — run complete-plan.sh $id done \"…\""
+    fi
+  done
+fi
 
 echo "[21] notes consistency"
 if [ -f "$AS_ROOT/scripts/doctor-content.py" ] && [ -f "$AS_ROOT/notes.md" ]; then
@@ -1275,7 +1067,7 @@ if [ "$DATA_LINKS" -eq 1 ]; then
   echo "[22] data symlinks"
   data_rows="$(as_data_links || true)"
   if [ -z "$data_rows" ]; then
-    printf '  [ok] no absolute symlinks under exp/exp_data, data/ or iterations/*/data\n'
+    printf '  [ok] no absolute symlinks under data/ or iterations/*/data\n'
   else
     data_total="$(printf '%s\n' "$data_rows" | grep -c . 2>/dev/null || true)"
     [ -n "$data_total" ] || data_total=0
@@ -1283,8 +1075,8 @@ if [ "$DATA_LINKS" -eq 1 ]; then
     printf '%s\n' "$data_rows" | awk -F'\t' -v root="$AS_ROOT/" '
       {
         p=$1; sub(root, "", p); n=split(p, a, "/")
-        if (a[1] == "exp" && a[2] == "exp_data" && n >= 3) area="exp/exp_data/" a[3]
-        else if (a[1] == "data") area="data"
+        if (a[1] == "data") area="data"
+        else if (a[1] == "plan" && n >= 5 && a[4] == "content") area="plan/" a[2] "/" a[3] "/content/runs"
         else if (a[1] == "iterations" && n >= 2) area="iterations/" a[2] "/data"
         else area="other"
         c[area]++

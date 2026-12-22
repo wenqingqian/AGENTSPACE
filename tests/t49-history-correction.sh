@@ -17,14 +17,13 @@ for f in "$FULL" "$LIGHT"; do
   assert_contains "$f" "evidence:"
   assert_contains "$f" "no closing gate"
 done
-assert_contains "$FULL" "Three tiers"
-assert_contains "$FULL" "scripts/revise-iteration.sh"
-assert_contains "$FULL" "plan goals/direction/acceptance and user-authored rules need the user's confirmation"
-assert_contains "$LIGHT" "plan goals/direction/acceptance and user rules need the user's confirmation"
-assert_contains "$EN" "Correct historical errors on discovery"
-assert_contains "$EN" "scripts/revise-iteration.sh"
-assert_contains "$ZH" "发现历史错误当场修正"
-assert_contains "$ZH" "scripts/revise-iteration.sh"
+assert_contains "$FULL" "always report-only to the agent"
+assert_contains "$FULL" "script-managed tables"
+assert_contains "$LIGHT" "is report-only to the agent"
+assert_contains "$EN" "Correct non-contract facts on discovery"
+assert_contains "$EN" "always report-only to the agent"
+assert_contains "$ZH" "发现非契约事实错误当场修正"
+assert_contains "$ZH" "永远只报告"
 assert_contains "$DOC" "Historical corrections (v1.8+)"
 
 SB="$(build_sandbox t49)"
@@ -32,8 +31,8 @@ WS="$SB/AGENTSPACE"
 DOCS="$WS/scripts/doctor.sh"
 
 # a correction without evidence: hint only, exit code stays 0
-PID="$(printf '%04d' 1)"
-( cd "$WS" && bash scripts/new-plan.sh "correction fixture" >/dev/null )
+make_plan_ready "$WS" "correction fixture" dev
+PID="$READY_PLAN_ID"
 printf '# note\n\n> Created: 2026-12-01\n> Source: plan:%s\n\n## Conclusion\n\n- 2026-12-01 corrected: stale claim (evidence: plan:%s)\n' "$PID" "$PID" > "$WS/notes/good.md"
 printf '| correction note | x | y | plan:%s | 2026-12-01 | [notes/good.md](notes/good.md) |\n' "$PID" >> "$WS/notes.md"
 git -C "$WS" -c user.name=test -c user.email=test@test add -A >/dev/null

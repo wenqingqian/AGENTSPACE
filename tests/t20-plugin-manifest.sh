@@ -46,14 +46,14 @@ for field in ("composerIcon", "logo"):
         raise SystemExit("invalid interface asset " + field)
 PYEOF
 
-for command in init init-light update doctor handoff-produce handoff-consume status mode exp; do
+for command in init init-light update doctor handoff-produce handoff-consume status mode; do
   [ -f "$REPO/commands/agentspace-$command.md" ] || fail "existing command missing: agentspace-$command"
 done
 # reverse completeness: every command file on disk must be in the list above —
 # a new command added without extending the list would silently lose its guard
 for f in "$REPO"/commands/agentspace-*.md; do
   base="$(basename "$f" .md)"; base="${base#agentspace-}"
-  case " init init-light update doctor handoff-produce handoff-consume status mode exp " in
+  case " init init-light update doctor handoff-produce handoff-consume status mode " in
     *" $base "*) ;;
     *) fail "command file not covered by the t20 list: $base" ;;
   esac
@@ -64,6 +64,10 @@ for doc in "$REPO"/skills/*/SKILL.md "$REPO"/skills/*/SKILL.zh-CN.md; do
     fail "shared skill contains platform-specific branching: ${doc#$REPO/}"
   fi
 done
+
+[ ! -e "$REPO/commands/agentspace-exp.md" ] || fail "agentspace-exp command must be removed in v2"
+[ ! -d "$REPO/skills/agentspace-exp" ] || fail "agentspace-exp skill must be removed in v2"
+[ ! -d "$REPO/skills/agentspace-base-plan" ] || fail "agentspace-base-plan skill must be removed in v2"
 
 assert_contains "$REPO/new-version.sh" '.codex-plugin/plugin.json'
 assert_contains "$REPO/new-version.sh" 'kimi.plugin.json'

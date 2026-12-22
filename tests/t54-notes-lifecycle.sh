@@ -7,8 +7,8 @@ set -euo pipefail
 
 SB="$(build_sandbox t54)"
 WS="$SB/AGENTSPACE"
-( cd "$WS" && bash scripts/new-plan.sh "notes lifecycle plan" >/dev/null )
-PID="$(ls "$WS"/plan/todo | head -1 | cut -d- -f1)"
+make_plan_ready "$WS" "notes lifecycle plan" dev
+PID="$READY_PLAN_ID"
 
 cat > "$WS/notes/check.md" <<EOF
 # Check note
@@ -58,19 +58,11 @@ NOTES_CHECK="$(python3 "$WS/scripts/doctor-content.py" "$WS" notes)"
 printf '%s' "$NOTES_CHECK" | grep -Fq "differs from Current" && fail "doctor-content notes still reports a stale takeaway"
 printf '%s' "$NOTES_CHECK" | grep -Fq "missing > Current:" && fail "doctor-content notes still reports a missing Current"
 
-# Plan lifecycle hint: all milestones checked but the plan is still todo.
-PTODO="$(ls "$WS"/plan/todo/"$PID"-*.md)"
-python3 - "$PTODO" <<'EOF'
-import sys
-p = sys.argv[1]
-s = open(p, encoding="utf-8").read()
-s = s.replace("- [ ] ", "- [x] ", 1)
-open(p, "w", encoding="utf-8").write(s)
-EOF
+# Plan lifecycle hint: a ready todo package remains report-only.
 git -C "$WS" -c user.name=test -c user.email=test@test add -A >/dev/null
 git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "t54 fixture" >/dev/null
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1)" || fail "doctor must stay green on report-only hints"
-assert_output_contains "$OUT" "all milestones are checked"
+assert_output_contains "$OUT" "plan:$PID is ready"
 assert_output_contains "$OUT" "Workspace consistent"
 
 rm -rf "$SB"

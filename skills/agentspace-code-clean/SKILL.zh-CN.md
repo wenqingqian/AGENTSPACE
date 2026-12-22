@@ -24,7 +24,7 @@ description: "AGENTSPACE 关键代码仓库的代码/注释/commit 卫生。默�
 
 脚本确定性拦截标准记账 id 与空标题; 其余由你判断(标题 = 第一行; 正文可选)。
 
-- **MUST 无记账。** 在脚本的标准 `plan:NNNN` / `iteration_NNNN` / `exp_NNNN` 禁令之上, 拦截脚本看不到的每个变体 — `plan_0013`、`plan 13`、`plan-0013`、"迭代 3"、"对应计划"、超过 0999 失去前导 0 的 id — 以及记账叙述("完成本轮迭代"、"update the workspace state")。message 只描述**代码改动本身**, 一个字都不多。上下文特例: 业务对象就是 agentspace 的仓库可以合法出现 "agentspace" 字样("feat: /agentspace-mode"); 记账 id 在所有仓库一律禁止。归属信息不会丢 — 它由 iteration readme 的宿主 SHA 承担; 工作区按 SHA 找 commit, commit 永不回指。
+- **MUST 无记账。** 在脚本的标准 `plan:NNNN` / `iteration_NNNN` 禁令之上, 拦截脚本看不到的每个变体 — `plan_0013`、`plan 13`、`plan-0013`、"迭代 3"、"对应计划"、超过 0999 失去前导 0 的 id — 以及记账叙述("完成本轮迭代"、"update the workspace state")。message 只描述**代码改动本身**, 一个字都不多。上下文特例: 业务对象就是 agentspace 的仓库可以合法出现 "agentspace" 字样("feat: /agentspace-mode"); 记账 id 在所有仓库一律禁止。归属信息不会丢 — 它由 iteration readme 的宿主 SHA 承担; 工作区按 SHA 找 commit, commit 永不回指。
 - **MUST 无 run 标识且与 diff 相关。** 不出现实验/run 标识 — `(6-run driver launch on .42)` 是 run 名(run 编号 + 机器地址 + 配置标签), 读起来像日志行; 这些属于 iteration readme / `data/`。判断前先读 `git show --stat`(暂存态: `git diff --cached --stat`): 标题点名的主题必须在改动文件里有落点 — 标题说 "driver launch" 而 diff 只动数据清洗, 是实验名穿 commit 外套; 拒绝并提议改写为对真实改动的描述。
 - **MUST 注释规则同样约束 commit 文本。** 标题与正文的每一行都按下文「注释规则」审判 — 反馈残留、缺失上下文的引用、冗余复述、测试实例引用、过程叙述、机器标识与秘密, 在 commit 文本里与在代码注释里同罪; 正文不是绕开注释规则的侧门。豁免: commit 本身就是在描述改动 — delta 陈述("X renamed to Y, update callers")、前后对比数字与迁移事实合法, 因为它们随附的 diff 就是在场上下文; 仍禁的是向审阅者叙述评审过程("per review discussion"、"as requested")。
 - **SHOULD 标题格式。** `<type>: <summary>`, 或仓库 log 用 scope 时 `<type>(<scope>): <summary>`; type 跟随仓库自身词汇表(feat fix refactor docs test chore perf build ci style)。祈使语气("add" 而非 "added"), 小写摘要, 无句尾句号; 摘要 ≤ 50 字符软目标、72 硬上限; 标题不带 issue 号 — 引用进正文 footer。拒绝无信息标题(`driver`、`stuff`、`update`)。

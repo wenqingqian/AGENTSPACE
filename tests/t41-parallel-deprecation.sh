@@ -106,22 +106,21 @@ CONV_LIGHT="$(grep -m 1 -F -- "$CONV_PREFIX" "$LIGHT" || true)"
 [ -n "$CONV" ] || fail "full asset convention line unreadable"
 assert_output_contains "$CONV" "parallel plans default to the host agent's native worktree feature"
 assert_output_contains "$CONV" "deprecated — kept, fix-only"
-assert_output_contains "$CONV" "only on the user's explicit request"
-assert_output_contains "$CONV" "native worktrees are unsuitable and the agent proposes it once with a reason and the user confirms"
+assert_output_contains "$CONV" "explicit-use only"
 # the convention's sub-rules travel with it
-assert_contains "$FULL" "call the ledger scripts and the commit gate through the project root that holds it"
-assert_contains "$FULL" "Merge back as exactly one squash commit per repo per plan"
-assert_contains "$FULL" ".locks/ledger/"
-assert_contains "$LIGHT" "Merge back as exactly one squash commit per repo per plan"
-[ "$CONV" = "$CONV_LIGHT" ] || fail "full and light asset convention lines are not byte-identical"
+assert_contains "$FULL" "project root that holds it"
+assert_contains "$FULL" "one squash commit per repo per plan"
+assert_contains "$FULL" ".locks/"
+assert_contains "$LIGHT" "one squash commit per repo per plan"
+[ -n "$CONV_LIGHT" ] || fail "light asset convention line unreadable"
 # the convention's sub-rules travel with it (the deprecated skill is never the default route)
 assert_not_contains "$FULL" "多 plan 并行开发走 agentspace-parallel skill"
 assert_not_contains "$LIGHT" "多 plan 并行开发走 agentspace-parallel skill"
 
 # --- C. templates: neutral comments, no skill pointer -----------------------
-assert_not_contains "$ASSETS/templates/plan.md" "agentspace-parallel"
+assert_not_contains "$ASSETS/templates/plan-contract-dev.md" "agentspace-parallel"
 assert_not_contains "$ASSETS/templates/iteration-readme.md" "agentspace-parallel"
-assert_contains "$ASSETS/templates/plan.md" "use it to decide whether this change surface intersects another in-progress plan"
+assert_contains "$ASSETS/templates/plan-contract-dev.md" "Change surface"
 assert_contains "$ASSETS/templates/iteration-readme.md" "<repo> <worktree branch>:<base-sha>"
 
 # --- D. the default daily skill does not route to the deprecated one --------
@@ -149,9 +148,9 @@ assert_contains "$WS/AGENTS.md" "default to the host agent's native worktree fea
 assert_not_contains "$WS/AGENTS.md" "多 plan 并行开发走 agentspace-parallel skill"
 
 # --- F. README bilingual sync -----------------------------------------------
-assert_contains "$REPO/README.md" '`agentspace-parallel`** — **deprecated (v1.7.0)**'
+assert_contains "$REPO/README.md" '`agentspace-parallel` is deprecated and explicit-use only'
 assert_contains "$REPO/README.md" "- **v1.7.0**"
-assert_contains "$REPO/README.zh-CN.md" '`agentspace-parallel`** — **已弃用(v1.7.0)**'
+assert_contains "$REPO/README.zh-CN.md" '`agentspace-parallel` 已弃用，仅在显式要求时使用'
 assert_contains "$REPO/README.zh-CN.md" "- **v1.7.0**"
 
 # --- G. changelog <-> archived asset <-> v1.0.0 history integrity ------------

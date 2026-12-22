@@ -1,6 +1,61 @@
 {
-  "version": "1.10.0",
+  "constants": {
+    "SEC_TODO": "Todo",
+    "SEC_DONE": "Done (last 10)",
+    "SEC_PROGRESS": "In progress",
+    "SEC_RECENT": "Recently done (last 10)",
+    "SEC_RELATED": "Related iterations",
+    "SEC_REGISTERED": "Registered modules",
+    "STATUS_PROGRESS": "> Status: in progress",
+    "RESULT_PH_ITER": "<!-- metrics / conclusion; required before closing the iteration -->",
+    "RESUME_PH_ITER": "<!-- session-resume block:",
+    "SEC_HANDOFF": "Handoffs",
+    "STALE_DAYS": "7",
+    "WHITELIST_LARGE_BYTES": "1073741824",
+    "AS_LOCK_TIMEOUT_SECONDS": "120",
+    "AS_LOCK_STALE_HOURS": "6",
+    "COMMIT_BAN_PLAN_RE": "plan:[[:space:]]*0[0-9]{3,}",
+    "COMMIT_BAN_ITER_RE": "iteration_0[0-9]{3,}",
+    "COMMIT_BAN_PLAN_DASH_RE": "plan-0[0-9]{3,}",
+    "COMMIT_CANDIDATE_PLAN_RE": "(^|[^[:alnum:]_])plan[[:space:]_:-]*[0-9]",
+    "COMMIT_CANDIDATE_ITER_RE": "(^|[^[:alnum:]_])iteration[[:space:]_:-]*[0-9]",
+    "COMMIT_BLOCK_BYTES": "52428800",
+    "COMMIT_WARN_BYTES": "102400",
+    "COMMIT_SIG_DIRS": "wandb mlruns lightning_logs",
+    "COMMIT_OUT_DIRS": "runs outputs checkpoints logs results exps experiments",
+    "COMMIT_DATA_EXTS": "npy npz pt pth ckpt h5 hdf5 parquet safetensors onnx log",
+    "COMMIT_AUDIT_N": "20",
+    "COMMIT_HOT_DAYS": "7",
+    "COMMIT_SIZE_CHECK_MAX": "2000",
+    "COMMIT_EXCERPT_CAP": "80",
+    "COMMIT_FILE_HITS_CAP": "5",
+    "COMMIT_AUDIT_LINE_MAX": "100000",
+    "STATUS_REPO_COMMITS": "3",
+    "SEC_REGISTERED_LEGACY": "已注册模块",
+    "PLAN_STATUSES": "todo active done failed abandoned",
+    "PLAN_CONTENT_CATEGORIES": "config examples research reports runs"
+  },
   "files": {
+    ".agentspace-architecture.json": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
+    ".agentspace-repos": {
+      "type": "config",
+      "managedBy": "scripts"
+    },
+    ".agentspace-version.json": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
+    ".agentspace-whitelist": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
+    ".gitignore": {
+      "type": "config",
+      "managedBy": "plugin"
+    },
     "AGENTS.md": {
       "type": "content",
       "managedBy": "agent",
@@ -12,8 +67,8 @@
         "Layout": {},
         "Modules": {
           "subsections": [
-            "plan and iterations — tasks and code-change steps",
-            "exp — experiment records (exp.md + exp/)",
+            "plan packages — dev-plan and exp-plan",
+            "iterations — code-change steps",
             "env, data and utils — environment and on-demand modules",
             "notes, register and handoff"
           ]
@@ -23,52 +78,33 @@
         "User Rules": {}
       }
     },
-    ".agentspace-version.json": {
-      "type": "config",
-      "managedBy": "plugin"
-    },
-    ".agentspace-architecture.json": {
-      "type": "config",
-      "managedBy": "plugin"
-    },
-    "plan.md": {
-      "type": "view",
-      "managedBy": "scripts",
+    "env.md": {
+      "type": "content",
+      "managedBy": "agent",
       "sections": {
-        "Todo": {
+        "Experiment environment": {
           "columns": [
-            "ID",
-            "Plan",
-            "Base",
-            "Created",
-            "Link"
-          ],
-          "maxRows": null
-        },
-        "Done (last 10)": {
-          "columns": [
-            "ID",
-            "Plan",
-            "Status",
-            "Result",
-            "Completed",
-            "Link"
-          ],
-          "maxRows": 10
-        },
-        "Base plans": {
-          "columns": [
-            "ID",
-            "Direction",
-            "Status",
-            "Created",
-            "Link"
-          ],
-          "maxRows": null
+            "Item",
+            "Value"
+          ]
         }
       }
     },
-    "plan/index.md": {
+    "handoff/index.md": {
+      "type": "index",
+      "managedBy": "scripts",
+      "sections": {
+        "Handoffs": {
+          "columns": [
+            "name",
+            "description",
+            "location",
+            "time"
+          ]
+        }
+      }
+    },
+    "iterations/index.md": {
       "type": "index",
       "managedBy": "scripts",
       "sections": {
@@ -76,23 +112,11 @@
           "columns": [
             "ID",
             "Plan",
+            "Summary",
             "Status",
-            "Base",
-            "Created",
+            "Started",
             "Completed",
             "Result",
-            "Link"
-          ]
-        },
-        "Base plans": {
-          "columns": [
-            "ID",
-            "Direction",
-            "Status",
-            "Created",
-            "Reviewed",
-            "Checksum",
-            "Notes",
             "Link"
           ]
         }
@@ -125,89 +149,67 @@
         }
       }
     },
-    "iterations/index.md": {
+    "notes.md": {
+      "type": "content",
+      "managedBy": "agent",
+      "sections": {
+        "_default": {
+          "columns": [
+            "Topic",
+            "Tags",
+            "Takeaway",
+            "Source",
+            "Date",
+            "Link"
+          ]
+        }
+      }
+    },
+    "plan/index.md": {
       "type": "index",
       "managedBy": "scripts",
       "sections": {
         "_default": {
           "columns": [
             "ID",
+            "Kind",
             "Plan",
-            "Summary",
             "Status",
-            "Started",
+            "Created",
             "Completed",
             "Result",
+            "Contract",
             "Link"
           ]
         }
       }
     },
-    "exp.md": {
+    "plan.md": {
       "type": "view",
       "managedBy": "scripts",
       "sections": {
         "Todo": {
           "columns": [
             "ID",
-            "Experiment",
+            "Kind",
+            "Plan",
+            "Status",
             "Created",
             "Link"
           ],
           "maxRows": null
         },
-        "Doing": {
+        "Done (last 10)": {
           "columns": [
             "ID",
-            "Experiment",
-            "Started",
-            "Link"
-          ],
-          "maxRows": null
-        },
-        "Recently done (last 10)": {
-          "columns": [
-            "ID",
-            "Experiment",
+            "Kind",
+            "Plan",
             "Status",
             "Result",
             "Completed",
             "Link"
           ],
           "maxRows": 10
-        }
-      }
-    },
-    "exp/index.md": {
-      "type": "index",
-      "managedBy": "scripts",
-      "sections": {
-        "_default": {
-          "columns": [
-            "ID",
-            "Experiment",
-            "Status",
-            "Plan",
-            "Iteration",
-            "Key commits",
-            "Configs",
-            "Created",
-            "Completed",
-            "Result",
-            "Link"
-          ]
-        }
-      }
-    },
-    "env.md": {
-      "type": "content",
-      "managedBy": "agent",
-      "sections": {
-        "Experiment environment": {
-          "columns": [
-            "Item",
-            "Value"
-          ]
         }
       }
     },
@@ -226,32 +228,129 @@
         }
       }
     },
-    "notes.md": {
-      "type": "content",
-      "managedBy": "agent",
-      "sections": {
-        "_default": {
-          "columns": [
-            "Topic",
-            "Tags",
-            "Takeaway",
-            "Source",
-            "Date",
-            "Link"
-          ]
-        }
-      }
+    "scripts/add-plan-doc.sh": {
+      "type": "script",
+      "managedBy": "plugin"
     },
-    "templates/plan.md": {
+    "scripts/close-iteration.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/commit-check.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/complete-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/doctor-content.py": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/doctor.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/fix-index-links.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/handoff.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/lib.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/mode.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/new-iteration.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/new-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/notes-migrate.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/optional-module.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/parallel-workspace.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/plan-check.py": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/refresh-note-index.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/register-module.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/repos.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/revise-iteration.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/revise-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/start-plan.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/status.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "templates/entry-data.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "Goal",
-        "Background",
-        "Change surface",
-        "Approach and steps",
-        "Related iterations",
-        "Result"
+        "Data inventory"
+      ]
+    },
+    "templates/entry-utils.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Tool inventory"
+      ]
+    },
+    "templates/handoff.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "How to resume",
+        "Project context",
+        "Objective & constraints",
+        "Current state",
+        "Session evolution",
+        "Decisions & rationale",
+        "Dead ends / do not retry",
+        "This session",
+        "Next steps",
+        "Open questions",
+        "Files & verification",
+        "References",
+        "Recent window (mechanically extracted, budgeted)"
       ]
     },
     "templates/iteration-readme.md": {
@@ -261,24 +360,8 @@
         "Current state · next steps",
         "Goal",
         "Code changes (diff)",
-        "Related experiments",
         "Environment",
         "Run log",
-        "Result",
-        "Data artifacts",
-        "Log"
-      ]
-    },
-    "templates/exp-manual.md": {
-      "type": "template",
-      "managedBy": "plugin",
-      "sections": [
-        "Question and scope",
-        "Hypotheses and expectations",
-        "Design and configs",
-        "Rounds",
-        "Links",
-        "Report summary",
         "Result",
         "Data artifacts",
         "Log"
@@ -301,173 +384,134 @@
         "Details"
       ]
     },
-    "scripts/lib.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/new-plan.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/complete-plan.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/new-iteration.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/close-iteration.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/new-exp.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/optional-module.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/start-exp.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/complete-exp.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/register-module.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/reopen-exp.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/status.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/doctor.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    ".gitignore": {
-      "type": "config",
-      "managedBy": "plugin"
-    },
-    "handoff/index.md": {
-      "type": "index",
-      "managedBy": "scripts",
-      "sections": {
-        "Handoffs": {
-          "columns": [
-            "name",
-            "description",
-            "location",
-            "time"
-          ]
-        }
-      }
-    },
-    "templates/handoff.md": {
-      "type": "template",
-      "managedBy": "plugin"
-    },
-    "scripts/handoff.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    ".agentspace-whitelist": {
-      "type": "config",
-      "managedBy": "plugin"
-    },
-    "scripts/mode.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    ".agentspace-repos": {
-      "type": "config",
-      "managedBy": "scripts"
-    },
-    "scripts/repos.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/commit-check.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/parallel-workspace.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "templates/base-plan.md": {
+    "templates/plan-content-index.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "Direction",
+        "Categories",
+        "Entries"
+      ]
+    },
+    "templates/plan-contract-dev.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Goal",
+        "Context",
+        "Scope",
         "Constraints",
-        "Boundaries",
-        "User review record"
+        "Change surface",
+        "Approach",
+        "Acceptance criteria",
+        "References"
       ]
     },
-    "templates/entry-data.md": {
+    "templates/plan-contract-exp.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "Data inventory"
+        "Goal",
+        "Context",
+        "Scope",
+        "Constraints",
+        "Question",
+        "Hypotheses",
+        "Experiment design",
+        "Decision rules",
+        "Budget and stop conditions",
+        "Acceptance criteria",
+        "References"
       ]
     },
-    "templates/entry-utils.md": {
+    "templates/plan-design.md": {
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "Tool inventory"
+        "Context",
+        "Goals / Non-goals",
+        "Chosen design",
+        "Alternatives considered",
+        "Risks and mitigations",
+        "Verification mapping"
       ]
     },
-    "scripts/new-base-plan.sh": {
-      "type": "script",
-      "managedBy": "plugin"
+    "templates/plan-progress-dev.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Current state",
+        "Tasks",
+        "Blockers and open questions",
+        "Proposed contract changes",
+        "Verification",
+        "Related iterations",
+        "Outcome",
+        "Log"
+      ]
     },
-    "scripts/activate-base-plan.sh": {
-      "type": "script",
-      "managedBy": "plugin"
+    "templates/plan-progress-exp.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Current state",
+        "Rounds",
+        "Blockers and open questions",
+        "Proposed contract changes",
+        "Verification",
+        "Related iterations",
+        "Outcome",
+        "Log"
+      ]
     },
-    "scripts/retire-base-plan.sh": {
-      "type": "script",
-      "managedBy": "plugin"
+    "templates/plan-report-dev.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Conclusion",
+        "What changed",
+        "Acceptance evidence",
+        "Verification",
+        "Limitations and follow-ups"
+      ]
     },
-    "scripts/fix-index-links.sh": {
-      "type": "script",
-      "managedBy": "plugin"
+    "templates/plan-report-exp.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Conclusion",
+        "Hypothesis verdict",
+        "Results vs decision rules",
+        "Acceptance evidence",
+        "Verification",
+        "Limitations and follow-ups"
+      ]
     },
-    "scripts/fix-plan-index.sh": {
-      "type": "script",
-      "managedBy": "plugin"
+    "templates/plan-research.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Questions",
+        "Sources",
+        "Findings",
+        "Implications",
+        "Remaining gaps"
+      ]
     },
-    "scripts/revise-iteration.sh": {
-      "type": "script",
-      "managedBy": "plugin"
+    "templates/plan-revisions.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Revisions"
+      ]
     },
-    "scripts/doctor-content.py": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/notes-migrate.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
-    "scripts/refresh-note-index.sh": {
-      "type": "script",
+    "templates/plan-schema.json": {
+      "type": "config",
       "managedBy": "plugin"
     }
   },
   "modules": [
     "plan",
     "iterations",
-    "exp",
     "env",
     "notes",
     "register",
@@ -477,47 +521,5 @@
     "data",
     "utils"
   ],
-  "constants": {
-    "SEC_TODO": "Todo",
-    "SEC_DONE": "Done (last 10)",
-    "SEC_PROGRESS": "In progress",
-    "SEC_RECENT": "Recently done (last 10)",
-    "SEC_RELATED": "Related iterations",
-    "SEC_REGISTERED": "Registered modules",
-    "SEC_EXP_DOING": "Doing",
-    "STATUS_TODO": "> Status: todo",
-    "STATUS_PROGRESS": "> Status: in progress",
-    "STATUS_EXP_DOING": "> Status: doing",
-    "RESULT_PH_ITER": "<!-- metrics / conclusion; required before closing the iteration -->",
-    "RESULT_PH_PLAN": "<!-- Fill in when done: one-line conclusion",
-    "RESULT_PH_EXP": "<!-- one-line conclusion; required before closing the exp -->",
-    "RESUME_PH_ITER": "<!-- session-resume block:",
-    "SEC_HANDOFF": "Handoffs",
-    "STALE_DAYS": "7",
-    "WHITELIST_LARGE_BYTES": "1073741824",
-    "AS_LOCK_TIMEOUT_SECONDS": "120",
-    "AS_LOCK_STALE_HOURS": "6",
-    "COMMIT_BAN_PLAN_RE": "plan:[[:space:]]*0[0-9]{3,}",
-    "COMMIT_BAN_ITER_RE": "iteration_0[0-9]{3,}",
-    "COMMIT_BAN_EXP_RE": "exp_0[0-9]{3,}",
-    "COMMIT_BAN_PLAN_DASH_RE": "plan-0[0-9]{3,}",
-    "COMMIT_CANDIDATE_PLAN_RE": "(^|[^[:alnum:]_])plan[[:space:]_:-]*[0-9]",
-    "COMMIT_CANDIDATE_ITER_RE": "(^|[^[:alnum:]_])iteration[[:space:]_:-]*[0-9]",
-    "COMMIT_BLOCK_BYTES": "52428800",
-    "COMMIT_WARN_BYTES": "102400",
-    "COMMIT_SIG_DIRS": "wandb mlruns lightning_logs",
-    "COMMIT_OUT_DIRS": "runs outputs checkpoints logs results exps experiments",
-    "COMMIT_DATA_EXTS": "npy npz pt pth ckpt h5 hdf5 parquet safetensors onnx log",
-    "COMMIT_AUDIT_N": "20",
-    "COMMIT_HOT_DAYS": "7",
-    "COMMIT_SIZE_CHECK_MAX": "2000",
-    "COMMIT_EXCERPT_CAP": "80",
-    "COMMIT_FILE_HITS_CAP": "5",
-    "COMMIT_AUDIT_LINE_MAX": "100000",
-    "STATUS_REPO_COMMITS": "3",
-    "SEC_BASE": "Base plans",
-    "COMMIT_BAN_BASE_RE": "base:[[:space:]]*0[0-9]{3,}",
-    "BASE_PH_DIR": "<!-- Direction: what direction this baseline anchors",
-    "SEC_REGISTERED_LEGACY": "已注册模块"
-  }
+  "version": "2.0.0"
 }

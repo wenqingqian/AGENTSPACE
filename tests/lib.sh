@@ -38,3 +38,236 @@ build_sandbox() {
   git -C "$sb/project" -c user.name=test -c user.email=test@test commit -qm init >/dev/null 2>&1
   echo "$sb/project"
 }
+
+
+# Populate one generated plan package with schema-valid contract/progress
+# content. Usage: fill_plan_package <package-dir> <id> <title> <kind>
+fill_plan_package() {
+  local pkg="$1" id="$2" title="$3" kind="$4"
+  case "$kind" in dev|dev-plan) kind="dev-plan" ;; exp|exp-plan) kind="exp-plan" ;; *) fail "unknown plan kind: $kind" ;; esac
+  python3 - "$pkg" "$id" "$title" "$kind" "$(date +%F)" <<'PY'
+from pathlib import Path
+import sys
+pkg, pid, title, kind, date = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+if kind == "dev-plan":
+    plan = f"""---
+schema: agentspace.plan/v2
+kind: dev-plan
+id: {pid}
+created: {date}
+---
+
+# plan:{pid} — {title}
+
+## Goal
+
+Complete the bounded development task.
+
+## Context
+
+The task has a clear, testable outcome.
+
+## Scope
+
+### In scope
+
+The bounded development change.
+
+### Out of scope
+
+Unrelated modules.
+
+## Constraints
+
+Use the repository toolchain only.
+
+## Change surface
+
+repo: local change surface
+
+## Approach
+
+Implement and verify the bounded change.
+
+## Acceptance criteria
+
+| ID | Criterion | Verification |
+| --- | --- | --- |
+| AC-1 | The requested change works | repository check |
+
+## References
+
+- None.
+"""
+    progress = f"""---
+schema: agentspace.progress/v2
+plan: {pid}
+status: todo
+updated: {date}
+---
+
+# Progress
+
+## Current state
+
+- Ready to start.
+
+## Tasks
+
+- [ ] T01 [AC-1] Exercise the plan lifecycle.
+
+## Blockers and open questions
+
+- None.
+
+## Proposed contract changes
+
+- None.
+
+## Verification
+
+| AC | Check | Result | Evidence |
+| --- | --- | --- | --- |
+| AC-1 | repository check | pending | - |
+
+## Related iterations
+
+- None.
+
+## Outcome
+
+- Pending.
+
+## Log
+
+- {date} created
+"""
+else:
+    plan = f"""---
+schema: agentspace.plan/v2
+kind: exp-plan
+id: {pid}
+created: {date}
+---
+
+# plan:{pid} — {title}
+
+## Goal
+
+Answer one experiment question.
+
+## Context
+
+The experiment has a bounded goal.
+
+## Scope
+
+### In scope
+
+One reproducible experiment goal.
+
+### Out of scope
+
+Unrelated measurements.
+
+## Constraints
+
+Use a fixed environment and protocol.
+
+## Question
+
+Does the treatment improve the target metric?
+
+## Hypotheses
+
+| ID | Hypothesis | Falsification |
+| --- | --- | --- |
+| H1 | The treatment improves the metric | The metric does not improve under the fixed protocol |
+
+## Experiment design
+
+Compare baseline and treatment with the same data, environment and measurement pipeline.
+
+## Decision rules
+
+| Outcome | Criterion | Action |
+| --- | --- | --- |
+| Better | Metric improves beyond the fixed threshold | Record support |
+| Not better | Metric does not improve | Record rejection |
+
+## Budget and stop conditions
+
+Use one bounded round and stop on a reproducibility failure.
+
+## Acceptance criteria
+
+| ID | Criterion | Verification |
+| --- | --- | --- |
+| AC-1 | One round produces decision evidence | report and content index |
+
+## References
+
+- None.
+"""
+    progress = f"""---
+schema: agentspace.progress/v2
+plan: {pid}
+status: todo
+updated: {date}
+---
+
+# Progress
+
+## Current state
+
+- Ready to start.
+
+## Rounds
+
+| Round | Change / question | Config | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| R1 | Baseline versus treatment | content/config/run1.yaml | pending | - |
+
+## Blockers and open questions
+
+- None.
+
+## Proposed contract changes
+
+- None.
+
+## Verification
+
+| AC | Check | Result | Evidence |
+| --- | --- | --- | --- |
+| AC-1 | report and content index | pending | - |
+
+## Related iterations
+
+- None.
+
+## Outcome
+
+- Pending.
+
+## Log
+
+- {date} created
+"""
+(pkg / "plan.md").write_text(plan)
+(pkg / "progress.md").write_text(progress)
+PY
+}
+
+# Create a schema-valid todo plan package from the real scripts and templates;
+# sets READY_PLAN_ID/READY_PLAN_PKG/READY_PLAN_OUT for the caller.
+make_plan_ready() {
+  local ws="$1" title="$2" kind="${3:-dev-plan}"
+  case "$kind" in dev|dev-plan) kind="dev-plan" ;; exp|exp-plan) kind="exp-plan" ;; *) fail "unknown plan kind: $kind" ;; esac
+  READY_PLAN_OUT="$(bash "$ws/scripts/new-plan.sh" "$title" --kind "$kind")" || fail "new-plan failed"
+  READY_PLAN_ID="$(printf '%s' "$READY_PLAN_OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
+  [ -n "$READY_PLAN_ID" ] || fail "no plan id in new-plan output: $READY_PLAN_OUT"
+  READY_PLAN_PKG="$(find "$ws/plan/todo" -mindepth 1 -maxdepth 1 -type d -name "$READY_PLAN_ID-*" -print -quit)"
+  [ -n "$READY_PLAN_PKG" ] || fail "plan package missing for $READY_PLAN_ID"
+  fill_plan_package "$READY_PLAN_PKG" "$READY_PLAN_ID" "$title" "$kind"
+}

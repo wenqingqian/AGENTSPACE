@@ -1,0 +1,159 @@
+{
+  "schema": "agentspace.plan-schema/v2",
+  "version": 2,
+  "statuses": ["todo", "active", "done", "failed", "abandoned"],
+  "allowed_root_markdown": [
+    "plan.md",
+    "progress.md",
+    "content_index.md",
+    "design.md",
+    "research.md",
+    "report.md",
+    "revisions.md"
+  ],
+  "content_categories": [
+    {
+      "name": "config",
+      "policy": "Configuration contracts",
+      "git": "tracked",
+      "retention": "keep with plan"
+    },
+    {
+      "name": "examples",
+      "policy": "Minimal reproducible examples",
+      "git": "tracked",
+      "retention": "keep with plan"
+    },
+    {
+      "name": "research",
+      "policy": "Sources and investigation notes",
+      "git": "tracked",
+      "retention": "keep with plan"
+    },
+    {
+      "name": "reports",
+      "policy": "Durable reports and figures",
+      "git": "tracked",
+      "retention": "keep with plan"
+    },
+    {
+      "name": "runs",
+      "policy": "Raw run artifacts",
+      "git": "local",
+      "retention": "user controls cleanup"
+    }
+  ],
+  "tables": {
+    "acceptance": ["ID", "Criterion", "Verification"],
+    "hypotheses": ["ID", "Hypothesis", "Falsification"],
+    "decision_rules": ["Outcome", "Criterion", "Action"],
+    "verification": ["AC", "Check", "Result", "Evidence"],
+    "rounds": ["Round", "Change / question", "Config", "Result", "Evidence"],
+    "categories": ["Category", "Policy", "Git", "Retention"],
+    "entries": ["Path", "Purpose", "Source", "Writer", "Git", "Status"]
+  },
+  "kinds": {
+    "dev-plan": {
+      "plan_template": "plan-contract-dev.md",
+      "progress_template": "plan-progress-dev.md",
+      "report_template": "plan-report-dev.md",
+      "plan_sections": [
+        "Goal",
+        "Context",
+        "Scope",
+        "Constraints",
+        "Change surface",
+        "Approach",
+        "Acceptance criteria",
+        "References"
+      ],
+      "progress_sections": [
+        "Current state",
+        "Tasks",
+        "Blockers and open questions",
+        "Proposed contract changes",
+        "Verification",
+        "Related iterations",
+        "Outcome",
+        "Log"
+      ],
+      "report_sections": [
+        "Conclusion",
+        "What changed",
+        "Acceptance evidence",
+        "Verification",
+        "Limitations and follow-ups"
+      ]
+    },
+    "exp-plan": {
+      "plan_template": "plan-contract-exp.md",
+      "progress_template": "plan-progress-exp.md",
+      "report_template": "plan-report-exp.md",
+      "plan_sections": [
+        "Goal",
+        "Context",
+        "Scope",
+        "Constraints",
+        "Question",
+        "Hypotheses",
+        "Experiment design",
+        "Decision rules",
+        "Budget and stop conditions",
+        "Acceptance criteria",
+        "References"
+      ],
+      "progress_sections": [
+        "Current state",
+        "Rounds",
+        "Blockers and open questions",
+        "Proposed contract changes",
+        "Verification",
+        "Related iterations",
+        "Outcome",
+        "Log"
+      ],
+      "report_sections": [
+        "Conclusion",
+        "Hypothesis verdict",
+        "Results vs decision rules",
+        "Acceptance evidence",
+        "Verification",
+        "Limitations and follow-ups"
+      ]
+    }
+  },
+  "content_index_sections": ["Categories", "Entries"],
+  "optional_docs": {
+    "design.md": {
+      "schema": "agentspace.design/v2",
+      "template": "plan-design.md",
+      "sections": [
+        "Context",
+        "Goals / Non-goals",
+        "Chosen design",
+        "Alternatives considered",
+        "Risks and mitigations",
+        "Verification mapping"
+      ]
+    },
+    "research.md": {
+      "schema": "agentspace.research/v2",
+      "template": "plan-research.md",
+      "sections": [
+        "Questions",
+        "Sources",
+        "Findings",
+        "Implications",
+        "Remaining gaps"
+      ]
+    },
+    "report.md": {
+      "schema": "agentspace.report/v2"
+    },
+    "revisions.md": {
+      "schema": "agentspace.revisions/v2",
+      "template": "plan-revisions.md",
+      "sections": ["Revisions"]
+    }
+  }
+}

@@ -27,7 +27,7 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-preflight.sh" "$PROJECT_ROOT" "$TARGET"
 ```
 
-- `PREFLIGHT: STOP` → 把每一行 `blocked:` 原样出示给用户并停止。绝不绕过被阻断的前置检查: 不 stash、不清理、不手动移动标签。
+- `PREFLIGHT: STOP` → 把每一行 `blocked:` 原样出示给用户并停止。绝不绕过被阻断的前置检查: 不 stash、不清理、不手动移动标签。若跨主版本升级（v1.x → v2.x）被阻断, 必须新建工作区, 不做迁移。
 - `PREFLIGHT: ALREADY-CURRENT (consistent)` → 运行 `"$WS/scripts/status.sh"`。`edition: full` 时: 报告"已是最新 (v<TARGET>)"并停止。`edition: light` 时: 版本已是最新, 但工作区仍可扩展为完整工作区。说明这一点并提议扩展。仅在用户同意后, 以空链条执行事务（第 6 步）。
 - `PREFLIGHT: GO` → 保留输出: `current_version`、`chain`、`will_change`、`gitignore_user_lines` 与各行 `warn:` 构成更新计划的输入。
 
@@ -159,7 +159,7 @@ bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_
 - **用户内容永不改写**: AGENTS.md 中用户自有的节与工作区自定义的 `## ` 节里, 工作区自己写的每一行都原样、按原顺序保留（6.7 中校验）; 其中插件自己的行(指引、占位注释)随资产更新, 被改名的只有插件的标题。
 - **自定义节不用插件的节名**: 工作区节若与插件节同名(`## Layout`、`## Discipline` 等, 中英拼写皆然), 同步时即视为该插件节 — 正文按托管文本处理。
 - **视图文件的结构重建**: 先提取既有数据行, 按目标 architecture.json 写新表头, 重新插入数据行（新列留空）, 重新应用 `maxRows` 截断。
-- **引用改写**按变更日志的映射表进行。`plan/base/` 下的文件不可变, 永不改写 — 映射表是解读它们的永久记录。
+- **引用改写**按变更日志的映射表进行。版本更新绝不改写已启动 plan 包的 `plan.md`; 计划内容变更仍须用户明确指示。
 
 ## 备注
 

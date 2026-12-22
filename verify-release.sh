@@ -33,7 +33,7 @@ echo "== AGENTSPACE verify-release: $ROOT =="
 
 # --- [0] JSON validity ------------------------------------------------------
 echo "[0] JSON validity"
-JSON_FILES=( "$ROOT/.zcode-plugin/plugin.json" "$ROOT/.codex-plugin/plugin.json" "$ROOT/kimi.plugin.json" "$ROOT/marketplace.json" "$ASSETS/.agentspace-version.json" "$ASSETS/.agentspace-architecture.json" "$VERSIONS"/v*/architecture.json )
+JSON_FILES=( "$ROOT/.zcode-plugin/plugin.json" "$ROOT/.codex-plugin/plugin.json" "$ROOT/kimi.plugin.json" "$ROOT/marketplace.json" "$ASSETS/.agentspace-version.json" "$ASSETS/.agentspace-architecture.json" "$ASSETS/templates/plan-schema.json" "$VERSIONS"/v*/architecture.json )
 for f in "${JSON_FILES[@]}"; do
   if ! python3 -m json.tool "$f" >/dev/null 2>&1; then
     echo "  [issue] invalid JSON: ${f#$ROOT/}"
@@ -391,9 +391,6 @@ for pair in "skills/agentspace-update|Light workspace detection and expansion|li
             "skills/agentspace-code-clean|read CLEANUP.md in this skill directory|阅读本 skill 目录内的 CLEANUP.md" \
             "skills/agentspace-code-clean|MUST carry no machine fingerprints or secrets|MUST 无机器指纹与秘密" \
             "skills/agentspace-better-exp|enrollment always requires explicit user confirmation, never automatic|登记必须经用户显式确认, 绝不自动进行" \
-            "skills/agentspace-exp|at most once per session|同一会话内最多提议一次" \
-            "skills/agentspace-exp|never a new exp per round|绝不一轮一个新 exp" \
-            "skills/agentspace-base-plan|Immediately end the session|直接结束本会话" \
             "skills/agentspace-parallel|propose it once with the reason and wait for the user's confirmation|附理由提议一次并等待用户确认" \
             "skills/agentspace-parallel|that is the default for running parallel plans|跑并行 plan 的默认方式" \
             "skills/agentspace-parallel|does NOT qualify|的请求不算"; do
@@ -496,7 +493,7 @@ import glob, os, re, sys
 root = sys.argv[1]
 ACTIVE = {"agentspace-init", "agentspace-init-light", "agentspace-update", "agentspace-doctor",
           "agentspace-status", "agentspace-mode", "agentspace-handoff", "agentspace-parallel"}
-PASSIVE = {"agentspace", "agentspace-base-plan", "agentspace-exp", "agentspace-better-exp",
+PASSIVE = {"agentspace", "agentspace-better-exp",
            "agentspace-better-exp-report", "agentspace-code-clean"}
 CLASS_OF = {name: "active" for name in ACTIVE}
 CLASS_OF.update({name: "passive" for name in PASSIVE})
@@ -613,7 +610,7 @@ echo "[12] realized-literal guard"
 # derived from lib.sh — single source with the gate (a regex tightening there
 # must not silently desync this guard); -i mirrors the gate's case-insensitive
 # message scan.
-LIT_RE="$(sed -n 's/^readonly COMMIT_BAN_PLAN_RE="\(.*\)"$/\1/p' "$ASSETS/scripts/lib.sh")|$(sed -n 's/^readonly COMMIT_BAN_ITER_RE="\(.*\)"$/\1/p' "$ASSETS/scripts/lib.sh")|$(sed -n 's/^readonly COMMIT_BAN_EXP_RE="\(.*\)"$/\1/p' "$ASSETS/scripts/lib.sh")|$(sed -n 's/^readonly COMMIT_BAN_BASE_RE="\(.*\)"$/\1/p' "$ASSETS/scripts/lib.sh")"
+LIT_RE="$(sed -n 's/^readonly COMMIT_BAN_PLAN_RE="\(.*\)"$/\1/p' "$ASSETS/scripts/lib.sh")|$(sed -n 's/^readonly COMMIT_BAN_ITER_RE="\(.*\)"$/\1/p' "$ASSETS/scripts/lib.sh")"
 lit_hits="$(find "$ROOT" -type f \
   -not -path "$ROOT/.git/*" \
   -not -path "$ROOT/AGENTSPACE/*" \
@@ -634,8 +631,8 @@ fi
 # (a) the collaboration-table script writes WS_FILE="$AS_ROOT/<name>" into the
 #     ledger dir — the filename is parsed from the script itself so a rename
 #     flips this check red instead of silently passing;
-# (b) exp/exp_data/ holds the complete local-only experiment record (created by
-#     new-exp.sh) — a missing ignore line lets the next milestone commit absorb
+# (b) plan/*/*/content/runs/ holds local-only plan outputs — a missing ignore
+#     rule lets the next milestone commit absorb
 #     every experiment log into the ledger's git history;
 # (c) the shipped .gitignore carries the region marker exactly once — the
 #     marker is the line update-assets.sh replace splits managed rules from the
@@ -668,10 +665,12 @@ else
     fi
   fi
 fi
-if ! grep -Fqx "exp/exp_data/" "$ASSETS/.gitignore"; then
-  echo "  [issue] assets/.gitignore misses the exp/exp_data/ line (complete experiment output would enter the ledger repo)"
-  issues=$((issues+1))
-fi
+for pat in 'plan/*/*/content/runs/*' '!plan/*/*/content/runs/.gitkeep'; do
+  if ! grep -Fqx -- "$pat" "$ASSETS/.gitignore"; then
+    echo "  [issue] assets/.gitignore misses the plan run-artifact rule: $pat"
+    issues=$((issues+1))
+  fi
+done
 
 # --- [14] skill/command frontmatter YAML -------------------------------------
 # Every SKILL.md / SKILL.zh-CN.md / commands/*.md carries a YAML frontmatter
@@ -745,7 +744,7 @@ elif not isinstance(full, dict):
     issues.append("latest archive architecture.json unreadable")
 else:
     absent = {
-        "iterations.md", "iterations/index.md", "exp.md", "exp/index.md",
+        "iterations.md", "iterations/index.md",
         "env.md", "notes.md", "register.md", "handoff/index.md",
     }
     expect = sorted(set(full.get("files", {})) - absent)

@@ -14,26 +14,29 @@ PRE="$REPO/skills/agentspace-update/scripts/update-preflight.sh"
 ASSET="$REPO/skills/agentspace-init/assets/agentspace"
 TMP="$(mktemp -d /tmp/as-test-t42-XXXXXX)" || fail "mktemp"
 
-read -r V1 OLD TARGET <<< "$(python3 - "$REPO" <<'PY'
+read -r V1 OLD TARGET V2 <<< "$(python3 - "$REPO" <<'PY'
 import os, sys
 d = os.path.join(sys.argv[1], "skills/agentspace-update/versions")
 vers = sorted((n[1:] for n in os.listdir(d)
                if n.startswith("v") and os.path.isfile(os.path.join(d, n, "architecture.json"))),
               key=lambda s: tuple(int(x) for x in s.split(".")))
-print(vers[-3], vers[-2], vers[-1])
+print(vers[-4], vers[-3], vers[-2], vers[-1])
 PY
 )"
-[ -n "$TARGET" ] || fail "cannot read the archive list"
+[ -n "$TARGET" ] && [ -n "$V2" ] || fail "cannot read the archive list"
 
 gc() { git -C "$WS" -c user.name=test -c user.email=test@test "$@"; }
 
 set_marker() {  # <version>
-  python3 - "$WS/.agentspace-version.json" "$1" <<'EOF'
+  python3 - "$WS/.agentspace-version.json" "$WS/.agentspace-architecture.json" "$1" <<'EOF'
 import json, sys
-p, ver = sys.argv[1], sys.argv[2]
+p, a, ver = sys.argv[1], sys.argv[2], sys.argv[3]
 d = json.load(open(p))
 d["version"] = ver
 open(p, "w").write(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+ad = json.load(open(a))
+ad["version"] = ver
+open(a, "w").write(json.dumps(ad, ensure_ascii=False, indent=2) + "\n")
 EOF
 }
 
@@ -61,6 +64,14 @@ expect_rc() {  # <expected> <cmd...>
   "$@" >/dev/null 2>&1 || rc=$?
   [ "$rc" -eq "$want" ] || fail "expected exit $want, got $rc: $*"
 }
+
+# --- A0. cross-major upgrade to 2.0 is refused before any write ------------
+set_marker "$TARGET"
+commit_all "simulate a workspace at v$TARGET"
+run_preflight "$V2"
+[ "$PRE_RC" -eq 1 ] || fail "1.x → 2.0 preflight must stop, got $PRE_RC: $PRE_OUT"
+assert_output_contains "$PRE_OUT" "cross-major upgrade v$TARGET → v$V2 is unsupported"
+assert_output_contains "$PRE_OUT" "PREFLIGHT: STOP"
 
 # --- A. upgrade: GO with the plan keys --------------------------------------
 set_marker "$OLD"
@@ -185,18 +196,18 @@ run_preflight "9.9.9"
 assert_output_contains "$PRE_OUT" "no architecture archive for target v9.9.9"
 
 # --- J. --scan: per-file counts, immutable hits separated ------------------
-# the base-plan file name carries a realized id: built at runtime by the fixture
-BASE_ANCHOR="$(printf 'plan/base/%04d-anchor.md' 1)"
-mkdir -p "$WS/plan/base"
+# the contract path carries a realized id: built at runtime by the fixture
+PLAN_ANCHOR="$(printf 'plan/todo/%04d-anchor/plan.md' 1)"
+mkdir -p "$(dirname "$WS/$PLAN_ANCHOR")"
 printf 'legacy-token points at the old path\nand legacy-token again\n' > "$WS/notes/legacy-ref.md"
-printf 'legacy-token lives in a frozen anchor\n' > "$WS/$BASE_ANCHOR"
+printf 'legacy-token lives in a frozen contract\n' > "$WS/$PLAN_ANCHOR"
 commit_all "scan fixtures"
 set_marker "$OLD"
 commit_all "older marker for the scan run"
 run_preflight "$TARGET" --scan legacy-token
 [ "$PRE_RC" -eq 0 ] || fail "scan run must not block: $PRE_OUT"
 assert_output_contains "$PRE_OUT" "refscan: notes/legacy-ref.md (2)"
-assert_output_contains "$PRE_OUT" "refscan_immutable: $BASE_ANCHOR (1)"
+assert_output_contains "$PRE_OUT" "refscan_immutable: $PLAN_ANCHOR (1)"
 assert_output_contains "$PRE_OUT" "refscan_total: 3"
 # an untracked file carrying the token is scanned the same way: a reference
 # created by the update itself is part of the census
@@ -212,7 +223,8 @@ run_preflight "$TARGET" --scan legacy-token
 assert_output_contains "$PRE_OUT" "refscan_total: 3"
 set_marker "$TARGET"
 commit_all "restore the marker"
-rm -f "$WS/notes/legacy-ref.md" "$WS/$BASE_ANCHOR"
+rm -f "$WS/notes/legacy-ref.md" "$WS/$PLAN_ANCHOR"
+rmdir "$(dirname "$WS/$PLAN_ANCHOR")"
 commit_all "drop scan fixtures"
 
 # --- K. usage errors ------------------------------------------------------

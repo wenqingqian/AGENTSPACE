@@ -30,22 +30,21 @@ assert_output_contains "$OUT" "dirty owners:"
 assert_output_contains "$OUT" "plan:$PID"
 
 # --- 3) data symlinks: pruned by default, aggregated by --data-links -------
-EID="$(printf '%04d' 1)"
-EXPD="exp/exp_data/exp_$EID"
-mkdir -p "$EXPD/source/checkpoints/iter_1"
-ln -s "/workspace/sga_framework/AGENTSPACE/exp/exp_data/exp_$EID/source/checkpoints/iter_1" \
-  "$EXPD/staging_abs"
-ln -s source/checkpoints/iter_1 "$EXPD/staging_rel"
+RUN_REL="data/run1"
+mkdir -p "$WS/$RUN_REL/source/checkpoints/iter_1"
+ln -s "/workspace/sga_framework/AGENTSPACE/$RUN_REL/source/checkpoints/iter_1" \
+  "$WS/$RUN_REL/staging_abs"
+ln -s source/checkpoints/iter_1 "$WS/$RUN_REL/staging_rel"
 OUT="$(bash scripts/doctor.sh 2>&1 || true)"
 assert_output_not_contains "$OUT" "staging_abs"
 assert_output_not_contains "$OUT" "/workspace/sga_framework"
 OUT_DL="$(bash scripts/doctor.sh --data-links 2>&1 || true)"
 assert_output_contains "$OUT_DL" "[22] data symlinks"
 assert_output_contains "$OUT_DL" "1 absolute data symlink(s)"
-assert_output_contains "$OUT_DL" "exp/exp_data/exp_$EID: 1 link(s)"
-assert_output_contains "$OUT_DL" "sample: exp/exp_data/exp_$EID/staging_abs -> /workspace/sga_framework"
+assert_output_contains "$OUT_DL" "data: 1 link(s)"
+assert_output_contains "$OUT_DL" "sample: $RUN_REL/staging_abs -> /workspace/sga_framework"
 assert_output_not_contains "$OUT_DL" "staging_rel"
-rm -rf "$EXPD"
+rm -rf "$WS/data"
 
 # --- 4) mode --list ignores comments and blank lines -----------------------
 printf '# managed by hand\n\n/workspace/example\n' > .agentspace-whitelist
@@ -54,42 +53,30 @@ assert_output_contains "$OUT" "whitelist (1 entries):"
 rm -f .agentspace-whitelist
 
 # --- 5) complete-plan refuses while a linked iteration is in progress ------
-OUT="$(bash scripts/new-plan.sh "child gate probe")"
-CPID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | head -1 | cut -d: -f2)"
+make_plan_ready "$WS" "child gate probe" dev
+CPID="$READY_PLAN_ID"
+CPKG="$READY_PLAN_PKG"
+bash scripts/start-plan.sh "$CPID" >/dev/null
 OUT="$(bash scripts/new-iteration.sh "$CPID" "child gate iteration")"
 IID="$(printf '%s' "$OUT" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
-python3 - "$WS/plan/todo/${CPID}-child-gate-probe.md" "$WS/iterations/iteration_$IID/readme.md" <<'EOF'
+python3 - "$CPKG/progress.md" "$WS/iterations/iteration_$IID/readme.md" <<'EOF'
 import sys
-plan, readme = sys.argv[1], sys.argv[2]
-for p, text in ((plan, "结论: child gate"), (readme, "指标: child gate")):
-    s = open(p, encoding="utf-8").read()
-    s = s.replace("<!-- Fill in when done: one-line conclusion", text)
-    s = s.replace("<!-- metrics / conclusion; required before closing the iteration -->", text)
-    open(p, "w", encoding="utf-8").write(s)
+from pathlib import Path
+progress, readme = Path(sys.argv[1]), Path(sys.argv[2])
+s = progress.read_text().replace("- [ ] T01 [AC-1]", "- [x] T01 [AC-1]")
+s = s.replace("| AC-1 | repository check | pending | - |", "| AC-1 | repository check | pass | child gate |")
+s = s.replace("## Outcome\n\n- Pending.", "## Outcome\n\n- child gate")
+progress.write_text(s)
+r = readme.read_text().replace("<!-- metrics / conclusion; required before closing the iteration -->", "指标: child gate")
+readme.write_text(r)
 EOF
 OUT_REFUSE="$(bash scripts/complete-plan.sh "$CPID" done "must refuse" 2>&1 || true)"
-assert_output_contains "$OUT_REFUSE" "still has 1 iteration(s) in the In progress table"
+assert_output_contains "$OUT_REFUSE" "still has 1 iteration(s) in progress"
 bash scripts/close-iteration.sh "$IID" "child gate closed" >/dev/null
 OUT="$(bash scripts/complete-plan.sh "$CPID" done "child gate complete")"
 assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
 
-# --- 6) base-plan and module scripts carry the milestone hint --------------
-OUT="$(bash scripts/new-base-plan.sh "direction probe")"
-assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
-assert_output_contains "$OUT" "base plan: open base:"
-BID="$(printf '%s' "$OUT" | grep -o 'base:[0-9]*' | head -1 | cut -d: -f2)"
-python3 - "$WS/plan/base/${BID}-direction-probe.md" <<'EOF'
-import sys
-p = sys.argv[1]
-s = open(p, encoding="utf-8").read()
-s = s.replace("<!-- Direction: what direction this baseline anchors (one paragraph describing \"where to\", not \"how\") -->",
-              "Direction: probe direction.")
-open(p, "w", encoding="utf-8").write(s)
-EOF
-OUT="$(bash scripts/activate-base-plan.sh "$BID" 2>&1)"
-assert_output_contains "$OUT" "base plan: activate base:$BID"
-OUT="$(bash scripts/retire-base-plan.sh "$BID" voided "probe direction" 2>&1)"
-assert_output_contains "$OUT" "base plan: retire base:$BID"
+# --- 6) register-module carries the milestone hint -------------------------
 OUT="$(bash scripts/register-module.sh probe-mod "probe module")"
 assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
 assert_output_contains "$OUT" 'commit -m "module: register probe-mod"'

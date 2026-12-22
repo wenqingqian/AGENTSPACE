@@ -41,13 +41,9 @@ readonly SEC_REGISTERED="Registered modules"
 # an update can retire/register a kept module before the schema rename runs.
 readonly SEC_REGISTERED_LEGACY="已注册模块"
 readonly SEC_HANDOFF="Handoffs"
-readonly SEC_EXP_DOING="Doing"
-# Base plans (direction anchors) live in plan/base/ and register in the Base
-# section of plan.md + plan/index.md — same section name in both files.
-readonly SEC_BASE="Base plans"
-readonly STATUS_TODO="> Status: todo"
 readonly STATUS_PROGRESS="> Status: in progress"
-readonly STATUS_EXP_DOING="> Status: doing"
+readonly PLAN_STATUSES="todo active done failed abandoned"
+readonly PLAN_CONTENT_CATEGORIES="config examples research reports runs"
 # Staleness threshold for handoff [11] / status summary (days unconsumed
 # before a handoff is flagged stale). Single source — doctor.sh and status.sh
 # both use it (find -mtime +$((STALE_DAYS-1)) = strictly more than STALE_DAYS-1
@@ -84,22 +80,8 @@ readonly AS_LOCK_STALE_HOURS
 # constants remain as the doctor [5] template-drift anchors.
 # Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: iteration-readme.md "Result"
 readonly RESULT_PH_ITER="<!-- metrics / conclusion; required before closing the iteration -->"
-# Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: plan.md "Result" (first line of 2-line comment)
-readonly RESULT_PH_PLAN="<!-- Fill in when done: one-line conclusion"
 # Warning: doctor flags in-progress readmes while present. Template: iteration-readme.md "Current state · next steps"
 readonly RESUME_PH_ITER="<!-- session-resume block:"
-# Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: exp-manual.md "Result"
-readonly RESULT_PH_EXP="<!-- one-line conclusion; required before closing the exp -->"
-# Gate: activate-base-plan refuses while present — a base plan cannot be
-# frozen as an empty skeleton. Template: base-plan.md "Direction" section.
-readonly BASE_PH_DIR="<!-- Direction: what direction this baseline anchors"
-# The same placeholder as a pre-v1.7.4 draft carries it. plan/base/ is never
-# rewritten by the schema migration (active files are immutable), so a draft
-# created before that release keeps the old spelling; the activation gate must
-# still refuse it. Matched, never emitted (plain variable: the constants
-# contract covers the shipped schema only).
-BASE_PH_DIR_LEGACY="<!-- 方向: 这个基准锚定什么方向"
-
 as_die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 # Workspace edition from the light init's `## agentspace edition` block;
@@ -123,7 +105,7 @@ as_require_module() {
   local entry="$1" name="$2" edition
   edition="$(as_workspace_edition)"
   if [ "$edition" = light ]; then
-    if ! { [ -f "$AS_ROOT/iterations.md" ] && [ -f "$AS_ROOT/exp.md" ] \
+    if ! { [ -f "$AS_ROOT/iterations.md" ] \
            && [ -f "$AS_ROOT/notes.md" ] && [ -d "$AS_ROOT/handoff" ]; }; then
       as_die "$name module is not available in a light workspace (plan module only); run /agentspace-update to expand to the full workspace first"
     fi
@@ -331,7 +313,7 @@ as_external_refs() {
   {
     # 1) symlinks — relative targets joined to the link's dir (cd -P resolves
     #    ..), then canonicalized by the shared post-filter
-    find "$AS_ROOT" \( -path "$AS_ROOT/.git" -o -path "$AS_ROOT/.scripts.lock" -o -path "$AS_ROOT/.scripts-tmp.*" -o -path "$AS_ROOT/exp/exp_data" -o -path "$AS_ROOT/data" -o -path "$AS_ROOT/iterations/iteration_*/data" \) -prune -o -type l -print 2>/dev/null \
+    find "$AS_ROOT" \( -path "$AS_ROOT/.git" -o -path "$AS_ROOT/.scripts.lock" -o -path "$AS_ROOT/.scripts-tmp.*" -o -path "$AS_ROOT/data" -o -path "$AS_ROOT/iterations/iteration_*/data" -o -path "$AS_ROOT/plan/*/*/content/runs" \) -prune -o -type l -print 2>/dev/null \
       | while IFS= read -r l; do
           t="$(readlink "$l" 2>/dev/null || true)"
           [ -n "$t" ] || continue
@@ -387,7 +369,7 @@ as_external_refs() {
 # trees, and doctor --data-links reports them as a data-hygiene hint.
 as_data_links() {
   local d l t
-  for d in "$AS_ROOT/exp/exp_data" "$AS_ROOT/data" "$AS_ROOT"/iterations/iteration_*/data; do
+  for d in "$AS_ROOT/data" "$AS_ROOT"/iterations/iteration_*/data "$AS_ROOT"/plan/*/*/content/runs; do
     [ -d "$d" ] || continue
     find "$d" -type l 2>/dev/null | while IFS= read -r l; do
       t="$(readlink "$l" 2>/dev/null || true)"
@@ -417,14 +399,6 @@ as_data_links() {
 # message and content each report their first hit line; WARN level (data extensions / output dirs) belongs to the agent semantic layer and is not part of this ex-post scan.
 readonly COMMIT_BAN_PLAN_RE="plan:[[:space:]]*0[0-9]{3,}"
 readonly COMMIT_BAN_ITER_RE="iteration_0[0-9]{3,}"
-# exp ids are the canonical exp_0NNN form (same leading-0 anchor); no exp candidate
-# regex exists by design — the exp word tight against digits matches common prose
-# ("exp 3") and every false candidate costs agent adjudication on every commit.
-readonly COMMIT_BAN_EXP_RE="exp_0[0-9]{3,}"
-# Base-plan ids are the canonical base:0NNN form (same leading-0 anchor as the
-# plan: colon form). Base plans are ledger-side direction anchors — they never
-# belong in key-repo commit text, same rationale as plan:/iteration_/exp_.
-readonly COMMIT_BAN_BASE_RE="base:[[:space:]]*0[0-9]{3,}"
 # Dash form `plan-NNNN` — the lane branch-name shape (agentspace-parallel). It
 # never belongs in commit TEXT (absorb messages included); the branch name
 # itself is a ref, not text, and stays legal. Report-only heuristic in doctor
@@ -503,7 +477,7 @@ as_msg_title_blank() {
 # must revisit it.
 as_diff_added_hits() {
   (
-    export AS_BAN_RE="${AS_BAN_RE:-$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE|$COMMIT_BAN_EXP_RE|$COMMIT_BAN_BASE_RE}"
+    export AS_BAN_RE="${AS_BAN_RE:-$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE}"
     export AS_EXCERPT_CAP="${AS_EXCERPT_CAP:-$COMMIT_EXCERPT_CAP}"
     export AS_FILE_HITS_CAP="${AS_FILE_HITS_CAP:-$COMMIT_FILE_HITS_CAP}"
     export AS_LINE_MAX="${AS_LINE_MAX:-0}"
@@ -557,7 +531,7 @@ as_diff_added_hits() {
 # it out of every blocking path (it has no exit-code voice).
 as_diff_added_candidates() {
   (
-    export AS_BAN_RE="${AS_BAN_RE:-$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE|$COMMIT_BAN_EXP_RE|$COMMIT_BAN_BASE_RE}"
+    export AS_BAN_RE="${AS_BAN_RE:-$COMMIT_BAN_PLAN_RE|$COMMIT_BAN_ITER_RE}"
     export AS_CAND_RE="${AS_CAND_RE:-$COMMIT_CANDIDATE_PLAN_RE|$COMMIT_CANDIDATE_ITER_RE}"
     export AS_EXCERPT_CAP="${AS_EXCERPT_CAP:-$COMMIT_EXCERPT_CAP}"
     export AS_FILE_HITS_CAP="${AS_FILE_HITS_CAP:-$COMMIT_FILE_HITS_CAP}"
@@ -710,7 +684,7 @@ as_repo_covered() {
 as_cell() { printf '%s' "$1" | sed 's/|/\\|/g' | tr '\n\t' '  ' | tr -d '\r'; }
 
 # Link target relative to the index file that carries it. Index files live in
-# subdirectories (plan/index.md, iterations/index.md, exp/index.md) while the
+# subdirectories (plan/index.md and iterations/index.md) while the
 # entry views live at the workspace root; a root-relative target in a
 # subdirectory index renders as plan/plan/... in a Markdown viewer.
 # Usage: as_index_link <index-relative-path> <target-relative-path>
@@ -754,16 +728,16 @@ as_row_ids() {
   grep -hoE '^\| *[0-9]+' "$@" 2>/dev/null | grep -oE '[0-9]+' || true
 }
 
-# Next plan index (scan plan/todo + plan/done + tables, max+1, monotonically increasing, never reused).
+# Next plan index (scan package directories plus tables, max+1, never reused).
 as_next_plan_id() {
-  local max=0 f base n
-  while IFS= read -r -d '' f; do
-    base="$(basename "$f")"
+  local max=0 d base n
+  while IFS= read -r -d '' d; do
+    base="$(basename "$d")"
     n="${base%%-*}"
     [[ "$n" =~ ^[0-9]+$ ]] || continue
     (( 10#$n > max )) && max=$((10#$n))
-  done < <(find "$AS_ROOT/plan/todo" "$AS_ROOT/plan/done" -maxdepth 1 \
-    -name '[0-9][0-9][0-9][0-9]-*.md' -print0 2>/dev/null)
+  done < <(find "$AS_ROOT/plan/todo" "$AS_ROOT/plan/done" -maxdepth 1 -type d \
+    -name '[0-9][0-9][0-9][0-9]-*' -print0 2>/dev/null)
   while IFS= read -r n; do
     [[ "$n" =~ ^[0-9]+$ ]] || continue
     (( 10#$n > max )) && max=$((10#$n))
@@ -788,72 +762,14 @@ as_next_iteration_id() {
   printf "%04d" $((max + 1))
 }
 
-# Next experiment index (scan exp/todo + exp/doing + exp/done manuals + tables).
-# Manual files carry the full exp_NNNN- prefix (the exp id also names
-# exp_data/exp_NNNN/ and exp/exp_spec/exp_NNNN/, so the id must be
-# self-describing outside exp/); table ID columns stay bare numeric, matching
-# plan/iteration — as_row_ids reads them unchanged.
-as_next_exp_id() {
-  local max=0 f base n
-  while IFS= read -r -d '' f; do
-    base="$(basename "$f")"
-    n="${base#exp_}"
-    n="${n%%-*}"
-    [[ "$n" =~ ^[0-9]+$ ]] || continue
-    (( 10#$n > max )) && max=$((10#$n))
-  done < <(find "$AS_ROOT/exp/todo" "$AS_ROOT/exp/doing" "$AS_ROOT/exp/done" -maxdepth 1 \
-    -name 'exp_[0-9][0-9][0-9][0-9]-*.md' -print0 2>/dev/null)
-  while IFS= read -r n; do
-    [[ "$n" =~ ^[0-9]+$ ]] || continue
-    (( 10#$n > max )) && max=$((10#$n))
-  done < <(as_row_ids "$AS_ROOT/exp.md" "$AS_ROOT/exp/index.md")
-  printf "%04d" $((max + 1))
-}
-
-# Next base-plan index (scan plan/base/ manuals + Base table rows, max+1).
-# Base rows carry the `base:0NNN` prefix in the ID column — deliberately
-# non-numeric so as_row_ids (the plan/iteration/exp counters) never sees them:
-# the base counter and the plan counter are independent number spaces sharing
-# plan/index.md.
-as_next_base_id() {
-  local max=0 f base n
-  while IFS= read -r -d '' f; do
-    base="$(basename "$f")"
-    n="${base%%-*}"
-    [[ "$n" =~ ^[0-9]+$ ]] || continue
-    (( 10#$n > max )) && max=$((10#$n))
-  done < <(find "$AS_ROOT/plan/base" -maxdepth 1 \
-    -name '[0-9][0-9][0-9][0-9]-*.md' -print0 2>/dev/null)
-  while IFS= read -r n; do
-    n="${n#base:}"
-    [[ "$n" =~ ^[0-9]+$ ]] || continue
-    (( 10#$n > max )) && max=$((10#$n))
-  done < <(grep -hoE '^\| *base: *[0-9]+' "$AS_ROOT/plan.md" "$AS_ROOT/plan/index.md" 2>/dev/null | grep -oE '[0-9]+' || true)
-  printf "%04d" $((max + 1))
-}
-
-# Row key for first-column matching: bare numeric plan/iteration/exp ids, or
-# the canonical base-plan id form base:NNNN (zero-padded). Everything that
-# matches rows by first column (as_remove_row / as_remove_row_section /
-# as_row_cell) goes through here — base rows carry the prefix in the ID column
-# so their ids can never collide with the plain numeric id space.
+# Row key for first-column matching: a zero-padded numeric id.
 as_row_key() {
-  local n
-  case "$1" in
-    base:*)
-      n="${1#base:}"
-      [[ "$n" =~ ^[0-9]+$ ]] || as_die "as_row_key: base id must be numeric: $1"
-      printf 'base:%04d' "$((10#$n))"
-      ;;
-    *)
-      [[ "$1" =~ ^[0-9]+$ ]] || as_die "as_row_key: id must be numeric: $1"
-      printf '%04d' "$((10#$1))"
-      ;;
-  esac
+  [[ "$1" =~ ^[0-9]+$ ]] || as_die "as_row_key: id must be numeric: $1"
+  printf '%04d' "$((10#$1))"
 }
 
 # Title→filename slug derivation + hard contract (the title becomes a filename).
-# Single source for new-plan / new-exp / new-base-plan: normalize whitespace
+# Single source for new-plan: normalize whitespace
 # (incl. \n\r\t), strip chars unsafe for markdown/filenames, then python3
 # character-aware truncation (awk/cut are byte-aware on macOS and split CJK).
 # PYTHONIOENCODING=utf-8 (3.6+) + PYTHONUTF8=1 (3.7+): under LC_ALL=C python
@@ -916,10 +832,7 @@ as_insert_row() {
 
 # Insert a row into the first table of a file, after the last numeric-ID data
 # row (chronological append); when the table has no numeric row yet, insert
-# after its header separator. plan/index.md puts its main Plans table at the
-# top and its Base plans table after a later section heading; every other
-# helper targets a named section, so a new plan row appended at EOF would
-# render with the Base columns. This targets the first (main) table only.
+# after its header separator. This targets the first (main) table only.
 # Usage: as_insert_row_first_table <file> <row>
 as_insert_row_first_table() {
   local file="$1" tmp rc=0
@@ -956,7 +869,7 @@ as_insert_row_first_table() {
   as_atomic_write "$file" "$tmp"
 }
 
-# Delete table rows whose first column equals id (numeric or base:NNNN).
+# Delete table rows whose first column equals id (numeric).
 # Usage: as_remove_row <file> <id>
 as_remove_row() {
   local file="$1" tmp id
@@ -1150,7 +1063,7 @@ as_content_rows() {
 }
 
 # Read the Nth |-delimited field of the row whose first column equals id
-# (numeric or base:NNNN).
+# (numeric).
 # Escape-aware: \| cells are shielded before splitting and restored verbatim,
 # so a title/desc containing an escaped pipe cannot shift the column positions.
 # Usage: as_row_cell <file> <id> <colnum>

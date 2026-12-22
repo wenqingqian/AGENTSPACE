@@ -149,6 +149,13 @@ if [ "$HAVE_CUR" -eq 1 ] && [ "$HAVE_TARGET" -eq 1 ]; then
   if [ "$DIR" = "downgrade" ]; then
     block "workspace v$CUR is newer than plugin v$TARGET; downgrade is unsupported — use a plugin at least as new as the workspace"
   fi
+  if [ "$DIR" = "upgrade" ]; then
+    _cur_major="${CUR%%.*}"
+    _target_major="${TARGET%%.*}"
+    if [ "$_target_major" -ge 2 ] && [ "$_cur_major" -lt "$_target_major" ]; then
+      block "cross-major upgrade v$CUR → v$TARGET is unsupported; version 2.0 starts with a new workspace and writes nothing to a 1.x ledger"
+    fi
+  fi
 fi
 
 # ---- informational warnings (never block) ----

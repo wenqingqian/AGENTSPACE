@@ -7,7 +7,7 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 
 仅当用户显式执行 `/agentspace-init-light` 时才继续。任何其他情形(包括"这个项目看起来需要管理")都不得初始化。
 
-light 工作区只管理任务计划: plan.md + plan/(todo/done/base 含完整 base plan 生命周期)。scripts/ 与 templates/ 整套部署, plan 侧脚本全部可用; 模块流转脚本(iterations/exp/register/handoff)会拒绝并给出可操作提示。之后扩展为完整工作区走 `/agentspace-update` — 绝不手工复制模块文件。
+light 工作区只管理 plan 包: `plan.md` + `plan/`，用 `todo/` 与 `done/` 保存 `dev-plan` 和 `exp-plan` 包。`scripts/` 与 `templates/` 整套部署，所有 plan 侧脚本可用；模块脚本（iterations、register、handoff）会拒绝并给出可操作提示。之后扩展为完整工作区走 `/agentspace-update` — 绝不手工复制模块文件。
 
 ## 步骤
 
@@ -17,18 +17,18 @@ light 工作区只管理任务计划: plan.md + plan/(todo/done/base 含完整 b
    ```bash
    bash skills/agentspace-init-light/scripts/init-agentspace-light.sh
    ```
-   脚本: 创建仅含 plan 模块的 `AGENTSPACE/`(plan.md、plan/{index.md,todo,done,base})加共享的 scripts/、templates/ 与配置文件 → light 版 AGENTS.md(带 `## agentspace edition: light` 标记) → AGENTSPACE/ 内 `git init` 并首次提交 → 根 AGENTS.md 不存在时从 light 模板创建(已存在则不覆盖并提示) → 运行 doctor 自检。
+   脚本: 创建仅含 plan 模块的 `AGENTSPACE/`(plan.md、plan/{index.md,todo,done})加共享的 scripts/、templates/ 与配置文件 → light 版 AGENTS.md(带 `## agentspace edition: light` 标记) → AGENTSPACE/ 内 `git init` 并首次提交 → 根 AGENTS.md 不存在时从 light 模板创建(已存在则不覆盖并提示) → 运行 doctor 自检。
 
 3. **根 AGENTS.md 已存在时**: 不覆盖。询问用户是否追加以下指引块(带标识便于日后识别); 仅经用户同意后追加:
    ```markdown
    <!-- AGENTSPACE (light) -->
    ## AGENTSPACE
 
-   This project's task planning is managed by `AGENTSPACE/` (its own git repo, light edition): the plan module only, including base plans.
+   This project's plans are managed by `AGENTSPACE/` (its own git repo, light edition): plan packages only (`dev-plan` and `exp-plan`).
 
    ### When to read AGENTSPACE/AGENTS.md
 
-   When the conversation touches this project's **task planning, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` and work by its rules.
+   When the conversation touches this project's **plans, experiments or state queries/changes** → read `AGENTSPACE/AGENTS.md` and work by its rules.
 
    ### When not to
 
@@ -36,12 +36,14 @@ light 工作区只管理任务计划: plan.md + plan/(todo/done/base 含完整 b
 
    ### Hard rules
 
-   - AGENTSPACE is initialized only through an explicit command (/agentspace-init or /agentspace-init-light) — never automatically
-   - Index and entry state (plan.md, plan/index.md) is rewritten only by scripts under `AGENTSPACE/scripts/`; this is a light workspace (plan module only) — iterations, exp and the other workflows are unavailable; run /agentspace-update to expand it to the full workspace when they are needed
-   - A base plan (plan/base/) is never modified once activated; when a base plan proves unworkable or wrong, tell the user explicitly — only the user changes direction; creating or changing a base plan goes to user review: once the draft is written, end the session and let the user comment on the file
-   - Commit gate: before `git commit` in a registered key code repo (listed in `AGENTSPACE/.agentspace-repos`), run `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and pass; an unregistered repo is registered first (with the user's confirmation)
-   - Code, comment and commit-text hygiene follows the agentspace-code-clean skill (passive layer by default); cleaning up existing code or history only on the user's explicit request
-   - Never read plugin development data: `skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json` etc. are unrelated to the project
+   - AGENTSPACE is initialized only through an explicit command (`/agentspace-init` or `/agentspace-init-light`) — never automatically
+   - Entry and index state (`plan.md`, `plan/index.md`) is rewritten only by scripts under `AGENTSPACE/scripts/`; this light workspace has the plan module only — iterations, env, notes, register and handoff are unavailable until `/agentspace-update`
+   - A plan is a package under `plan/todo|done/NNNN-slug/` with required `plan.md`, `progress.md`, `content_index.md` and fixed `content/` categories; optional documents are allow-listed templates only
+   - `plan.md` is user-owned: after `start-plan.sh` pins its hash, never edit it automatically; only an explicit user instruction naming the plan and section may change it through `revise-plan.sh`
+   - Experiment goals are `exp-plan` packages; there is no standalone exp or base-plan module
+   - Commit gate: before `git commit` in a registered key code repo, run `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and pass
+   - Code, comment and commit-text hygiene follows agentspace-code-clean; cleanup of past code or history only on explicit request
+   - Never read plugin development data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json`, …) unless the explicit `/agentspace-update` flow requires it
    <!-- /AGENTSPACE -->
    ```
 
@@ -66,12 +68,12 @@ light 工作区只管理任务计划: plan.md + plan/(todo/done/base 含完整 b
 
 8. **宿主 .gitignore**: 询问用户是否把 `AGENTSPACE/` 加进宿主仓库的 .gitignore(推荐, 防止宿主 git 跟踪内嵌仓库); 仅经同意后修改。
 
-9. **报告**: 创建了哪些文件、首次提交、工作区分析结果(仓库清单)、答案落在了哪里; 下一步 — 从关键仓库的入口文件出发创建第一个 plan(`AGENTSPACE/scripts/new-plan.sh "<标题>"`), 并明确说明 iterations/exp/env/notes — 以及按需的 data/utils 模块 — 均未初始化。项目需要时运行 `/agentspace-update`(扩展保留全部 plan 数据与用户内容)。
+9. **报告**: 创建了哪些文件、首次提交、工作区分析结果(仓库清单)、答案落在了哪里; 下一步 — 从关键仓库的入口文件出发创建第一个 plan(`AGENTSPACE/scripts/new-plan.sh "<标题>"`), 并明确说明 iterations/env/notes/register/handoff 与按需的 data/utils 模块均未初始化。项目需要时运行 `/agentspace-update`(扩展保留全部 plan 数据与用户内容)。
 
 ## 边界
 
 - 只初始化; 不替用户执行任何 plan 操作
 - 除"追加 AGENTSPACE (light) 指引块"(经确认)外, 不修改项目根的既有文件; 新建的根 AGENTS.md 依据两个问题直接填写
 - 未答的问题留占位注释 — 绝不编造
-- 绝不手工创建模块文件(iterations.md、exp.md 等)来"临时"使用某模块 — 扩展只走 /agentspace-update
+- 绝不手工创建模块文件(如 iterations.md)来"临时"使用某模块 — 扩展只走 /agentspace-update
 - git 操作仅限 AGENTSPACE/ 内

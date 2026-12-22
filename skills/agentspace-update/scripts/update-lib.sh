@@ -366,7 +366,8 @@ ul_gitignore_legacy_rules() {
   cat <<'EOF'
 iterations/*/data/
 iterations/latest
-exp/exp_data/
+plan/*/*/content/runs/*
+!plan/*/*/content/runs/.gitkeep
 data/
 .scripts.lock/
 .scripts-tmp.*/
@@ -387,6 +388,7 @@ ul_gitignore_legacy_comments() {
 # ---- 实验数据: 全量本地保存, 不入 git ----
 # latest 软连接: 脚本运行时状态, 契约禁止引用(id 才是引用形态), 不入 git
 # ---- exp 完整实验记录: 本机全量, 不入 git ----
+# ---- plan run artifacts: local-only, never committed ----
 # ---- 公用数据: 全部不入 git (训练集/模型权重/软连接等) ----
 # ---- 脚本并发锁与临时目录(运行产物; 被强杀时可能残留, 不应入 git) ----
 # ---- 一次性会话交接文件(读后即销毁; index.md 仍入 git) ----
@@ -608,8 +610,8 @@ ul_asset_broken_links() {
 }
 
 # Token occurrences in tracked + untracked-not-ignored text files:
-# file<TAB>count, plus an 'immutable' third column for plan/base/ (frozen
-# direction anchors). scripts/ (plugin-managed code) and binary files are not
+# file<TAB>count, plus an 'immutable' third column for plan package contracts
+# (plan/*/*/plan.md). scripts/ (plugin-managed code) and binary files are not
 # scanned. Untracked files are in scope: a reference created by the update
 # itself must be counted the same as an old one.
 ul_refscan() {
@@ -647,7 +649,7 @@ ul_refscan() {
     done
     [ "$n" -gt 0 ] || continue
     case "$rel" in
-      plan/base/*) printf '%s\t%s\timmutable\n' "$rel" "$n" ;;
+      plan/*/*/plan.md) printf '%s\t%s\timmutable\n' "$rel" "$n" ;;
       *) printf '%s\t%s\n' "$rel" "$n" ;;
     esac
   done

@@ -30,7 +30,7 @@ BR1="plan-$L1"
 OUT="$(bash "$WS/scripts/new-plan.sh" "claim target" --claim 7)"
 assert_output_contains "$OUT" "plan:$CID"
 assert_output_contains "$OUT" "(claimed)"
-compgen -G "$WS/plan/todo/$CID-*.md" >/dev/null || fail "claimed plan file missing"
+compgen -G "$WS/plan/todo/$CID-*" >/dev/null || fail "claimed plan package missing"
 grep -q "^| $CID |" "$WS/plan/index.md" || fail "claimed id missing from plan/index.md"
 
 # claiming the same id again refuses (todo file present)
@@ -42,19 +42,26 @@ NEXT="$(printf '%04d' 8)"
 OUT="$(bash "$WS/scripts/new-plan.sh" "plain next")"
 assert_output_contains "$OUT" "plan:$NEXT"
 
-# a DONE id refuses too (done file present)
-python3 - "$WS"/plan/todo/"$CID"-*.md <<'EOF'
+# a DONE id refuses too (done package present)
+PKG="$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -name "$CID-*" -print -quit)"
+fill_plan_package "$PKG" "$CID" "claim target" dev-plan
+bash "$WS/scripts/start-plan.sh" "$CID" >/dev/null
+python3 - "$PKG/progress.md" <<'EOF'
+from pathlib import Path
 import sys
-p = sys.argv[1]
-s = open(p).read().replace("<!-- Fill in when done: one-line conclusion", "conclusion: done probe")
-open(p, "w").write(s)
+p = Path(sys.argv[1])
+s = p.read_text().replace("- [ ] T01 [AC-1]", "- [x] T01 [AC-1]")
+s = s.replace("| AC-1 | repository check | pending | - |", "| AC-1 | repository check | pass | done probe |")
+s = s.replace("## Outcome\n\n- Pending.", "## Outcome\n\n- done probe")
+p.write_text(s)
 EOF
 bash "$WS/scripts/complete-plan.sh" "$CID" done "done probe" >/dev/null
 OUT2="$(bash "$WS/scripts/new-plan.sh" "claim done clash" --claim 7 2>&1 || true)"
 assert_output_contains "$OUT2" "plan:$CID already exists"
 
-# a bare index row (file removed from both dirs) refuses via the index check
-rm "$WS"/plan/done/"$CID"-*.md
+# a bare index row (package removed from both dirs) refuses via the index check
+DONE_PKG="$(find "$WS/plan/done" -mindepth 1 -maxdepth 1 -type d -name "$CID-*" -print -quit)"
+mv "$DONE_PKG" "$SB/removed-claim-package"
 OUT2="$(bash "$WS/scripts/new-plan.sh" "claim index clash" --claim 7 2>&1 || true)"
 assert_output_contains "$OUT2" "plan:$CID already exists"
 

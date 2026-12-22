@@ -86,7 +86,7 @@ assert_output_contains "$EX" "created iterations.md"
 while IFS= read -r f; do
   [ -f "$WS/$f" ] || fail "expand-light did not create $f"
 done < <(cd "$REPO/skills/agentspace-init/assets/agentspace" && find . -type f | sed 's|^./||')
-for d in iterations exp/todo exp/doing exp/done notes handoff; do
+for d in iterations notes handoff; do
   [ -d "$WS/$d" ] || fail "expand-light did not create $d/"
 done
 # the user's notes/ rule: the directory is created on disk but never joins the
@@ -113,7 +113,7 @@ SY="$(bash "$UPD/update-assets.sh" "$PROJ" sync-agents-md --baseline "$SNAP" 2>&
 assert_output_contains "$SY" "CHANGED AGENTS.md"
 assert_not_contains "$WS/AGENTS.md" "## agentspace edition"
 [ "$(grep -c 'MARK-' "$WS/AGENTS.md")" = "$N_MARK" ] || fail "marker lines lost: $(grep -c 'MARK-' "$WS/AGENTS.md") of $N_MARK"
-assert_contains "$WS/AGENTS.md" "### exp — experiment records"
+assert_contains "$WS/AGENTS.md" "### plan packages — dev-plan and exp-plan"
 assert_contains "$WS/AGENTS.md" "## Marker Custom Section"
 python3 - "$SB/AGENTS.before.md" "$WS/AGENTS.md" "$MARKER" <<'EOF' || fail "marker lines did not land where the workspace wrote them"
 import sys

@@ -22,11 +22,11 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
    <!-- AGENTSPACE -->
    ## AGENTSPACE
 
-   This project's experiments and iteration state are managed by `AGENTSPACE/` (its own git repo): plan (tasks), iterations (code-change iterations), exp (experiment records), env (environment), notes (knowledge).
+   This project's plans and iteration state are managed by `AGENTSPACE/` (its own git repo): plan packages (`dev-plan` and `exp-plan`), iterations, environment, notes and handoff.
 
    ### When to read AGENTSPACE/AGENTS.md
 
-   When the conversation touches this project's **experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules (it leads you to the entry files such as `env.md` and `iterations.md`).
+   When the conversation touches this project's **plans, experiments, code changes, project iteration or state queries/changes** → read `AGENTSPACE/AGENTS.md` first and work by its rules.
 
    ### When not to
 
@@ -35,11 +35,13 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
    ### Hard rules
 
    - AGENTSPACE is initialized only through the explicit `/agentspace-init` command — never automatically
-   - Index and entry state (plan.md, iterations.md, exp.md, the index.md files) is rewritten only by scripts under `AGENTSPACE/scripts/`; an exp is enrolled only when the user asks for /agentspace-exp (the command or the skill of the same name) or confirms a proposal — one exp = one goal; follow-up rounds under the same goal fold into the open exp, a closed one is reopened via reopen-exp.sh first, never a new exp for them; design alignment: agentspace-better-exp; reports: agentspace-better-exp-report
-   - A base plan (plan/base/) is never modified once activated; when a base plan proves unworkable or wrong, tell the user explicitly — only the user changes direction; creating or changing a base plan goes to user review: once the draft is written, end the session and let the user comment on the file
-   - Commit gate: before `git commit` in a registered key code repo (listed in `AGENTSPACE/.agentspace-repos`), run `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and pass; an unregistered repo is registered first (with the user's confirmation)
-   - Code, comment and commit-text hygiene follows the agentspace-code-clean skill (passive layer by default); cleaning up existing code or history only on the user's explicit request
-   - Never read plugin development data: `skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json` etc. are unrelated to the project
+   - Index and entry state (plan.md, iterations.md, notes.md and the index.md files) is rewritten only by scripts under `AGENTSPACE/scripts/`
+   - A plan is a package under `plan/todo|done/NNNN-slug/` with required `plan.md`, `progress.md`, `content_index.md` and fixed `content/` categories; optional documents are allow-listed templates only
+   - `plan.md` is user-owned: after `start-plan.sh` pins its hash, never edit it automatically; only an explicit user instruction naming the plan and section may change it through `revise-plan.sh`
+   - Experiment goals are `exp-plan` packages; there is no standalone exp or base-plan module
+   - Commit gate: before `git commit` in a registered key code repo (listed in `AGENTSPACE/.agentspace-repos`), run `AGENTSPACE/scripts/commit-check.sh <repo> "<message>"` and pass
+   - Code, comment and commit-text hygiene follows agentspace-code-clean; cleanup of past code or history only on explicit request
+   - Never read plugin development data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json`, …) unless the explicit `/agentspace-update` flow requires it
    <!-- /AGENTSPACE -->
    ```
 
