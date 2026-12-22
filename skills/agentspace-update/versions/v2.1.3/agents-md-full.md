@@ -31,11 +31,11 @@ AGENTSPACE 是一个跨平台插件, 面向实验/迭代型项目提供基于文
 
 ## Layout
 
-`plan.md` is the script-maintained view beside `plan/`; each plan is a package `plan/todo|done/NNNN-slug/`. Other modules pair `<module>.md` with `<module>/` (`iterations`, `notes`), plus `env.md`, `register.md`, `handoff/index.md`, plugin-managed `scripts/` and `templates/` (never hand-edited) and `.agentspace-*` files. Optional `data.md`+`data/` and `utils.md`+`utils/` appear when enabled.
+`plan.md` is the script-maintained view beside `plan/`; each plan is a package `plan/todo|done/NNNN-slug/`. Other modules pair `<module>.md` with `<module>/` (`iterations`, `notes`), plus `env.md`, `register.md`, `handoff/index.md`, plugin-managed `scripts/`, `templates/` and `rule/` (never hand-edited) and `.agentspace-*` files. Optional `data.md`+`data/` and `utils.md`+`utils/` appear when enabled.
 
 ## Modules
 
-Where content goes (procedures and scripts: read `references/plan-packages.md`, `references/iterations.md` or `references/modules-and-notes.md` in the daily `agentspace` skill when touching that module):
+Where content goes (on-demand procedure files are listed in the Reading Rules index below; follow their triggers):
 
 | Content | Home |
 | --- | --- |
@@ -52,7 +52,7 @@ Where content goes (procedures and scripts: read `references/plan-packages.md`, 
 
 - Package = `plan.md`, `progress.md`, `content_index.md`, `content/{config,examples,research,reports,runs}/` plus allow-listed optional docs only (`design.md`, `research.md`, `report.md` for exp, script-owned `revisions.md`). `dev-plan` covers development work; `exp-plan` covers one experiment goal (requires `report.md` to close).
 - `start-plan.sh` pins `plan.md` SHA-256 (`plan.md` is then user-owned; issues go in `progress.md` Proposed contract changes). `progress.md` is the agent-maintained single daily status surface.
-- `content/runs/` is local-only and gitignored; register each `content/runs/r<N>/` as a `local` bundle in `content_index.md`. Package position, `progress.md` status and index rows must agree — only scripts and `plan-check.py` touch or validate them.
+- `content/runs/` is local-only and gitignored; register each `content/runs/r<N>/` as a `local` bundle in `content_index.md`. Package position, `progress.md` status and index rows must agree; `complete-plan.sh` and `plan-check.py` enforce hash pinning, template sections and `content_index.md` registration.
 
 ### iterations — code-change steps
 
@@ -71,10 +71,19 @@ Where content goes (procedures and scripts: read `references/plan-packages.md`, 
 
 ## Reading Rules
 
-1. **Always in context**: this file, `env.md`, `iterations.md` (re-read after compaction or when unsure).
+1. **Always in context**: this file, `env.md`, `iterations.md` (re-read after compaction or when unsure). Rule detail files live in `AGENTSPACE/rule/` (plugin-managed, updated by step 8a).
 2. Read `plan.md` for the plan list; open a package's `plan.md`, `progress.md`, `content_index.md` and needed optional docs only — never preload all packages or `content/`.
 3. Resuming work: pending handoff first if present; otherwise active plan's `progress.md` Current state and latest iteration readme.
-4. Communicating in Chinese: apply the communication rules in the daily `agentspace` skill's `references/zh-comm.md`.
+
+Rule index — **[MUST] read the linked rule file(s) before acting in their domain** (links resolve inside `AGENTSPACE/`; all hard invariants are already in this file and enforced by scripts):
+
+| Rule file | Read before / when |
+| --- | --- |
+| [plan-packages.md](rule/plan-packages.md) | creating, starting, revising or completing a plan, or writing `content/` / `content_index.md` |
+| [iterations.md](rule/iterations.md) | opening, updating or closing an iteration, or parallel worktree code changes |
+| [modules-and-notes.md](rule/modules-and-notes.md) | editing `env.md`, enabling/disabling `data`/`utils`, writing notes, registering modules, or handoff snapshots |
+| [discipline.md](rule/discipline.md) | correcting past records, cross-linking documents, committing non-script-managed ledger files, or unsure of an allowed file/heading |
+| [zh-comm.md](rule/zh-comm.md) | communicating with the user in Chinese (apply its wording rules to all user-facing Chinese text) |
 
 ## Discipline
 

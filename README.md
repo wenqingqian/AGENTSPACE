@@ -130,7 +130,7 @@ benchmark/                                                               # Relea
 
 ## Lifecycle Hooks
 
-The plugin ships lightweight lifecycle hooks without touching your global host configuration (`~/.kimi-code/config.toml`, Codex or ZCode user hook files stay untouched):
+The plugin ships optional lightweight lifecycle hooks without touching your global host configuration. Hooks are convenience guardrails only — AGENTSPACE rules and hard invariants live in `AGENTSPACE/AGENTS.md` and `AGENTSPACE/rule/` and are checked by workspace scripts, so workspaces work the same with hooks disabled: (`~/.kimi-code/config.toml`, Codex or ZCode user hook files stay untouched):
 
 - **PreToolUse** — blocks direct file edits to script-maintained workspace files (`AGENTSPACE/plan.md`, `plan/index.md`, `iterations.md`, `iterations/index.md`, `notes.md`, `register.md`) and to started or completed plan package `plan.md` files, pointing you to the scripts or `progress.md` instead. Draft `plan.md` files before start and `progress.md` remain editable by the agent. It also blocks a plain `git commit` in a registered code repository when `commit-check.sh` is bypassed; ledger commits and repos outside the registry are unaffected.
 - **SessionStart** (`startup` / `resume` / `compact`) — injects a short run card (under 1,200 characters) with active plans, current step, next unchecked task, host branch and short commit, and whether the ledger has uncommitted changes. After context compaction it re-injects the current state card. It never runs when the workspace has no `AGENTSPACE/` ledger.
@@ -157,8 +157,8 @@ The plugin ships lightweight lifecycle hooks without touching your global host c
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
 
 - **v2.1.3** (2026-12-22)
-  - **Changed** — Smaller always-loaded workspace rules: the workspace guide drops repeated prose while keeping its structure and hard rules, and detailed procedures now live in on-demand reference files of the daily management skill that you only read when touching that module.
-  - **Changed** — New workspaces no longer put Chinese writing-style rules in the project-root `AGENTS.md`; Chinese sessions load them on demand from the skill reference. Existing project-root `AGENTS.md` files are not touched by updates.
+  - **Added** — Workspace rule files in `AGENTSPACE/rule/`: detailed module procedures and Chinese communication rules now live in five rule files generated inside the workspace at initialization and refreshed automatically on updates.
+  - **Changed** — Slimmer workspace rules guide with a clear rule index: `AGENTSPACE/AGENTS.md` keeps every hard rule in compact form and links each rule file in `AGENTSPACE/rule/` with an explicit "read when" trigger. It works across hosts without needing hooks. New project-root `AGENTS.md` files no longer carry the Chinese style rules section (existing root files are not touched by updates).
 
 - **v2.1.2** (2026-12-22)
   - **Added** — Stop hook across all three plugin formats: if a turn is about to end with uncommitted files in the `AGENTSPACE/` ledger, it gives one gentle reminder to commit agent-edited files by path (or explain why they stay uncommitted). It never commits on its own and never repeats for the same unchanged state.

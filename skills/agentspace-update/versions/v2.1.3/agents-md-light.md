@@ -23,7 +23,7 @@ light
 
 ## Layout
 
-`plan.md` is the script-maintained view beside `plan/todo|done/NNNN-slug/` packages. Plugin-managed `scripts/` and `templates/` are never hand-edited. Plan module only; `/agentspace-update` expands to full when more modules are needed. Full plan procedures: daily `agentspace` skill `references/plan-packages.md`.
+`plan.md` is the script-maintained view beside `plan/todo|done/NNNN-slug/` packages. Plugin-managed `scripts/`, `templates/` and `rule/` are never hand-edited. Plan module only; `/agentspace-update` expands to full when more modules are needed. Plan procedures: [plan-packages.md](rule/plan-packages.md).
 
 ## Modules
 
@@ -39,9 +39,17 @@ This workspace was created by `/agentspace-init-light` and holds the plan module
 
 ## Reading Rules
 
-1. **Always in context**: this file. Lost or unsure after compaction → re-read.
-2. Read `plan.md` for the plan list; open a package's `plan.md`, `progress.md`, `content_index.md` and only the optional documents the task needs. Never preload all packages.
-3. Folder contents and `references/plan-packages.md` in the daily `agentspace` skill are read on demand. Communicating in Chinese: follow that skill's `references/zh-comm.md`.
+1. **Always in context**: this file (re-read after compaction or when unsure). Rule detail files live in `AGENTSPACE/rule/`.
+2. Read `plan.md` for the plan list; open a package's `plan.md`, `progress.md`, `content_index.md` and needed optional docs only — never preload all packages.
+3. Folder contents are read on demand. **[MUST] Read the linked rule file before acting in its domain** (links resolve inside `AGENTSPACE/`; hard invariants stay in this file and are enforced by scripts):
+
+| Rule file | Read before / when |
+| --- | --- |
+| [plan-packages.md](rule/plan-packages.md) | creating, starting, revising or completing a plan, or writing `content/` / `content_index.md` |
+| [discipline.md](rule/discipline.md) | correcting records, cross-linking documents, committing agent-edited ledger files, or unsure of an allowed file/heading |
+| [zh-comm.md](rule/zh-comm.md) | communicating with the user in Chinese (apply its wording rules to user-facing Chinese text) |
+| [modules-and-notes.md](rule/modules-and-notes.md) | modules after full expansion (env, data/utils, notes, register, handoff unavailable in light until `/agentspace-update`) |
+| [iterations.md](rule/iterations.md) | iteration procedures after full expansion (module unavailable in light workspace until `/agentspace-update`) |
 
 ## Discipline
 

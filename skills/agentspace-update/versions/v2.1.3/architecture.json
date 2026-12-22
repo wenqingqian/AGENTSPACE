@@ -503,6 +503,52 @@
     "templates/plan-schema.json": {
       "type": "config",
       "managedBy": "plugin"
+    },
+    "rule/plan-packages.md": {
+      "type": "rule",
+      "managedBy": "plugin",
+      "sections": [
+        "Package anatomy",
+        "Scripts",
+        "Contract and progress ownership",
+        "Completion gates (script-enforced)",
+        "content/ and content_index.md"
+      ]
+    },
+    "rule/iterations.md": {
+      "type": "rule",
+      "managedBy": "plugin",
+      "sections": [
+        "Lifecycle and scripts",
+        "Readme anchor sections",
+        "Parallel worktrees (native host worktrees)"
+      ]
+    },
+    "rule/modules-and-notes.md": {
+      "type": "rule",
+      "managedBy": "plugin",
+      "sections": [
+        "env, data and utils",
+        "notes",
+        "register (custom modules)",
+        "handoff (session snapshots)"
+      ]
+    },
+    "rule/discipline.md": {
+      "type": "rule",
+      "managedBy": "plugin",
+      "sections": [
+        "Templates and allowed shapes",
+        "Cross-references and links",
+        "History corrections and milestones"
+      ]
+    },
+    "rule/zh-comm.md": {
+      "type": "rule",
+      "managedBy": "plugin",
+      "sections": [
+        "中文场景沟通"
+      ]
     }
   },
   "modules": [

@@ -45,6 +45,7 @@ cp "$FULL_ASSETS/.agentspace-whitelist" "$TARGET/.agentspace-whitelist"
 # Shared plugin-managed trees (full set — doctor [5] template contract etc.)
 cp -R "$FULL_ASSETS/scripts" "$TARGET/scripts"
 cp -R "$FULL_ASSETS/templates" "$TARGET/templates"
+cp -R "$FULL_ASSETS/rule" "$TARGET/rule"
 mkdir -p "$TARGET/plan/todo" "$TARGET/plan/done"
 # Git needs files to track empty directories
 touch "$TARGET/plan/todo/.gitkeep" "$TARGET/plan/done/.gitkeep"

@@ -160,6 +160,12 @@ ul_managed_files() {
     [ -f "$f" ] || continue
     printf 'templates/%s\n' "$(basename "$f")"
   done
+  if [ -d "$ASSETS/rule" ]; then
+    for f in "$ASSETS"/rule/*; do
+      [ -f "$f" ] || continue
+      printf 'rule/%s\n' "$(basename "$f")"
+    done
+  fi
   printf '%s\n' .gitignore
 }
 

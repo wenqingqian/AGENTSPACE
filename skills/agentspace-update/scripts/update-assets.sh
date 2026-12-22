@@ -138,7 +138,7 @@ cmd_replace() {
   # next update would misclassify user rules as managed text.
   n_marker="$(ul_gitignore_marker_count "$ASSETS/.gitignore")"
   [ "$n_marker" = "1" ] || as_die "asset .gitignore must carry the region marker exactly once (found $n_marker): $ASSETS/.gitignore"
-  for rel in scripts templates .gitignore; do
+  for rel in scripts templates rule .gitignore; do
     if [ -L "$WS/$rel" ]; then as_die "refusing to write through a symlink: $rel"; fi
   done
   for rel in $(ul_managed_files); do
