@@ -620,6 +620,32 @@ def validate_package(root, plan_dir, phase=None, final_status=None):
     for required in ("plan.md", "progress.md", "content_index.md"):
         if not (plan_dir / required).is_file():
             errors.append(f"{required}: required file missing")
+    runs_file = plan_dir / "runs.jsonl"
+    if runs_file.exists():
+        if not runs_file.is_file() or runs_file.is_symlink():
+            errors.append("runs.jsonl: must be a regular file")
+        else:
+            run_statuses = set(schema.get("run_statuses", ["keep", "discard", "crash", "timeout", "invalid"]))
+            seen_run_ids = set()
+            for lineno, raw in enumerate(read_text(runs_file).splitlines(), 1):
+                if not raw.strip():
+                    continue
+                try:
+                    rec = json.loads(raw)
+                except Exception:
+                    errors.append(f"runs.jsonl: line {lineno} is not valid JSON")
+                    continue
+                if not isinstance(rec, dict):
+                    errors.append(f"runs.jsonl: line {lineno} must be a JSON object")
+                    continue
+                rid = rec.get("run_id")
+                if not isinstance(rid, str) or not re.fullmatch(r"R\d+", rid):
+                    errors.append(f"runs.jsonl: line {lineno} run_id must match R-N")
+                elif rid in seen_run_ids:
+                    errors.append(f"runs.jsonl: duplicate run_id {rid}")
+                seen_run_ids.add(rid)
+                if rec.get("status") not in run_statuses:
+                    errors.append(f"runs.jsonl: line {lineno} invalid status {rec.get('status')!r}")
     kind, ac_ids = validate_contract(plan_dir / "plan.md", schema, plan_id, errors)
     if kind is not None:
         if kind == "exp-plan" and not (plan_dir / "report.md").is_file():

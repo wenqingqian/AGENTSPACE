@@ -155,6 +155,10 @@ The plugin ships optional lightweight lifecycle hooks without touching your glob
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
 
+- **v2.3.0** (2026-12-22)
+  - **Added** — Structured run records per plan (`runs.jsonl`): each experiment or code run can append one compact, git-tracked record with status (`keep` / `discard` / `crash` / `timeout` / `invalid`), metrics, config hash, commit range and artifact hashes, while bulky logs stay local in `content/runs/`.
+  - **Added** — Run query and view commands via `as.py`: `record-run` appends under lock and keeps the experiment plan's `Rounds` table up to date automatically (or with `--no-render` to leave existing rows alone); `list-runs`, `compare-runs`, `check-decision` and `render-rounds` read or render run history (`check-decision` only recommends; you decide).
+
 - **v2.2.1** (2026-12-22)
   - **Added** — Unified Python script core (`as.py`): starting plans, adding plan documents, registering modules and revising iteration summaries now run through one shared Python script core while keeping the exact same commands and options you already use.
   - **Added** — `as.py list-plans --json` lets tools and scripts read plan statuses and titles as structured JSON.

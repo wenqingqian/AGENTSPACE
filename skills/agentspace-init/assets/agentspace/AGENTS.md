@@ -41,7 +41,7 @@ Where content goes (on-demand procedure files are listed in the Reading Rules in
 | --- | --- |
 | Development or experiment plan | `plan.md` row + `plan/todo/NNNN-slug/` package |
 | Code-change step | `iterations.md` row + `iterations/iteration_NNNN/readme.md` (code anchor) |
-| Plan run artifacts | local-only `<package>/content/runs/r<N>/` (bundle row in `content_index.md`) + result note in `progress.md` |
+| Plan run records / artifacts | git-tracked `<package>/runs.jsonl` run records + local-only `<package>/content/runs/r<N>/` raw artifacts |
 | Plan config / examples / research / reports | package `content/` categories, registered in `content_index.md` |
 | How the project runs | `env.md` |
 | Transferable lesson | `notes/` + row in `notes.md` (Source required) |
@@ -52,7 +52,7 @@ Where content goes (on-demand procedure files are listed in the Reading Rules in
 
 - Package = `plan.md`, `progress.md`, `content_index.md`, `content/{config,examples,research,reports,runs}/` plus allow-listed optional docs only (`design.md`, `research.md`, `report.md` for exp, script-owned `revisions.md`). `dev-plan` covers development work; `exp-plan` covers one experiment goal (requires `report.md` to close).
 - `start-plan.sh` pins `plan.md` SHA-256 (`plan.md` is then user-owned; issues go in `progress.md` Proposed contract changes). `progress.md` is the agent-maintained single daily status surface.
-- `content/runs/` is local-only and gitignored; register each `content/runs/r<N>/` as a `local` bundle in `content_index.md`. Package position, `progress.md` status and index rows must agree; `complete-plan.sh` and `plan-check.py` enforce hash pinning, template sections and `content_index.md` registration.
+- Run records append to git-tracked `<package>/runs.jsonl` (`as.py record-run` / `compare-runs` / `check-decision` — see [plan-packages.md](rule/plan-packages.md)); `content/runs/` raw artifacts are local-only and gitignored (`content_index.md` bundle row `local`). For `exp-plan`, `progress.md` `## Rounds` is rendered from `runs.jsonl` (do not hand-edit its rows). Package position, `progress.md` status and index rows must agree.
 
 ### iterations — code-change steps
 

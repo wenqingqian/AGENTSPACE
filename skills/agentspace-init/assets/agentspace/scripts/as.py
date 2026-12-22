@@ -17,6 +17,9 @@ path-scoped ledger auto-commits and prints the manual commit command instead.
 """
 
 import datetime
+import hashlib
+import math
+import statistics
 import fcntl
 import json
 import os
@@ -716,10 +719,589 @@ def verb_list_plans(args):
             print(f"{it['id']} {it['kind']} {it['status']} {it['title']}")
 
 
+
+RUN_STATUSES = ("keep", "discard", "crash", "timeout", "invalid")
+
+
+def _reject_const(x):
+    raise ValueError(f"non-finite JSON constant not allowed: {x}")
+
+
+def plan_pkg_for(plan_arg):
+    pid = norm_id(plan_arg)
+    pkg = find_todo_pkg(pid)
+    if pkg is None:
+        done = AS_ROOT / "plan" / "done"
+        matches = [d for d in sorted(done.glob(f"{pid}-*")) if d.is_dir()] if done.is_dir() else []
+        if len(matches) > 1:
+            die(f"multiple done packages exist for plan:{pid}")
+        pkg = matches[0] if matches else None
+    if pkg is None:
+        die(f"plan:{pid} package not found under plan/todo or plan/done")
+    return pid, pkg
+
+
+def load_runs(path):
+    runs = []
+    if not Path(path).exists():
+        return runs
+    lines = read_text(path).splitlines()
+    for idx, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line, parse_constant=_reject_const)
+        except Exception as exc:
+            die(f"{Path(path).name} line {idx} is not valid JSON ({exc}) — refusing to touch corrupt ledger")
+        if not isinstance(obj, dict) or not isinstance(obj.get("run_id"), str) or obj.get("status") not in RUN_STATUSES:
+            die(f"{Path(path).name} line {idx} missing valid run_id or status — refusing to touch corrupt ledger")
+        runs.append(obj)
+    return runs
+
+
+def host_head_sha():
+    rc, out = git_out(["rev-parse", "HEAD"], cwd=AS_ROOT.parent, timeout=5)
+    return out if rc == 0 and out else None
+
+
+def parse_metrics_json(raw):
+    if raw is None:
+        die("--metrics is required (JSON object of numeric metric values)")
+    try:
+        obj = json.loads(raw, parse_constant=_reject_const)
+    except Exception as exc:
+        die(f"--metrics is not valid finite JSON: {exc}")
+    if not isinstance(obj, dict) or not obj:
+        die("--metrics must be a non-empty JSON object")
+    for k, v in obj.items():
+        if not isinstance(k, str) or not k.strip() or isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            die(f"--metrics value for {k!r} must be a finite number")
+    return obj
+
+
+def next_run_id(runs):
+    mx = 0
+    for r in runs:
+        m = re.fullmatch(r"R(\d+)", str(r.get("run_id", "")))
+        if m:
+            mx = max(mx, int(m.group(1)))
+    return f"R{mx + 1}"
+
+
+def format_run_for_round(rec):
+    cfg = str(rec.get("config") or "").strip()
+    if not cfg:
+        cfg = f"sha256:{str(rec.get('config_hash') or '')[:12]}"
+    change = str(rec.get("question") or rec.get("note") or "").strip() or rec["run_id"]
+    pm = rec.get("primary_metric") or ""
+    metrics = rec.get("metrics") or {}
+    if pm and pm in metrics:
+        res = f"{rec['status']}: {pm}={metrics[pm]}"
+    else:
+        res = str(rec.get("status"))
+    ev = f"runs.jsonl {rec['run_id']}"
+    if rec.get("result_commit"):
+        ev += f" @ {str(rec['result_commit'])[:12]}"
+    return "| " + " | ".join(cell(str(x)) for x in (rec["run_id"], change, cfg, res, ev)) + " |"
+
+
+def render_rounds_in_pkg(pkg):
+    progress = pkg / "progress.md"
+    if not progress.is_file():
+        return False
+    text = read_text(progress)
+    lines = text.splitlines()
+    h = None
+    for i, l in enumerate(lines):
+        if l.rstrip() == "## Rounds":
+            h = i
+            break
+    if h is None:
+        return False
+    end = len(lines)
+    for j in range(h + 1, len(lines)):
+        if lines[j].startswith("## "):
+            end = j
+            break
+    sec_lines = lines[h:end]
+    sep_idx = None
+    for k, l in enumerate(sec_lines):
+        if re.match(r"^\|[ :|-]+\|\s*$", l):
+            sep_idx = k
+            break
+    if sep_idx is None:
+        die(f"{progress}: Rounds table separator missing — refusing to render")
+    head_part = sec_lines[:sep_idx + 1]
+    runs = load_runs(pkg / "runs.jsonl")
+    new_rows = [format_run_for_round(r) for r in runs]
+    while head_part and head_part[-1].strip() != sec_lines[sep_idx] and head_part[-1].strip() == "":
+        head_part.pop()
+    new_sec = head_part + new_rows + [""]
+    # keep a single blank line before following ## heading
+    tail = lines[end:]
+    new_lines = lines[:h] + new_sec + tail
+    new_text = "\n".join(new_lines) + ("\n" if text.endswith("\n") else "")
+    if new_text == text:
+        return False
+    atomic_write(progress, new_text)
+    return True
+
+
+def verb_record_run(args):
+    import hashlib
+    pid_arg = ""
+    status = ""
+    metrics_raw = None
+    primary = ""
+    question = ""
+    config_text = ""
+    config_file = ""
+    hypothesis = None
+    seed = None
+    parent_commit = None
+    result_commit = None
+    duration = None
+    note = ""
+    run_id_arg = ""
+    artifacts = []
+    no_commit = False
+    no_render = False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--status", "--metrics", "--primary-metric", "--question", "--change", "--config", "--config-file",
+                 "--hypothesis-id", "--seed", "--parent-commit", "--result-commit", "--duration", "--note", "--run-id"):
+            if i + 1 >= len(args):
+                die(f"{a} needs a value")
+            val = args[i + 1]
+            if a == "--status":
+                status = val
+            elif a == "--metrics":
+                metrics_raw = val
+            elif a == "--primary-metric":
+                primary = val
+            elif a in ("--question", "--change"):
+                question = val
+            elif a == "--config":
+                config_text = val
+            elif a == "--config-file":
+                config_file = val
+            elif a == "--hypothesis-id":
+                hypothesis = val
+            elif a == "--seed":
+                if not re.fullmatch(r"-?\d+", val):
+                    die("--seed must be an integer")
+                seed = int(val)
+            elif a == "--parent-commit":
+                parent_commit = val
+            elif a == "--result-commit":
+                result_commit = val
+            elif a == "--duration":
+                try:
+                    duration = float(val)
+                except ValueError:
+                    die("--duration must be a number")
+                if not math.isfinite(duration) or duration < 0:
+                    die("--duration must be a non-negative finite number")
+            elif a == "--note":
+                note = val
+            elif a == "--run-id":
+                run_id_arg = val
+            i += 2
+            continue
+        if a == "--artifact":
+            if i + 1 >= len(args):
+                die("--artifact needs a path")
+            artifacts.append(args[i + 1])
+            i += 2
+            continue
+        if a == "--no-commit":
+            no_commit = True
+            i += 1
+            continue
+        if a == "--no-render":
+            no_render = True
+            i += 1
+            continue
+        if not pid_arg:
+            pid_arg = a
+            i += 1
+            continue
+        die(f"unknown argument for record-run: {a}")
+
+    if not pid_arg:
+        die("Usage: record-run <plan-id> --status <s> --metrics '<json>' --primary-metric <name> [--note ...]")
+    if status not in RUN_STATUSES:
+        die(f"--status must be one of {'|'.join(RUN_STATUSES)}: {status}")
+    metrics = parse_metrics_json(metrics_raw)
+    if not primary or primary not in metrics:
+        die(f"--primary-metric must name a key present in --metrics (got {primary!r})")
+    note_clean = note.replace("\n", " ").replace("\r", " ").strip()
+    if not note_clean:
+        die("--note is required (one-line lesson, config summary or failure signature)")
+    if hypothesis is not None and hypothesis and not re.fullmatch(r"H\d+", hypothesis):
+        die(f"--hypothesis-id must match H-N: {hypothesis}")
+    if run_id_arg and not re.fullmatch(r"R\d+", run_id_arg):
+        die(f"--run-id must match R-N: {run_id_arg}")
+    q_clean = (question or note_clean).replace("\n", " ").replace("\r", " ").strip()
+
+    if config_file:
+        cf = Path(config_file)
+        if not cf.is_absolute():
+            if not cf.is_file():
+                alt = Path.cwd() / config_file
+                cf = alt if alt.is_file() else Path.cwd() / config_file
+        if not cf.is_file():
+            die(f"--config-file not found: {config_file}")
+        raw_cfg = cf.read_bytes()
+        config_hash = hashlib.sha256(raw_cfg).hexdigest()
+        if not config_text:
+            config_text = cf.name
+    else:
+        raw_cfg = config_text.encode("utf-8")
+        config_hash = hashlib.sha256(raw_cfg).hexdigest()
+
+    pid, pkg = plan_pkg_for(pid_arg)
+    art_entries = []
+    for art in artifacts:
+        cand = Path(art)
+        if not cand.is_absolute():
+            p_ws = AS_ROOT.parent / art
+            p_pkg = pkg / art
+            cand = p_ws if p_ws.exists() else (p_pkg if p_pkg.exists() else p_ws)
+        if not cand.exists():
+            die(f"--artifact path does not exist: {art}")
+        real = cand.resolve()
+        try:
+            rel_ws = real.relative_to(AS_ROOT.resolve()).as_posix()
+        except ValueError:
+            die(f"--artifact must stay inside the workspace (AGENTSPACE/): {art}")
+        sha = None
+        if real.is_file():
+            if real.stat().st_size > 5 * 1024 * 1024:
+                die(f"--artifact file larger than 5 MB; record a summary hash instead: {art}")
+            sha = hashlib.sha256(real.read_bytes()).hexdigest()
+        elif not real.is_dir():
+            die(f"--artifact is neither a regular file nor directory: {art}")
+        art_entries.append({"path": rel_ws, "sha256": sha})
+
+    if parent_commit is None:
+        parent_commit = host_head_sha()
+    if result_commit is None:
+        result_commit = parent_commit
+
+    runs_jsonl = pkg / "runs.jsonl"
+    progress = pkg / "progress.md"
+    rel_jsonl = runs_jsonl.relative_to(AS_ROOT).as_posix()
+    rel_progress = progress.relative_to(AS_ROOT).as_posix()
+
+    with LockGuard():
+        runs = load_runs(runs_jsonl)
+        run_id = run_id_arg or next_run_id(runs)
+        if any(r.get("run_id") == run_id for r in runs):
+            die(f"run_id already exists in {rel_jsonl}: {run_id}")
+        rec = {
+            "run_id": run_id,
+            "plan_id": pid,
+            "hypothesis_id": hypothesis or None,
+            "parent_commit": parent_commit,
+            "result_commit": result_commit,
+            "config": config_text if config_text else None,
+            "config_hash": config_hash,
+            "seed": seed,
+            "status": status,
+            "metrics": metrics,
+            "primary_metric": primary,
+            "duration_s": duration,
+            "artifacts": art_entries,
+            "note": note_clean,
+            "question": q_clean,
+            "ts": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        line = json.dumps(rec, ensure_ascii=False, sort_keys=True)
+        # append-only single-line write guarded by flock on the file + workspace lock
+        fd = os.open(str(runs_jsonl), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            os.write(fd, (line + "\n").encode("utf-8"))
+            os.fsync(fd)
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
+        changed_progress = False if no_render else render_rounds_in_pkg(pkg)
+        print(f"{run_id} recorded ({status}, {primary}={metrics[primary]}) → {rel_jsonl}")
+        commit_paths = [rel_jsonl] + ([rel_progress] if changed_progress else [])
+        commit_transition(f"run: record {run_id} for plan:{pid}", commit_paths, no_commit=no_commit)
+
+
+def filter_metric_runs(runs, metric_name):
+    out = []
+    for r in runs:
+        v = (r.get("metrics") or {}).get(metric_name)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+            out.append((r, float(v)))
+    return out
+
+
+def resolve_metric(runs, metric_name):
+    if metric_name:
+        return metric_name
+    for r in reversed(runs):
+        pm = r.get("primary_metric")
+        if isinstance(pm, str) and pm:
+            return pm
+    return None
+
+
+def verb_list_runs(args):
+    rest = []
+    status_filter = ""
+    json_out = False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--status":
+            if i + 1 >= len(args):
+                die("--status needs a value")
+            status_filter = args[i + 1]
+            if status_filter not in RUN_STATUSES:
+                die(f"--status must be one of {'|'.join(RUN_STATUSES)}")
+            i += 2
+        elif a == "--json":
+            json_out = True
+            i += 1
+        elif not rest:
+            rest.append(a)
+            i += 1
+        else:
+            die(f"unknown argument for list-runs: {a}")
+    if not rest:
+        die("Usage: list-runs <plan-id> [--status <s>] [--json]")
+    pid, pkg = plan_pkg_for(rest[0])
+    runs = load_runs(pkg / "runs.jsonl")
+    if status_filter:
+        runs = [r for r in runs if r.get("status") == status_filter]
+    if json_out:
+        print(json.dumps({"plan_id": pid, "runs": runs}, ensure_ascii=False))
+        return
+    if not runs:
+        print(f"no runs recorded for plan:{pid}")
+        return
+    for r in runs:
+        pm = r.get("primary_metric") or ""
+        val = (r.get("metrics") or {}).get(pm, "")
+        print(f"{r['run_id']} {r['status']} {pm}={val} seed={r.get('seed')} note={r.get('note', '')}")
+
+
+def verb_compare_runs(args):
+    rest = []
+    metric_name = ""
+    direction = "higher"
+    baseline_id = ""
+    json_out = False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--metric", "--direction", "--baseline"):
+            if i + 1 >= len(args):
+                die(f"{a} needs a value")
+            if a == "--metric":
+                metric_name = args[i + 1]
+            elif a == "--direction":
+                direction = args[i + 1]
+            else:
+                baseline_id = args[i + 1]
+            i += 2
+        elif a == "--json":
+            json_out = True
+            i += 1
+        elif not rest:
+            rest.append(a)
+            i += 1
+        else:
+            die(f"unknown argument for compare-runs: {a}")
+    if not rest:
+        die("Usage: compare-runs <plan-id> [--metric <name>] [--direction higher|lower] [--baseline <run_id>] [--json]")
+    if direction not in ("higher", "lower"):
+        die("--direction must be higher or lower")
+    pid, pkg = plan_pkg_for(rest[0])
+    runs = load_runs(pkg / "runs.jsonl")
+    metric = resolve_metric(runs, metric_name)
+    pairs = filter_metric_runs(runs, metric) if metric else []
+    if not pairs or metric is None:
+        if json_out:
+            print(json.dumps({"plan_id": pid, "metric": metric, "runs": [], "best_run_id": None}, ensure_ascii=False))
+        else:
+            print(f"no runs with numeric metric available for plan:{pid}")
+        return
+    baseline = None
+    if baseline_id:
+        for r, v in pairs:
+            if r["run_id"] == baseline_id:
+                baseline = v
+                break
+        if baseline is None:
+            die(f"--baseline run not found with metric {metric}: {baseline_id}")
+    else:
+        baseline = pairs[0][1]
+    sign = 1.0 if direction == "higher" else -1.0
+    vals = [v for _, v in pairs]
+    best_val = (max if direction == "higher" else min)(vals)
+    best_ids = [r["run_id"] for r, v in pairs if v == best_val]
+    rows_out = []
+    for r, v in pairs:
+        rows_out.append({"run_id": r["run_id"], "status": r["status"], "value": v,
+                         "delta_vs_baseline": (v - baseline) * sign, "seed": r.get("seed")})
+    summary = {
+        "plan_id": pid, "metric": metric, "direction": direction,
+        "count": len(pairs), "mean": statistics.mean(vals),
+        "std": statistics.pstdev(vals) if len(vals) > 1 else 0.0,
+        "min": min(vals), "max": max(vals),
+        "baseline_value": baseline, "best_value": best_val, "best_run_ids": best_ids,
+        "runs": rows_out,
+    }
+    if json_out:
+        print(json.dumps(summary, ensure_ascii=False))
+        return
+    print(f"metric={metric} direction={direction} count={len(pairs)} mean={summary['mean']:.6g} std={summary['std']:.6g} best={best_val:.6g} ({', '.join(best_ids)})")
+    for row in rows_out:
+        print(f"  {row['run_id']} {row['status']} value={row['value']:.6g} delta_vs_baseline={row['delta_vs_baseline']:+.6g}")
+
+
+def verb_check_decision(args):
+    rest = []
+    baseline_id = ""
+    metric_name = ""
+    direction = "higher"
+    min_seeds = 1
+    min_delta = 0.0
+    json_out = False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--baseline", "--metric", "--direction", "--min-seeds", "--min-delta"):
+            if i + 1 >= len(args):
+                die(f"{a} needs a value")
+            val = args[i + 1]
+            if a == "--baseline":
+                baseline_id = val
+            elif a == "--metric":
+                metric_name = val
+            elif a == "--direction":
+                direction = val
+            elif a == "--min-seeds":
+                if not val.isdigit() or int(val) < 1:
+                    die("--min-seeds must be a positive integer")
+                min_seeds = int(val)
+            else:
+                try:
+                    min_delta = float(val)
+                except ValueError:
+                    die("--min-delta must be a number")
+                if not math.isfinite(min_delta):
+                    die("--min-delta must be finite")
+            i += 2
+        elif a == "--json":
+            json_out = True
+            i += 1
+        elif not rest:
+            rest.append(a)
+            i += 1
+        else:
+            die(f"unknown argument for check-decision: {a}")
+    if not rest or not baseline_id:
+        die("Usage: check-decision <plan-id> --baseline <run_id> [--metric <name>] [--direction higher|lower] [--min-seeds N] [--min-delta X] [--json]")
+    if direction not in ("higher", "lower"):
+        die("--direction must be higher or lower")
+    pid, pkg = plan_pkg_for(rest[0])
+    runs = load_runs(pkg / "runs.jsonl")
+    metric = resolve_metric(runs, metric_name)
+    reasons = []
+    base_val = None
+    base_idx = None
+    for idx, r in enumerate(runs):
+        if r.get("run_id") == baseline_id:
+            base_idx = idx
+            v = (r.get("metrics") or {}).get(metric) if metric else None
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+                base_val = float(v)
+            break
+    candidates = []
+    cand_seeds = set()
+    if base_idx is not None and metric:
+        for r in runs[base_idx + 1:]:
+            if r.get("status") != "keep":
+                continue
+            v = (r.get("metrics") or {}).get(metric)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+                candidates.append((r["run_id"], float(v)))
+                if r.get("seed") is not None:
+                    cand_seeds.add(r.get("seed"))
+    verdict = "inconclusive"
+    cand_mean = None
+    cand_std = None
+    delta = None
+    sign = 1.0 if direction == "higher" else -1.0
+    if metric is None:
+        reasons.append("no metric specified or present on baseline runs")
+    elif base_val is None:
+        reasons.append(f"baseline run {baseline_id} not found or lacks numeric metric {metric}")
+    elif not candidates:
+        reasons.append(f"no keep runs after baseline {baseline_id} carrying numeric metric {metric}")
+    else:
+        vals = [v for _, v in candidates]
+        cand_mean = statistics.mean(vals)
+        cand_std = statistics.pstdev(vals) if len(vals) > 1 else 0.0
+        delta = (cand_mean - base_val) * sign
+        eff_seeds = len(cand_seeds) if cand_seeds else len(vals)
+        if eff_seeds < min_seeds:
+            verdict = "inconclusive"
+            reasons.append(f"candidate seed/sample count {eff_seeds} below required min_seeds {min_seeds}")
+        elif delta >= min_delta and delta > 0:
+            verdict = "adopt"
+            reasons.append(f"candidate mean improves over baseline by {delta:.6g} (>= min_delta {min_delta}) across {eff_seeds} sample(s)/seed(s)")
+        elif delta < 0:
+            verdict = "reject"
+            reasons.append(f"candidate mean is worse than baseline by {abs(delta):.6g}")
+        else:
+            verdict = "inconclusive"
+            reasons.append(f"improvement {delta:.6g} below required min_delta {min_delta}; rerun with more seeds or different change")
+    out = {
+        "plan_id": pid, "metric": metric, "direction": direction, "verdict": verdict,
+        "baseline_run_id": baseline_id, "baseline_value": base_val,
+        "candidate_run_ids": [rid for rid, _ in candidates],
+        "candidate_mean": cand_mean, "candidate_std": cand_std, "delta": delta,
+        "min_seeds": min_seeds, "min_delta": min_delta, "reasons": reasons,
+        "note": "recommendation only — final decision stays with the user",
+    }
+    if json_out:
+        print(json.dumps(out, ensure_ascii=False))
+        return
+    print(f"verdict: {verdict} (metric={metric} direction={direction} baseline={base_val} candidate_mean={cand_mean} delta={delta})")
+    for rs in reasons:
+        print(f"  - {rs}")
+
+
+def verb_render_rounds(args):
+    no_commit = "--no-commit" in args
+    rest = [a for a in args if a != "--no-commit"]
+    if len(rest) != 1:
+        die("Usage: render-rounds <plan-id> [--no-commit]")
+    pid, pkg = plan_pkg_for(rest[0])
+    with LockGuard():
+        changed = render_rounds_in_pkg(pkg)
+    if changed:
+        rel_progress = (pkg / "progress.md").relative_to(AS_ROOT).as_posix()
+        print(f"Rounds rendered from runs.jsonl → {rel_progress}")
+        commit_transition(f"progress: render Rounds from runs for plan:{pid}", [rel_progress], no_commit=no_commit)
+    else:
+        print("runs table unchanged")
+
+
 def main():
     argv = sys.argv[1:]
     if len(argv) < 1 or argv[0] in ("-h", "--help"):
-        sys.stderr.write("Usage: as.py <start-plan|add-plan-doc|register-module|revise-iteration|list-plans> ...\n")
+        sys.stderr.write("Usage: as.py <start-plan|add-plan-doc|register-module|revise-iteration|list-plans|record-run|list-runs|compare-runs|check-decision|render-rounds> ...\n")
         return 2 if argv and argv[0] not in ("-h", "--help") else 0
     verb = argv[0]
     rest = argv[1:]
@@ -729,6 +1311,11 @@ def main():
         "register-module": verb_register_module,
         "revise-iteration": verb_revise_iteration,
         "list-plans": verb_list_plans,
+        "record-run": verb_record_run,
+        "list-runs": verb_list_runs,
+        "compare-runs": verb_compare_runs,
+        "check-decision": verb_check_decision,
+        "render-rounds": verb_render_rounds,
     }
     fn = handlers.get(verb)
     if fn is None:

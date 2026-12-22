@@ -37,3 +37,16 @@ AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "one-line resul
 - Categories are fixed: `config`, `examples`, `research`, `reports` (Git column `tracked`) and `runs` (Git column `local`, local-only and gitignored). Keep `Categories` table identical to template.
 - One directory per run under `content/runs/r1/`, `r2/`, … holding inputs and outputs together; raw run files never enter ledger git. Never write run outputs into `iterations/`.
 - Register every file or bundle in `content_index.md` `## Entries` (`Path | Purpose | Source | Writer | Git | Status`): Path starts with `content/<category>/`, directory bundles end with `/` (registering `content/runs/r1/` covers its files), `Writer` is `user`/`agent`/`script`, `Git` is `tracked` or `local` matching category, `Status` is `active`/`superseded`/`generated`. Unregistered files make `plan-check.py` fail completion validation; never register `.gitkeep`.
+
+## runs.jsonl run records (tracked) and generated Rounds
+
+- Each package may hold git-tracked `runs.jsonl` (one JSON object per line; `new-plan.sh` seeds an empty file; created on demand for older packages). Raw run logs stay local-only in `content/runs/`; `runs.jsonl` holds compact metrics, config hashes, commits and artifact sha256 hashes and IS committed to ledger git. Transition verbs use `python3 AGENTSPACE/scripts/as.py` (all accept `--no-commit` on `record-run` / `render-rounds`):
+  ```bash
+  python3 AGENTSPACE/scripts/as.py record-run <plan-id> --status keep|discard|crash|timeout|invalid --metrics '{"loss":1.2}' --primary-metric loss [--seed N] [--question "..."] [--config "..." | --config-file path] [--hypothesis-id H1] [--artifact content/runs/r1/out.log] [--no-render] --note "one-line lesson"
+  python3 AGENTSPACE/scripts/as.py list-runs <plan-id> [--status keep] [--json]
+  python3 AGENTSPACE/scripts/as.py compare-runs <plan-id> [--metric loss] [--direction lower] [--baseline R1] [--json]
+  python3 AGENTSPACE/scripts/as.py check-decision <plan-id> --baseline R1 [--metric loss] [--direction lower] [--min-seeds 2] [--min-delta 0] [--json]
+  python3 AGENTSPACE/scripts/as.py render-rounds <plan-id> [--no-commit]
+  ```
+- `record-run` assigns `run_id` `R1`, `R2`… (or explicit unused `R-N`), computes `config_hash` (sha256 of config text/file bytes), hashes artifact files (`--artifact` inside workspace; ≤5 MB per file) and appends one JSON line under lock, then auto-commits `runs.jsonl` (and `progress.md` for exp). `--metrics` values must be finite numbers and `--primary-metric` must be a key of `--metrics`; `--note` is required.
+- For `exp-plan`, `progress.md` `## Rounds` is a generated read-only view from `runs.jsonl` (`R-N` id, question, config label/hash, status+metric result, `runs.jsonl <run_id>` evidence — never local-only `content/runs/` paths so fresh clones pass validation). Rebuild it with `as.py render-rounds`; pass `--no-render` to `record-run` to append without touching existing Rounds rows. Do not hand-edit generated rows. `check-decision` only recommends `adopt` / `reject` / `inconclusive` with reasons (final decision stays with the user; never auto-resets code or edits `plan.md`).

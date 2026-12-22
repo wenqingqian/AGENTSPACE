@@ -31,7 +31,7 @@ light
 
 - Package = `plan.md`, `progress.md`, `content_index.md`, `content/{config,examples,research,reports,runs}/` plus allow-listed docs only. `dev-plan` = development work; `exp-plan` = one experiment goal (needs `report.md` to close).
 - `start-plan.sh` validates and pins `plan.md` SHA-256; after start never edit `plan.md` directly (user-directed section changes only via `revise-plan.sh`). `progress.md` is the agent-maintained single daily progress surface.
-- `content/runs/` is local-only and gitignored (`content/runs/r<N>/` bundle row in `content_index.md`, Git `local`). Package position, `progress.md` status and index rows must agree; scripts/plan-check.py maintain and validate them.
+- Run records go in git-tracked `<package>/runs.jsonl` (`as.py record-run`, see [plan-packages.md](rule/plan-packages.md)); raw `content/runs/` artifacts stay local-only. Package position, `progress.md` status and index rows must agree.
 
 ### Uninitialized modules (light workspace)
 

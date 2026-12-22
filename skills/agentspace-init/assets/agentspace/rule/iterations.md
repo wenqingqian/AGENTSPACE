@@ -23,3 +23,5 @@ AGENTSPACE/scripts/revise-iteration.sh <id> [--summary "…"] [--result "…"] -
 
 - Use host native worktrees. For an embedded host repo (ledger inside code repo) add `worktrees/` to its `.gitignore` before creating worktrees.
 - A worktree checkout has no `AGENTSPACE/` of its own: call ledger scripts and `commit-check.sh` through the project root holding the ledger. Merge back as one squash commit per repo per plan after absorbing mainline and re-running tests; record squash SHAs in `Result`. Scripts handle their own internal `.scripts.lock` locking automatically; never create `.locks/` or resource lock folders by hand.
+
+Run records for plan experiments go in git-tracked `<package>/runs.jsonl` via `as.py record-run`; raw iteration experiment outputs stay in the parent plan's local-only `content/runs/`.

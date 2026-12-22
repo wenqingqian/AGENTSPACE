@@ -60,6 +60,7 @@ PKG_REL="plan/todo/${ID}-${SLUG}"
 PKG="$AS_ROOT/$PKG_REL"
 PKG_TMP="$AS_TMPDIR/${ID}-${SLUG}"
 mkdir -p "$PKG_TMP/content"
+: > "$PKG_TMP/runs.jsonl"
 PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
   as_fill_template "$AS_ROOT/templates/$PLAN_TMPL" "$PKG_TMP/plan.md"
 PH_ID="$ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \

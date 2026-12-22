@@ -1,7 +1,13 @@
 {
   "schema": "agentspace.plan-schema/v2",
   "version": 2,
-  "statuses": ["todo", "active", "done", "failed", "abandoned"],
+  "statuses": [
+    "todo",
+    "active",
+    "done",
+    "failed",
+    "abandoned"
+  ],
   "allowed_root_markdown": [
     "plan.md",
     "progress.md",
@@ -9,7 +15,8 @@
     "design.md",
     "research.md",
     "report.md",
-    "revisions.md"
+    "revisions.md",
+    "runs.jsonl"
   ],
   "content_categories": [
     {
@@ -44,13 +51,48 @@
     }
   ],
   "tables": {
-    "acceptance": ["ID", "Criterion", "Verification"],
-    "hypotheses": ["ID", "Hypothesis", "Falsification"],
-    "decision_rules": ["Outcome", "Criterion", "Action"],
-    "verification": ["AC", "Check", "Result", "Evidence"],
-    "rounds": ["Round", "Change / question", "Config", "Result", "Evidence"],
-    "categories": ["Category", "Policy", "Git", "Retention"],
-    "entries": ["Path", "Purpose", "Source", "Writer", "Git", "Status"]
+    "acceptance": [
+      "ID",
+      "Criterion",
+      "Verification"
+    ],
+    "hypotheses": [
+      "ID",
+      "Hypothesis",
+      "Falsification"
+    ],
+    "decision_rules": [
+      "Outcome",
+      "Criterion",
+      "Action"
+    ],
+    "verification": [
+      "AC",
+      "Check",
+      "Result",
+      "Evidence"
+    ],
+    "rounds": [
+      "Round",
+      "Change / question",
+      "Config",
+      "Result",
+      "Evidence"
+    ],
+    "categories": [
+      "Category",
+      "Policy",
+      "Git",
+      "Retention"
+    ],
+    "entries": [
+      "Path",
+      "Purpose",
+      "Source",
+      "Writer",
+      "Git",
+      "Status"
+    ]
   },
   "kinds": {
     "dev-plan": {
@@ -122,7 +164,10 @@
       ]
     }
   },
-  "content_index_sections": ["Categories", "Entries"],
+  "content_index_sections": [
+    "Categories",
+    "Entries"
+  ],
   "optional_docs": {
     "design.md": {
       "schema": "agentspace.design/v2",
@@ -153,7 +198,16 @@
     "revisions.md": {
       "schema": "agentspace.revisions/v2",
       "template": "plan-revisions.md",
-      "sections": ["Revisions"]
+      "sections": [
+        "Revisions"
+      ]
     }
-  }
+  },
+  "run_statuses": [
+    "keep",
+    "discard",
+    "crash",
+    "timeout",
+    "invalid"
+  ]
 }
