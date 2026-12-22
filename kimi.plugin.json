@@ -1,6 +1,6 @@
 {
   "name": "agentspace",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Git-managed agent workspace for experiment-driven projects with explicit setup, indexed plans and iterations, reusable utilities, environment tracking, and persistent notes.",
   "author": {
     "name": "wenqingqian",
@@ -26,8 +26,13 @@
     },
     {
       "event": "SessionStart",
-      "matcher": "startup|resume",
+      "matcher": "startup|resume|compact",
       "command": "python3 \"${KIMI_PLUGIN_ROOT}/hooks/agentspace_hook.py\" session-start",
+      "timeout": 10
+    },
+    {
+      "event": "Stop",
+      "command": "python3 \"${KIMI_PLUGIN_ROOT}/hooks/agentspace_hook.py\" stop",
       "timeout": 10
     }
   ],

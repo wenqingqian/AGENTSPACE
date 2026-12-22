@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Lifecycle hook runtime for AGENTSPACE plugin packages.
 
-Subcommands: pre-tool-use | session-start
-Reads one hook JSON payload on stdin. Denials exit 2 with stderr text and empty
-stdout (portable across plugin hook runners); SessionStart context uses
-hookSpecificOutput with hookEventName and additionalContext. Any internal error
-or ambiguous shell command allows the operation (exit 0, no output).
+Subcommands: pre-tool-use | session-start | stop
+Reads one hook JSON payload on stdin. Denials (and the single Stop reminder)
+exit 2 with stderr text and empty stdout; SessionStart context uses
+hookSpecificOutput with hookEventName and additionalContext. Stop never commits
+or edits files: it only nudges once per unchanged dirty ledger state and exits 0
+when stop_hook_active is set. Any internal error allows the action (exit 0).
 """
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,6 +17,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 
 VIEW_FILES = {
     "plan.md",
@@ -281,7 +284,8 @@ def session_start(payload):
     if ws is None or marker_disabled(ws):
         return
     proj = ws.parent
-    lines = ["AGENTSPACE session run card (read AGENTSPACE/AGENTS.md rules before state changes):"]
+    head_line = "AGENTSPACE post-compaction run card (read AGENTSPACE/AGENTS.md rules before state changes):" if payload.get("source") == "compact" else "AGENTSPACE session run card (read AGENTSPACE/AGENTS.md rules before state changes):"
+    lines = [head_line]
     active_found = 0
     todo_dir = ws / "plan" / "todo"
     if todo_dir.is_dir():
@@ -329,8 +333,49 @@ def session_start(payload):
     }, ensure_ascii=False))
 
 
+def stop(payload):
+    active = payload.get("stop_hook_active", payload.get("stopHookActive", False))
+    if active is True or (isinstance(active, str) and active.lower() in ("1", "true", "yes")):
+        return
+    cwd = payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.environ.get("ZCODE_PROJECT_DIR") or os.getcwd()
+    ws = find_workspace_from_cwd(cwd)
+    if ws is None or marker_disabled(ws) or not (ws / ".git").exists():
+        return
+    dirty_out = run_quiet(["git", "-C", str(ws), "status", "--porcelain", "--untracked-files=all"], ws, timeout=3)
+    if not dirty_out:
+        return
+    dirty_lines = [l for l in dirty_out.splitlines() if l.strip()]
+    head = run_quiet(["git", "-C", str(ws), "rev-parse", "HEAD"], ws, timeout=2) or "unborn"
+    sig = hashlib.sha256(("\n".join([head] + sorted(dirty_lines))).encode("utf-8")).hexdigest()[:20]
+    session_id = str(payload.get("session_id") or payload.get("sessionId") or "default")
+    guard_key = hashlib.sha256(f"{ws}|{session_id}".encode("utf-8")).hexdigest()[:24]
+    state_dir = Path(os.environ.get("AGENTSPACE_HOOK_STATE_DIR") or tempfile.gettempdir())
+    guard_path = state_dir / f"agentspace-stop-{guard_key}.json"
+    try:
+        if guard_path.is_file() and json.loads(guard_path.read_text(encoding="utf-8")).get("sig") == sig:
+            return
+    except Exception:
+        pass
+    shown = ", ".join(l[3:].strip()[:40] for l in dirty_lines[:3])
+    reason = (
+        f"AGENTSPACE ledger has {len(dirty_lines)} uncommitted file(s) ({shown}). "
+        "Transition scripts auto-commit their own paths; commit agent-edited ledger files "
+        "(progress.md, notes, env.md) by path when they belong to finished work. "
+        "If these edits are intentionally left uncommitted, say so briefly and finish."
+    )
+    try:
+        state_dir.mkdir(parents=True, exist_ok=True)
+        tmp = guard_path.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"sig": sig}), encoding="utf-8")
+        os.replace(tmp, guard_path)
+    except OSError:
+        pass
+    sys.stderr.write(reason + "\n")
+    sys.exit(2)
+
+
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ("pre-tool-use", "session-start"):
+    if len(sys.argv) != 2 or sys.argv[1] not in ("pre-tool-use", "session-start", "stop"):
         return 0
     if hooks_disabled_env():
         return 0
@@ -346,6 +391,8 @@ def main():
     try:
         if sys.argv[1] == "pre-tool-use":
             pre_tool_use(payload)
+        elif sys.argv[1] == "stop":
+            stop(payload)
         else:
             session_start(payload)
     except SystemExit:

@@ -59,21 +59,29 @@ assert "hooks" not in json.loads((repo / ".zcode-plugin/plugin.json").read_text(
 
 sources = {
     "kimi": {"PreToolUse": [h["command"] for h in kimi_manifest["hooks"] if h["event"] == "PreToolUse"],
-             "SessionStart": [h["command"] for h in kimi_manifest["hooks"] if h["event"] == "SessionStart"]},
+             "SessionStart": [h["command"] for h in kimi_manifest["hooks"] if h["event"] == "SessionStart"],
+             "Stop": [h["command"] for h in kimi_manifest["hooks"] if h["event"] == "Stop"]},
     "zcode": {"PreToolUse": [h["command"] for g in zcode_hooks_doc["hooks"]["PreToolUse"] for h in g["hooks"]],
-              "SessionStart": [h["command"] for g in zcode_hooks_doc["hooks"]["SessionStart"] for h in g["hooks"]]},
+              "SessionStart": [h["command"] for g in zcode_hooks_doc["hooks"]["SessionStart"] for h in g["hooks"]],
+              "Stop": [h["command"] for g in zcode_hooks_doc["hooks"]["Stop"] for h in g["hooks"]]},
     "codex": {"PreToolUse": [h["command"] for g in codex_manifest["hooks"]["PreToolUse"] for h in g["hooks"]],
-              "SessionStart": [h["command"] for g in codex_manifest["hooks"]["SessionStart"] for h in g["hooks"]]},
+              "SessionStart": [h["command"] for g in codex_manifest["hooks"]["SessionStart"] for h in g["hooks"]],
+              "Stop": [h["command"] for g in codex_manifest["hooks"]["Stop"] for h in g["hooks"]]},
 }
 for name, evs in sources.items():
-    for ev in ("PreToolUse", "SessionStart"):
+    for ev in ("PreToolUse", "SessionStart", "Stop"):
         assert evs[ev], f"{name} declares no {ev} command"
+
+assert next(h["matcher"] for h in kimi_manifest["hooks"] if h["event"] == "SessionStart") == "startup|resume|compact"
+assert zcode_hooks_doc["hooks"]["SessionStart"][0]["matcher"] == "startup|resume|compact"
+assert codex_manifest["hooks"]["SessionStart"][0]["matcher"] == "startup|resume|compact"
 
 
 def run_declared(source, ev, payload, extra_env=None):
     env = dict(os.environ)
     for k in ("AGENTSPACE_NO_HOOKS", "CLAUDE_PROJECT_DIR", "ZCODE_PROJECT_DIR"):
         env.pop(k, None)
+    env["AGENTSPACE_HOOK_STATE_DIR"] = str(base / "hook-state")
     if extra_env:
         env.update(extra_env)
     results = []
@@ -157,6 +165,21 @@ for source in sources:
     expect_all(source, "SessionStart", {"hook_event_name": "SessionStart", "cwd": str(proj), "source": "resume"}, 0, check_card)
     expect_all(source, "SessionStart", {"hook_event_name": "SessionStart", "cwd": str(base / "no-such-ws"), "source": "startup"},
                0, check_clean_allow)
+    expect_all(source, "SessionStart", {"hook_event_name": "SessionStart", "cwd": str(proj), "source": "compact"}, 0, check_card)
+
+    # Stop: clean ledger passes silently; dirty ledger gets ONE exit-2 stderr reminder;
+    # repeated unchanged state and stop_hook_active re-entry pass silently.
+    assert subprocess.run(["git", "-C", str(ws), "status", "--porcelain"], capture_output=True, text=True).stdout.strip() == "", "t63 ws fixture not clean before Stop tests"
+    dirty_file = ws / "agent-note.tmp.md"
+    clean_stop = {"hook_event_name": "Stop", "cwd": str(proj), "session_id": f"stop-clean-{source}", "stop_hook_active": False}
+    expect_all(source, "Stop", clean_stop, 0, check_clean_allow)
+    dirty_file.write_text("agent progress note not yet committed\n", encoding="utf-8")
+    dirty_stop = {"hook_event_name": "Stop", "cwd": str(proj), "session_id": f"stop-{source}", "stop_hook_active": False}
+    expect_all(source, "Stop", dirty_stop, 2, check_deny)
+    expect_all(source, "Stop", dirty_stop, 0, check_clean_allow)
+    dirty_file.write_text("agent progress note updated again\n", encoding="utf-8")
+    reentry_stop = dict(dirty_stop, stop_hook_active=True)
+    expect_all(source, "Stop", reentry_stop, 0, check_clean_allow)
 
     # Disable switches: marker file and environment variable.
     off_file = ws / ".agentspace-hooks-off"
@@ -164,10 +187,21 @@ for source in sources:
     expect_all(source, "PreToolUse", write_payload("Write", ws / "plan.md"), 0, check_clean_allow)
     expect_all(source, "PreToolUse", bash_payload('git commit -m "x"'), 0, check_clean_allow)
     expect_all(source, "SessionStart", {"hook_event_name": "SessionStart", "cwd": str(proj), "source": "startup"}, 0, check_clean_allow)
+    expect_all(source, "Stop", {"hook_event_name": "Stop", "cwd": str(proj), "session_id": f"off-stop-{source}", "stop_hook_active": False},
+               0, check_clean_allow)
     off_file.unlink()
     expect_all(source, "PreToolUse", write_payload("Write", ws / "plan.md"), 0, check_clean_allow, {"AGENTSPACE_NO_HOOKS": "1"})
     expect_all(source, "SessionStart", {"hook_event_name": "SessionStart", "cwd": str(proj), "source": "startup"},
                0, check_clean_allow, {"AGENTSPACE_NO_HOOKS": "1"})
+    expect_all(source, "Stop", {"hook_event_name": "Stop", "cwd": str(proj), "session_id": f"env-off-stop-{source}", "stop_hook_active": False},
+               0, check_clean_allow, {"AGENTSPACE_NO_HOOKS": "1"})
+    dirty_file.unlink()
+    # Embedded ledger without its own .git must never report the parent host repo dirt.
+    (base / "nogit-host" / "AGENTSPACE").mkdir(parents=True, exist_ok=True)
+    ng_ws = base / "nogit-host" / "AGENTSPACE"
+    (ng_ws / ".agentspace-version.json").write_text('{"version":"2.1.2"}\n', encoding="utf-8")
+    expect_all(source, "Stop", {"hook_event_name": "Stop", "cwd": str(base / "nogit-host"), "session_id": f"nogit-{source}", "stop_hook_active": False},
+               0, check_clean_allow)
 
 # Init --no-hooks flag creates and commits .agentspace-hooks-off cleanly on fresh workspaces.
 for sub, script in (("full", "skills/agentspace-init/scripts/init-agentspace.sh"),

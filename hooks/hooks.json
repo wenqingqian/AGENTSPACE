@@ -13,11 +13,22 @@
     ],
     "SessionStart": [
       {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|compact",
         "hooks": [
           {
             "type": "command",
             "command": "python3 \"${ZCODE_PLUGIN_ROOT}/hooks/agentspace_hook.py\" session-start",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${ZCODE_PLUGIN_ROOT}/hooks/agentspace_hook.py\" stop",
             "timeout": 10
           }
         ]

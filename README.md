@@ -133,7 +133,8 @@ benchmark/                                                               # Relea
 The plugin ships lightweight lifecycle hooks without touching your global host configuration (`~/.kimi-code/config.toml`, Codex or ZCode user hook files stay untouched):
 
 - **PreToolUse** — blocks direct file edits to script-maintained workspace files (`AGENTSPACE/plan.md`, `plan/index.md`, `iterations.md`, `iterations/index.md`, `notes.md`, `register.md`) and to started or completed plan package `plan.md` files, pointing you to the scripts or `progress.md` instead. Draft `plan.md` files before start and `progress.md` remain editable by the agent. It also blocks a plain `git commit` in a registered code repository when `commit-check.sh` is bypassed; ledger commits and repos outside the registry are unaffected.
-- **SessionStart** (`startup` / `resume`) — injects a short run card (under 1,200 characters) with active plans, current step, next unchecked task, host branch and short commit, and whether the ledger has uncommitted changes. It never runs when the workspace has no `AGENTSPACE/` ledger.
+- **SessionStart** (`startup` / `resume` / `compact`) — injects a short run card (under 1,200 characters) with active plans, current step, next unchecked task, host branch and short commit, and whether the ledger has uncommitted changes. After context compaction it re-injects the current state card. It never runs when the workspace has no `AGENTSPACE/` ledger.
+- **Stop** — a one-time gentle reminder when the agent is about to finish a turn while the `AGENTSPACE/` ledger still has uncommitted files. It never commits or edits files itself: it exits with a single reminder message telling the agent to commit agent-edited files by path (or say briefly why they are intentionally uncommitted). It never fires twice for the same unchanged dirty state in a session, never fires on a continuation it triggered (`stop_hook_active`), and never runs when `AGENTSPACE/` is not present.
 - **Host packaging and activation**:
   - Kimi Code: declared in `kimi.plugin.json` under `hooks`; active while the plugin is enabled after reinstall/reload of the plugin.
   - ZCode: declared in `hooks/hooks.json`; ZCode enables the hook runner automatically while the plugin is enabled.
@@ -154,6 +155,10 @@ The plugin ships lightweight lifecycle hooks without touching your global host c
 ## Release History
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
+
+- **v2.1.2** (2026-12-22)
+  - **Added** — Stop hook across all three plugin formats: if a turn is about to end with uncommitted files in the `AGENTSPACE/` ledger, it gives one gentle reminder to commit agent-edited files by path (or explain why they stay uncommitted). It never commits on its own and never repeats for the same unchanged state.
+  - **Added** — Session run cards now also appear after context compaction (`compact`) in the supported host runtimes.
 
 - **v2.1.1** (2026-12-22)
   - **Changed** — `progress.md` is now the single daily progress surface: iteration records only anchor a code change (goal, changed files, host start/end commits, result) and closing one writes its result back into the plan's `progress.md`. Code diffs are viewed from those commit ranges instead of patch files that were silently ignored by git.
