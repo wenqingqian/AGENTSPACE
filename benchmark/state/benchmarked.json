@@ -1,10 +1,24 @@
 {
-    "version": "1.9.4",
-    "release_key": "1.9",
-    "date": "2026-12-06",
-    "run_dir": "",
-    "tasks": [],
-    "baseline_introduced": true,
-    "note": "Benchmark introduced at v1.9.4; the first scheduled evaluation is the next release line (x.y).",
-    "tracks": []
+  "version": "2.0.0",
+  "release_key": "2.0",
+  "date": "2026-12-22",
+  "run_dir": "/Users/wenqingqian/Documents/mytest/AGENTSPACE/benchmark/results/20261222-163636-v2.0.0",
+  "tasks": [
+    "bugfix-cache",
+    "bugfix-config-cli",
+    "bugfix-csv-ledger",
+    "bugfix-http-router",
+    "bugfix-taskqueue",
+    "perf-graph-query",
+    "perf-inverted-index",
+    "perf-log-etl",
+    "perf-scheduler",
+    "perf-sqlite-report",
+    "handoff-config-cli",
+    "handoff-taskqueue"
+  ],
+  "tracks": [
+    "main",
+    "handoff"
+  ]
 }
