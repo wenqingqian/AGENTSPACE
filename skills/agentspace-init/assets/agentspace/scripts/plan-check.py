@@ -178,15 +178,12 @@ def is_pending_text(text):
 
 def find_placeholders(text):
     clean = strip_comments(text)
-    patterns = [
-        r"\{\{[^}]+\}\}",
-        r"\bTODO\b",
-        r"\bTBD\b",
-        r"\[\s*NEEDS CLARIFICATION[^\]]*\]",
-    ]
+    # TODO/TBD are markers only when uppercase; words like lowercase "todo" are ordinary prose.
     found = []
-    for pattern in patterns:
+    for pattern in (r"\{\{[^}]+\}\}", r"\[\s*NEEDS CLARIFICATION[^\]]*\]"):
         found.extend(re.findall(pattern, clean, flags=re.I))
+    for pattern in (r"\bTODO\b", r"\bTBD\b"):
+        found.extend(re.findall(pattern, clean))
     return found
 
 
@@ -406,7 +403,8 @@ def validate_progress(path, schema, kind, plan_id, ac_ids, phase, final_status, 
             errors.append(f"{label}: done plan still has unchecked tasks")
 
     if kind == "exp-plan" and "Rounds" in sections:
-        rows = parse_table(sections["Rounds"], schema["tables"]["rounds"], f"{label} Rounds", errors)
+        allow_rounds_empty = not (phase == "complete" and final_status == "done")
+        rows = parse_table(sections["Rounds"], schema["tables"]["rounds"], f"{label} Rounds", errors, allow_empty=allow_rounds_empty)
         round_ids = []
         for row in rows:
             round_id, change, config, result, evidence = row
@@ -427,7 +425,7 @@ def validate_progress(path, schema, kind, plan_id, ac_ids, phase, final_status, 
         check_duplicates(round_ids, f"{label} Rounds", errors)
 
     if "Verification" in sections:
-        rows = parse_table(sections["Verification"], schema["tables"]["verification"], f"{label} Verification", errors)
+        rows = parse_table(sections["Verification"], schema["tables"]["verification"], f"{label} Verification", errors, allow_empty=(phase != "complete"))
         seen = []
         for row in rows:
             ac, check, result, evidence = row
@@ -447,7 +445,7 @@ def validate_progress(path, schema, kind, plan_id, ac_ids, phase, final_status, 
                 errors.append(f"{label}: done plan requires pass for {ac or '?'}")
         check_duplicates(seen, f"{label} Verification", errors)
         missing = sorted(ac_set - set(seen))
-        if missing:
+        if missing and phase == "complete":
             errors.append(f"{label}: Verification missing {', '.join(missing)}")
         extra = sorted(set(seen) - ac_set)
         if extra:
@@ -537,7 +535,7 @@ def validate_content_index(path, schema, plan_id, errors):
             continue
         for current_root, _dirs, files in os.walk(category_dir):
             for filename in files:
-                if filename == ".gitkeep":
+                if filename in {".gitkeep", ".DS_Store"}:
                     continue
                 full = Path(current_root) / filename
                 rel = full.relative_to(root).as_posix()

@@ -22,12 +22,13 @@ done
 
 as_lock
 PKG=""
-for d in "$AS_ROOT"/plan/todo/"$ID"-* "$AS_ROOT"/plan/done/"$ID"-*; do
+for d in "$AS_ROOT"/plan/todo/"$ID"-*; do
   [ -d "$d" ] || continue
   [ -z "$PKG" ] || as_die "multiple packages exist for plan:$ID"
   PKG="$d"
 done
-[ -n "$PKG" ] || as_die "plan:$ID does not exist"
+[ -n "$PKG" ] || as_die "plan:$ID is not an active plan package (done packages are immutable; draft plans are edited directly before start-plan.sh)"
+grep -qx 'status: active' "$PKG/progress.md" || as_die "plan:$ID is not active (progress.md status must be active); draft plans are edited directly before start-plan.sh"
 EXPECTED="$(as_row_cell "$AS_ROOT/plan/index.md" "$ID" 9)"
 [ -n "$EXPECTED" ] && [ "$EXPECTED" != "-" ] || as_die "plan:$ID is not activated; edit the draft before start-plan.sh"
 TOOL="$AS_ROOT/scripts/plan-check.py"
@@ -38,15 +39,36 @@ python3 "$TOOL" replace-section "$PKG/plan.md" "$TMP_PLAN" "$SECTION" "$CONTENT_
   || { rm -f "$TMP_PLAN"; as_die "could not replace section '$SECTION' in plan.md"; }
 AFTER="$(python3 "$TOOL" hash "$TMP_PLAN")"
 DATE="$(as_today)"
-if [ ! -f "$PKG/revisions.md" ]; then
-  PH_ID="$ID" PH_DATE="$DATE" as_fill_template "$AS_ROOT/templates/plan-revisions.md" "$PKG/revisions.md"
+REV_TMP="$(mktemp "$AS_TMPDIR/revisions.XXXXXXXX")"
+if [ -f "$PKG/revisions.md" ]; then
+  cp "$PKG/revisions.md" "$REV_TMP"
+else
+  PH_ID="$ID" PH_DATE="$DATE" as_fill_template "$AS_ROOT/templates/plan-revisions.md" "$REV_TMP"
 fi
-NEXT="$(awk '/^### R[0-9]+/ { n++ } END { print n + 1 }' "$PKG/revisions.md")"
+NEXT="$(awk '/^### R[0-9]+/ { n++ } END { print n + 1 }' "$REV_TMP")"
 INSTR_ONE="$(printf '%s' "$INSTRUCTION" | tr '\n\r\t' '   ')"
 SECTION_ONE="$(printf '%s' "$SECTION" | tr '\n\r\t' '   ')"
-mv "$TMP_PLAN" "$PKG/plan.md"
 printf '\n### R%s — %s — %s\n- User instruction: %s\n- Section: %s\n- Before: %s\n- After: %s\n' \
-  "$NEXT" "$DATE" "$SECTION_ONE" "$INSTR_ONE" "$SECTION_ONE" "$BEFORE" "$AFTER" >> "$PKG/revisions.md"
+  "$NEXT" "$DATE" "$SECTION_ONE" "$INSTR_ONE" "$SECTION_ONE" "$BEFORE" "$AFTER" >> "$REV_TMP"
+BACKUP_PLAN="$(mktemp "$AS_TMPDIR/plan.bak.XXXXXXXX")"
+cp "$PKG/plan.md" "$BACKUP_PLAN"
+HAD_REV=0
+BACKUP_REV="$AS_TMPDIR/revisions.bak"
+if [ -f "$PKG/revisions.md" ]; then
+  HAD_REV=1
+  BACKUP_REV="$(mktemp "$AS_TMPDIR/revisions.bak.XXXXXXXX")"
+  cp "$PKG/revisions.md" "$BACKUP_REV"
+fi
+mv "$TMP_PLAN" "$PKG/plan.md"
+mv "$REV_TMP" "$PKG/revisions.md"
+if ! CHECK="$(python3 "$TOOL" validate "$AS_ROOT" "$PKG" --phase ready 2>&1)"; then
+  mv "$BACKUP_PLAN" "$PKG/plan.md"
+  if [ "$HAD_REV" -eq 1 ]; then mv "$BACKUP_REV" "$PKG/revisions.md"; else rm -f "$PKG/revisions.md"; fi
+  printf '%s\n' "$CHECK" >&2
+  as_die "revision of '$SECTION' failed validation; original files restored"
+fi
+rm -f "$BACKUP_PLAN"
+[ "$HAD_REV" -eq 0 ] || rm -f "$BACKUP_REV"
 as_set_row_cells "$AS_ROOT/plan/index.md" "$ID" "plan/index.md row missing plan:$ID" "9=$AFTER"
 
 echo "plan:$ID revised section '$SECTION': ${BEFORE:0:12} → ${AFTER:0:12}"

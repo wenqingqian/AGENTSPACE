@@ -13,6 +13,7 @@ updated: {{DATE}}
 
 ## Rounds
 
+<!-- Optional before start: add rounds as experiments run, e.g. `| R1 | Baseline vs treatment | content/config/r1.yaml | pending | - |`; fill result and evidence when reporting each round. -->
 | Round | Change / question | Config | Result | Evidence |
 | --- | --- | --- | --- | --- |
 

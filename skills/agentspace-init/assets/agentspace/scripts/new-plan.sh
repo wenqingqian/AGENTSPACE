@@ -68,6 +68,7 @@ while IFS= read -r category; do
   mkdir -p "$PKG_TMP/content/$category"
   : > "$PKG_TMP/content/$category/.gitkeep"
 done < <(python3 "$TOOL" categories "$AS_ROOT")
+mkdir -p "$AS_ROOT/plan/todo" "$AS_ROOT/plan/done"
 mv "$PKG_TMP" "$PKG"
 
 PLAN_LINK="$PKG_REL/plan.md"

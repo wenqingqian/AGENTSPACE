@@ -1471,7 +1471,10 @@ run_workspace_migration() {
 
 cmd_normalize_index() {
   run_workspace_migration fix-index-links.sh
-  run_workspace_migration fix-plan-index.sh
+  # Legacy v1 helper for misplaced rows under "## Base plans"; not shipped in v2 assets.
+  if [ -f "$WS/scripts/fix-plan-index.sh" ]; then
+    run_workspace_migration fix-plan-index.sh
+  fi
 }
 
 cmd_notes_migrate() {
