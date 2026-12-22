@@ -54,7 +54,7 @@ Rule levels: `[MUST]` violate = damage/irreversible · `[SHOULD]` best practice 
 - **[MUST] Correct historical errors on discovery**: contradicted facts in `progress.md` or other non-contract records are corrected with evidence (`evidence: path/SHA/document`); `plan.md` is report-only to the agent. Milestone-commit; no closing gate.
 - **[MUST] Commit gate**: pass `scripts/commit-check.sh <repo> "<message>"` before committing in a registered repo.
 - **[MUST] Parallel work**: parallel plans default to native worktrees; the deprecated agentspace-parallel skill is explicit-use only. Merge back as one squash commit per repo per plan after testing.
-- **[MUST] Wrap-up**: update the active `progress.md` Current state (including next steps in its bullets) and commit uncommitted agent-written `progress.md` changes by path (transition scripts auto-commit their own paths). Doctor is not a fixed step: deeper audits are explicit (`/agentspace-doctor`).
+- **[MUST] Wrap-up**: update the active `progress.md` Current state (including next steps in its bullets) and commit uncommitted agent-written `progress.md` changes by path (transition scripts auto-commit their own paths). Doctor is not a fixed step (explicit `/agentspace-doctor` only).
 - **[MUST] On script errors**: never hand-edit script-managed tables; report the error and propose `/agentspace-doctor` after user agreement.
 - **[MUST] Guard the user rules**: User Rules entries change only with explicit confirmation.
 - **[MUST] Code hygiene**: follow agentspace-code-clean in registered repos; cleanup of past code/history is explicit-only.

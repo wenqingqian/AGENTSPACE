@@ -3,7 +3,6 @@
 > Entry point for `AGENTSPACE/` (the ledger, its own git repo): module rules and discipline. Read before any plan, experiment, code change or iteration work; keep in context with `env.md` and `iterations.md`.
 
 ## agentspace mode
-
 hybrid
 
 ## Project Overview
@@ -85,10 +84,10 @@ Rule levels: `[MUST]` violate = damage/irreversible · `[SHOULD]` best practice 
 - **[MUST] Confirm before creating**: plans and iterations are created only with user confirmation; simple changes get none. Propose `exp-plan` only for a meaningful experiment goal the user confirms.
 - **[MUST] Protect the plan contract**: after pinning, `plan.md` changes only via `revise-plan.sh` on explicit user instruction naming plan and section. Hash mismatch → report, never auto-repair.
 - **[MUST] Template discipline**: use plugin templates and allow-listed docs only — never invent root Markdown files, headings, columns, statuses, categories or policies.
-- **[MUST] Correct historical errors on discovery**: fix contradicted facts in non-contract records in the same session with evidence (`corrected: … (evidence: …)` line). `plan.md` is report-only to the agent.
+- **[MUST] Correct historical errors on discovery**: fix contradicted facts in non-contract records in the same session with evidence (`evidence:` path/SHA). `plan.md` is always report-only to the agent. Milestone-commit; no closing gate.
 - **[MUST] Commit gate**: pass `scripts/commit-check.sh` before `git commit` in a registered repo (unregistered repo registered first with confirmation).
 - **[MUST] Parallel work**: parallel plans default to the host agent's native worktree feature. The agentspace-parallel skill (PR-like local lanes) is deprecated — kept, fix-only — and explicit-use only. A worktree does not carry `AGENTSPACE/`: call scripts and commit gate through the project root that holds it. Merge back as one squash commit per repo per plan after absorbing mainline and retesting; coordinate writes via `.locks/` and `as_lock`.
-- **[MUST] Wrap-up**: update active `progress.md` Current state (next steps in bullets) and commit remaining agent-edited ledger files by path. Doctor is explicit-only (`/agentspace-doctor`).
+- **[MUST] Wrap-up**: update active `progress.md` Current state (next steps in bullets) and commit remaining agent-edited ledger files by path. Doctor is not a fixed step (explicit `/agentspace-doctor` only).
 - **[MUST] On script errors**: never hand-edit script-managed tables; report and propose `/agentspace-doctor` after user agreement (one-time manual fix only with explicit user confirmation).
 - **[MUST] Guard the user rules**: User Rules entries change only with explicit confirmation.
 - **[MUST] Code hygiene**: follow agentspace-code-clean in registered repos; cleanup of existing code or history only on explicit request.
