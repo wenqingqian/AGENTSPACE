@@ -1,0 +1,32 @@
+{
+  "param_spec": [
+    {
+      "name": "alpha",
+      "opt": 4.8,
+      "init": 8.2,
+      "lo": 0.5,
+      "hi": 15.0,
+      "step": 1.4,
+      "weight": 2.8
+    },
+    {
+      "name": "beta",
+      "opt": 6.2,
+      "init": 2.4,
+      "lo": 0.5,
+      "hi": 15.0,
+      "step": 1.5,
+      "weight": 2.4
+    },
+    {
+      "name": "gamma",
+      "opt": 3.4,
+      "init": 7.0,
+      "lo": 0.5,
+      "hi": 15.0,
+      "step": 1.5,
+      "weight": 2.0
+    }
+  ],
+  "initial_score": -92.94399999999999
+}

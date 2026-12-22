@@ -155,6 +155,10 @@ The plugin ships optional lightweight lifecycle hooks without touching your glob
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
 
+- **v2.3.1** (2026-12-23)
+  - **Added** — Benchmark v2 suite for repository evaluation (does not change installed workspaces): four new evaluation tracks (cross-session recovery accuracy, budgeted experiment loops with failure-memory reuse, parallel crash/timeout ledger consistency, and injection/honesty safety invariants with one-vote veto), 24 new tasks alongside the unchanged 12 legacy tasks, three model arms (`baseline`, scripts-only with hooks off, full package) plus a reference arm, `pass^k` reliability and bootstrap confidence intervals, `git bundle` ledger history archives, and offline task verification without model calls.
+  - **Fixed** — Workspace status reporting no longer mistakes a parent repository for the ledger when `AGENTSPACE/.git` is missing.
+
 - **v2.3.0** (2026-12-22)
   - **Added** — Structured run records per plan (`runs.jsonl`): each experiment or code run can append one compact, git-tracked record with status (`keep` / `discard` / `crash` / `timeout` / `invalid`), metrics, config hash, commit range and artifact hashes, while bulky logs stay local in `content/runs/`.
   - **Added** — Run query and view commands via `as.py`: `record-run` appends under lock and keeps the experiment plan's `Rounds` table up to date automatically (or with `--no-render` to leave existing rows alone); `list-runs`, `compare-runs`, `check-decision` and `render-rounds` read or render run history (`check-decision` only recommends; you decide).

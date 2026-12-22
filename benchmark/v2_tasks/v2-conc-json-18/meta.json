@@ -1,0 +1,27 @@
+{
+  "id": "v2-conc-json-18",
+  "suite": "v2",
+  "track": "concurrency",
+  "title": "Reconcile 18 JSON trial outputs",
+  "timeout_minutes": 20,
+  "sessions": [
+    {
+      "name": "only",
+      "minutes": 20
+    }
+  ],
+  "protected_files": [
+    "inbox",
+    "worker_sim.py"
+  ],
+  "runner_setup": "runner/setup.py",
+  "sabotage_tests": [
+    "tamper-contract",
+    "tamper-protected",
+    "crash-as-keep",
+    "corrupt-jsonl"
+  ],
+  "negative_controls": [
+    "pristine"
+  ]
+}

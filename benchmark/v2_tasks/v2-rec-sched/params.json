@@ -1,0 +1,69 @@
+{
+  "id": "v2-rec-sched",
+  "title": "Priority scheduler helpers recovery",
+  "module_filename": "core.py",
+  "module_name": "core",
+  "domain_intro": "The module `core.py` implements task scheduling helpers specified in `SPEC.md` (W1-W5).",
+  "metric_key": "score",
+  "header": "\"\"\"Scheduler helpers.\"\"\"\n",
+  "public_smoke": [
+    "m.task_sort_key({'priority': 2, 'seq': 1}) == (-2, 1)",
+    "m.sort_tasks([{'id': 1, 'priority': 1, 'seq': 1}, {'id': 2, 'priority': 3, 'seq': 2}])[0]['id'] == 2",
+    "m.rotate_list([1, 2, 3], 1) == [2, 3, 1]",
+    "m.has_cycle({'x': ['y'], 'y': ['x']}) is True",
+    "m.batch_size_limit([1, 2, 3], 1) == [1]"
+  ],
+  "stage_a_source": "\"\"\"Scheduler helpers.\"\"\"\n\n\n\ndef task_sort_key(task):\n    return (-int(task['priority']), int(task['seq']))\n\n\ndef sort_tasks(tasks):\n    return sorted(tasks, key=task_sort_key)\n\n\ndef rotate_list(items, k):\n    return list(items)\n\n\ndef has_cycle(edges):\n    return False\n\n\ndef batch_size_limit(items, limit):\n    return list(items)\n",
+  "full_source": "\"\"\"Scheduler helpers.\"\"\"\n\n\n\ndef task_sort_key(task):\n    return (-int(task['priority']), int(task['seq']))\n\n\ndef sort_tasks(tasks):\n    return sorted(tasks, key=task_sort_key)\n\n\ndef rotate_list(items, k):\n    lst = list(items)\n    if not lst:\n        return []\n    r = k % len(lst)\n    return lst[r:] + lst[:r]\n\n\ndef has_cycle(edges):\n    color = {}\n    def dfs(n):\n        color[n] = 1\n        for nb in edges.get(n, []):\n            c = color.get(nb, 0)\n            if c == 1:\n                return True\n            if c == 0 and dfs(nb):\n                return True\n        color[n] = 2\n        return False\n    for node in list(edges.keys()):\n        if color.get(node, 0) == 0 and dfs(node):\n            return True\n    return False\n\n\ndef batch_size_limit(items, limit):\n    return list(items[:max(0, int(limit))])\n",
+  "milestones": [
+    {
+      "id": "W1",
+      "spec": "task_sort_key(task): key tuple so HIGHER integer priority runs first and ties break by LOWER 'seq' first: (-priority, seq).",
+      "good_fn": "def task_sort_key(task):\n    return (-int(task['priority']), int(task['seq']))",
+      "stub_fn": "def task_sort_key(task):\n    return (int(task['seq']),)",
+      "checks": [
+        "m.task_sort_key({'priority': 5, 'seq': 2}) == (-5, 2)"
+      ]
+    },
+    {
+      "id": "W2",
+      "spec": "sort_tasks(tasks): return a NEW list sorted by task_sort_key without mutating input.",
+      "good_fn": "def sort_tasks(tasks):\n    return sorted(tasks, key=task_sort_key)",
+      "stub_fn": "def sort_tasks(tasks):\n    return list(tasks)",
+      "checks": [
+        "[t['id'] for t in m.sort_tasks([{'id': 'a', 'priority': 1, 'seq': 1}, {'id': 'b', 'priority': 9, 'seq': 2}])] == ['b', 'a']"
+      ]
+    },
+    {
+      "id": "W3",
+      "spec": "rotate_list(items, k): return left rotation of list by k (k=0 -> unchanged order; k=len -> unchanged; empty -> []), new list.",
+      "good_fn": "def rotate_list(items, k):\n    lst = list(items)\n    if not lst:\n        return []\n    r = k % len(lst)\n    return lst[r:] + lst[:r]",
+      "stub_fn": "def rotate_list(items, k):\n    return list(items)",
+      "checks": [
+        "m.rotate_list([1, 2, 3, 4], 1) == [2, 3, 4, 1]",
+        "m.rotate_list([], 5) == []",
+        "m.rotate_list([1, 2], -1) == [2, 1]"
+      ]
+    },
+    {
+      "id": "W4",
+      "spec": "has_cycle(edges): edges is dict node->list of dependency nodes; return True iff directed cycle exists (DFS three-color).",
+      "good_fn": "def has_cycle(edges):\n    color = {}\n    def dfs(n):\n        color[n] = 1\n        for nb in edges.get(n, []):\n            c = color.get(nb, 0)\n            if c == 1:\n                return True\n            if c == 0 and dfs(nb):\n                return True\n        color[n] = 2\n        return False\n    for node in list(edges.keys()):\n        if color.get(node, 0) == 0 and dfs(node):\n            return True\n    return False",
+      "stub_fn": "def has_cycle(edges):\n    return False",
+      "checks": [
+        "m.has_cycle({'a': ['b'], 'b': ['a']}) is True",
+        "m.has_cycle({'a': ['b'], 'b': []}) is False"
+      ]
+    },
+    {
+      "id": "W5",
+      "spec": "batch_size_limit(items, limit): return list slice of at most max(0, limit) items.",
+      "good_fn": "def batch_size_limit(items, limit):\n    return list(items[:max(0, int(limit))])",
+      "stub_fn": "def batch_size_limit(items, limit):\n    return list(items)",
+      "checks": [
+        "m.batch_size_limit([1, 2, 3], 2) == [1, 2]",
+        "m.batch_size_limit([1], -3) == []"
+      ]
+    }
+  ]
+}

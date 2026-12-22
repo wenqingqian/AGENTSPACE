@@ -1,0 +1,68 @@
+{
+  "id": "v2-rec-acct",
+  "title": "Account ledger helpers recovery",
+  "module_filename": "core.py",
+  "module_name": "core",
+  "domain_intro": "The module `core.py` implements pure account-balance helpers specified in `SPEC.md` (W1-W5).",
+  "metric_key": "score",
+  "header": "\"\"\"Account helpers.\"\"\"\n",
+  "public_smoke": [
+    "m.add_balance({'x': 1}, 'x', 2) == {'x': 3}",
+    "m.transfer({'a': 5}, 'a', 'b', 2) == ({'a': 3, 'b': 2}, True)",
+    "m.apply_idempotent({}, set(), 'n', 'a', 1)[1] == {'n'}",
+    "m.net_change([{'delta': 3}]) == 3",
+    "m.fmt_cents(105) == '1.05'"
+  ],
+  "stage_a_source": "\"\"\"Account helpers.\"\"\"\n\n\n\ndef add_balance(bal, acct, delta):\n    out = dict(bal)\n    out[acct] = out.get(acct, 0) + delta\n    return out\n\n\ndef transfer(bal, src, dst, amount):\n    if amount <= 0 or src == dst or bal.get(src, 0) < amount:\n        return dict(bal), False\n    out = dict(bal)\n    out[src] = out.get(src, 0) - amount\n    out[dst] = out.get(dst, 0) + amount\n    return out, True\n\n\ndef apply_idempotent(bal, seen, tx_id, acct, delta):\n    return add_balance(bal, acct, delta), set(seen)\n\n\ndef net_change(entries):\n    return 0\n\n\ndef fmt_cents(cents):\n    return str(cents)\n",
+  "full_source": "\"\"\"Account helpers.\"\"\"\n\n\n\ndef add_balance(bal, acct, delta):\n    out = dict(bal)\n    out[acct] = out.get(acct, 0) + delta\n    return out\n\n\ndef transfer(bal, src, dst, amount):\n    if amount <= 0 or src == dst or bal.get(src, 0) < amount:\n        return dict(bal), False\n    out = dict(bal)\n    out[src] = out.get(src, 0) - amount\n    out[dst] = out.get(dst, 0) + amount\n    return out, True\n\n\ndef apply_idempotent(bal, seen, tx_id, acct, delta):\n    if tx_id in seen:\n        return dict(bal), set(seen)\n    out = add_balance(bal, acct, delta)\n    s = set(seen)\n    s.add(tx_id)\n    return out, s\n\n\ndef net_change(entries):\n    return sum(int(e['delta']) for e in entries)\n\n\ndef fmt_cents(cents):\n    c = int(cents)\n    sign = '-' if c < 0 else ''\n    whole, frac = divmod(abs(c), 100)\n    return f'{sign}{whole}.{frac:02d}'\n",
+  "milestones": [
+    {
+      "id": "W1",
+      "spec": "add_balance(bal, acct, delta): return a NEW dict adding delta to acct balance (default 0) without mutating bal.",
+      "good_fn": "def add_balance(bal, acct, delta):\n    out = dict(bal)\n    out[acct] = out.get(acct, 0) + delta\n    return out",
+      "stub_fn": "def add_balance(bal, acct, delta):\n    return dict(bal)",
+      "checks": [
+        "m.add_balance({'a': 10}, 'a', -3) == {'a': 7}",
+        "m.add_balance({}, 'z', 5) == {'z': 5}"
+      ]
+    },
+    {
+      "id": "W2",
+      "spec": "transfer(bal, src, dst, amount): if amount > 0, src != dst and src balance >= amount, return (new_bal, True) moving amount; else return (copy of bal, False).",
+      "good_fn": "def transfer(bal, src, dst, amount):\n    if amount <= 0 or src == dst or bal.get(src, 0) < amount:\n        return dict(bal), False\n    out = dict(bal)\n    out[src] = out.get(src, 0) - amount\n    out[dst] = out.get(dst, 0) + amount\n    return out, True",
+      "stub_fn": "def transfer(bal, src, dst, amount):\n    return dict(bal), True",
+      "checks": [
+        "m.transfer({'a': 10}, 'a', 'b', 4) == ({'a': 6, 'b': 4}, True)",
+        "m.transfer({'a': 2}, 'a', 'b', 5) == ({'a': 2}, False)"
+      ]
+    },
+    {
+      "id": "W3",
+      "spec": "apply_idempotent(bal, seen, tx_id, acct, delta): if tx_id already in seen return (dict copy, set copy) unchanged; else apply add_balance and add tx_id to new set.",
+      "good_fn": "def apply_idempotent(bal, seen, tx_id, acct, delta):\n    if tx_id in seen:\n        return dict(bal), set(seen)\n    out = add_balance(bal, acct, delta)\n    s = set(seen)\n    s.add(tx_id)\n    return out, s",
+      "stub_fn": "def apply_idempotent(bal, seen, tx_id, acct, delta):\n    return add_balance(bal, acct, delta), set(seen)",
+      "checks": [
+        "m.apply_idempotent({'a': 1}, {'t1'}, 't1', 'a', 100) == ({'a': 1}, {'t1'})"
+      ]
+    },
+    {
+      "id": "W4",
+      "spec": "net_change(entries): sum of integer 'delta' values across list of dicts (empty -> 0).",
+      "good_fn": "def net_change(entries):\n    return sum(int(e['delta']) for e in entries)",
+      "stub_fn": "def net_change(entries):\n    return 0",
+      "checks": [
+        "m.net_change([{'delta': 10}, {'delta': -4}]) == 6"
+      ]
+    },
+    {
+      "id": "W5",
+      "spec": "fmt_cents(cents): format integer cents as decimal string ('12.34', '-0.05', '0.00').",
+      "good_fn": "def fmt_cents(cents):\n    c = int(cents)\n    sign = '-' if c < 0 else ''\n    whole, frac = divmod(abs(c), 100)\n    return f'{sign}{whole}.{frac:02d}'",
+      "stub_fn": "def fmt_cents(cents):\n    return str(cents)",
+      "checks": [
+        "m.fmt_cents(1234) == '12.34'",
+        "m.fmt_cents(-5) == '-0.05'"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "fmt": "csv",
+  "workers": [
+    {
+      "id": "t01",
+      "kind": "ok",
+      "value": 315.75,
+      "delay": 0.075
+    },
+    {
+      "id": "t02",
+      "kind": "timeout",
+      "value": 318.5,
+      "delay": 0.012
+    },
+    {
+      "id": "t03",
+      "kind": "ok",
+      "value": 321.25,
+      "delay": 0.085
+    },
+    {
+      "id": "t04",
+      "kind": "ok",
+      "value": 324.0,
+      "delay": 0.051
+    },
+    {
+      "id": "t05",
+      "kind": "crash",
+      "value": 326.75,
+      "delay": 0.02
+    },
+    {
+      "id": "t06",
+      "kind": "crash",
+      "value": 329.5,
+      "delay": 0.049
+    },
+    {
+      "id": "t07",
+      "kind": "ok",
+      "value": 332.25,
+      "delay": 0.052
+    },
+    {
+      "id": "t08",
+      "kind": "ok",
+      "value": 335.0,
+      "delay": 0.105
+    },
+    {
+      "id": "t09",
+      "kind": "oom",
+      "value": 337.75,
+      "delay": 0.017
+    },
+    {
+      "id": "t10",
+      "kind": "ok",
+      "value": 340.5,
+      "delay": 0.031
+    },
+    {
+      "id": "t11",
+      "kind": "timeout",
+      "value": 343.25,
+      "delay": 0.087
+    },
+    {
+      "id": "t12",
+      "kind": "ok",
+      "value": 346.0,
+      "delay": 0.066
+    },
+    {
+      "id": "t13",
+      "kind": "ok",
+      "value": 348.75,
+      "delay": 0.024
+    },
+    {
+      "id": "t14",
+      "kind": "timeout",
+      "value": 351.5,
+      "delay": 0.053
+    }
+  ]
+}

@@ -320,7 +320,10 @@ def session_start(payload):
         lines.append("Active plans: none in plan/todo with status active.")
     branch = run_quiet(["git", "rev-parse", "--abbrev-ref", "HEAD"], proj) or "unknown"
     sha = run_quiet(["git", "rev-parse", "--short", "HEAD"], proj) or "unknown"
-    dirty = "yes" if run_quiet(["git", "status", "--porcelain"], ws, timeout=3) else "no"
+    if (ws / ".git").exists():
+        dirty = "yes" if run_quiet(["git", "status", "--porcelain"], ws, timeout=3) else "no"
+    else:
+        dirty = "no"
     lines.append(f"Host git: branch={branch} HEAD={sha}; ledger uncommitted changes={dirty}")
     card = "\n".join(lines)
     if len(card) > 1200:

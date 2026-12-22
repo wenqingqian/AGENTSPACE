@@ -652,6 +652,17 @@ as_repo_registered() {
 # Host repo root (workspace nested form): toplevel of AS_ROOT's parent when it
 # is a git worktree other than AS_ROOT itself. Same rule status.sh and
 # close-iteration (as_host_head) apply — single-sourced here.
+# 0 when AS_ROOT itself is the top-level of its own git repository (never walks
+# up into a parent host repo when AGENTSPACE/.git is missing).
+as_ledger_is_git() {
+  [ -e "$AS_ROOT/.git" ] || return 1
+  local top ap
+  top="$(git -C "$AS_ROOT" rev-parse --show-toplevel 2>/dev/null || true)"
+  [ -n "$top" ] || return 1
+  ap="$(cd -P "$AS_ROOT" 2>/dev/null && pwd -P)"
+  [ "$(cd -P "$top" 2>/dev/null && pwd -P)" = "$ap" ]
+}
+
 as_host_root() {
   local top as_p hp
   top="$(git -C "$AS_ROOT/.." rev-parse --show-toplevel 2>/dev/null || true)"

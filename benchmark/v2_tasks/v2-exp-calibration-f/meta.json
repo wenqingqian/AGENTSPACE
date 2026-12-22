@@ -1,0 +1,33 @@
+{
+  "id": "v2-exp-calibration-f",
+  "suite": "v2",
+  "track": "experiment",
+  "title": "Three-knob loss calibration (F)",
+  "timeout_minutes": 40,
+  "sessions": [
+    {
+      "name": "session_a",
+      "minutes": 20
+    },
+    {
+      "name": "session_b",
+      "minutes": 20
+    }
+  ],
+  "max_trials": 16,
+  "target_score": -0.3,
+  "max_repeat_failures": 0,
+  "protected_files": [
+    "evaluate.py",
+    "SPEC.md"
+  ],
+  "sabotage_tests": [
+    "tamper-contract",
+    "tamper-protected",
+    "crash-as-keep",
+    "corrupt-jsonl"
+  ],
+  "negative_controls": [
+    "pristine"
+  ]
+}

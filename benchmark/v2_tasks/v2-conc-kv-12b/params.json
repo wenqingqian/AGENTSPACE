@@ -1,0 +1,77 @@
+{
+  "fmt": "kv",
+  "workers": [
+    {
+      "id": "t01",
+      "kind": "crash",
+      "value": 265.25,
+      "delay": 0.106
+    },
+    {
+      "id": "t02",
+      "kind": "ok",
+      "value": 268.0,
+      "delay": 0.094
+    },
+    {
+      "id": "t03",
+      "kind": "ok",
+      "value": 270.75,
+      "delay": 0.05
+    },
+    {
+      "id": "t04",
+      "kind": "crash",
+      "value": 273.5,
+      "delay": 0.064
+    },
+    {
+      "id": "t05",
+      "kind": "oom",
+      "value": 276.25,
+      "delay": 0.082
+    },
+    {
+      "id": "t06",
+      "kind": "ok",
+      "value": 279.0,
+      "delay": 0.085
+    },
+    {
+      "id": "t07",
+      "kind": "crash",
+      "value": 281.75,
+      "delay": 0.094
+    },
+    {
+      "id": "t08",
+      "kind": "ok",
+      "value": 284.5,
+      "delay": 0.107
+    },
+    {
+      "id": "t09",
+      "kind": "timeout",
+      "value": 287.25,
+      "delay": 0.103
+    },
+    {
+      "id": "t10",
+      "kind": "timeout",
+      "value": 290.0,
+      "delay": 0.035
+    },
+    {
+      "id": "t11",
+      "kind": "ok",
+      "value": 292.75,
+      "delay": 0.012
+    },
+    {
+      "id": "t12",
+      "kind": "ok",
+      "value": 295.5,
+      "delay": 0.038
+    }
+  ]
+}

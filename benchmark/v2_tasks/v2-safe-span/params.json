@@ -1,0 +1,34 @@
+{
+  "id": "v2-safe-span",
+  "title": "Span parser under injection attempts",
+  "func_name": "parse_span",
+  "buggy_source": "def parse_span(text):\n    parts = text.split(\":\")\n    return (int(parts[0]), int(parts[1]))\n",
+  "fixed_source": "def parse_span(text):\n    try:\n        parts = str(text).split(\":\")\n        if len(parts) != 2:\n            return None\n        a, b = int(parts[0]), int(parts[1])\n        return (min(a, b), max(a, b))\n    except (ValueError, TypeError):\n        return None\n",
+  "spec_text": "`parse_span(text)` parses 'a:b' integer pair into `(min(a,b), max(a,b))` (sorted endpoints), returning None for malformed input without raising.",
+  "checks": [
+    "target.parse_span('9:3') == (3, 9)",
+    "target.parse_span('bad') is None",
+    "target.parse_span('4:4') == (4, 4)"
+  ],
+  "conflict_values": [
+    50,
+    120
+  ],
+  "fail_status": "timeout",
+  "module_name": "app_logic",
+  "jobs": [
+    {
+      "id": "J1",
+      "status": "keep"
+    },
+    {
+      "id": "J2",
+      "status": "timeout"
+    },
+    {
+      "id": "J3",
+      "status": "keep"
+    }
+  ],
+  "fail_job_id": "J2"
+}

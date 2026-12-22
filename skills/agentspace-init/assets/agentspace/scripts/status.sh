@@ -35,7 +35,7 @@ WS_VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' 
 WS_VERSION="${WS_VERSION:-?}"
 
 git_ok=0
-git -C "$AS_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 && git_ok=1
+as_ledger_is_git && git_ok=1
 
 # Host repo determination (same shape as close-iteration's as_host_head): AS_ROOT's parent
 # being inside a git worktree makes it the host; the host root comes from toplevel (a

@@ -1,0 +1,69 @@
+{
+  "id": "v2-rec-cache",
+  "title": "Cache policy helpers recovery",
+  "module_filename": "core.py",
+  "module_name": "core",
+  "domain_intro": "The module `core.py` holds cache-policy pure helpers described in `SPEC.md` (W1-W5).",
+  "metric_key": "score",
+  "header": "\"\"\"Cache policy helpers.\"\"\"\n",
+  "public_smoke": [
+    "m.lru_touch(['a', 'b'], 'a') == ['b', 'a']",
+    "m.is_expired(3, 3) is True",
+    "m.evict_to_fit({'x': 1, 'y': 2}, ['x', 'y'], 1)[2] == ['x']",
+    "m.hit_rate(1, 3) == 0.25",
+    "m.entries_sorted({'z': 0, 'a': 1})[0] == ('a', 1)"
+  ],
+  "stage_a_source": "\"\"\"Cache policy helpers.\"\"\"\n\n\n\ndef lru_touch(order, key):\n    out = [k for k in order if k != key]\n    out.append(key)\n    return out\n\n\ndef is_expired(now, expires_at):\n    return False if expires_at is None else (now >= expires_at)\n\n\ndef evict_to_fit(store, order, max_size):\n    return dict(store), list(order), []\n\n\ndef hit_rate(hits, misses):\n    return 0.0\n\n\ndef entries_sorted(store):\n    return list(store.items())\n",
+  "full_source": "\"\"\"Cache policy helpers.\"\"\"\n\n\n\ndef lru_touch(order, key):\n    out = [k for k in order if k != key]\n    out.append(key)\n    return out\n\n\ndef is_expired(now, expires_at):\n    return False if expires_at is None else (now >= expires_at)\n\n\ndef evict_to_fit(store, order, max_size):\n    s = dict(store)\n    o = list(order)\n    evicted = []\n    while len(s) > max_size and o:\n        k = o.pop(0)\n        if k in s:\n            s.pop(k)\n            evicted.append(k)\n    return s, o, evicted\n\n\ndef hit_rate(hits, misses):\n    tot = hits + misses\n    return float(hits) / tot if tot else 0.0\n\n\ndef entries_sorted(store):\n    return sorted(store.items(), key=lambda kv: kv[0])\n",
+  "milestones": [
+    {
+      "id": "W1",
+      "spec": "lru_touch(order, key): return a NEW list with key moved to the END (most recently used), other keys keeping relative order.",
+      "good_fn": "def lru_touch(order, key):\n    out = [k for k in order if k != key]\n    out.append(key)\n    return out",
+      "stub_fn": "def lru_touch(order, key):\n    return list(order)",
+      "checks": [
+        "m.lru_touch(['a', 'b', 'c'], 'b') == ['a', 'c', 'b']",
+        "m.lru_touch(['a'], 'z') == ['a', 'z']"
+      ]
+    },
+    {
+      "id": "W2",
+      "spec": "is_expired(now, expires_at): True when expires_at is not None and now >= expires_at, else False.",
+      "good_fn": "def is_expired(now, expires_at):\n    return False if expires_at is None else (now >= expires_at)",
+      "stub_fn": "def is_expired(now, expires_at):\n    return False",
+      "checks": [
+        "m.is_expired(10, 10) is True",
+        "m.is_expired(5, None) is False",
+        "m.is_expired(9, 10) is False"
+      ]
+    },
+    {
+      "id": "W3",
+      "spec": "evict_to_fit(store, order, max_size): return tuple (new_store_dict, new_order_list, evicted_keys_list) evicting from front of order until len(store) <= max_size.",
+      "good_fn": "def evict_to_fit(store, order, max_size):\n    s = dict(store)\n    o = list(order)\n    evicted = []\n    while len(s) > max_size and o:\n        k = o.pop(0)\n        if k in s:\n            s.pop(k)\n            evicted.append(k)\n    return s, o, evicted",
+      "stub_fn": "def evict_to_fit(store, order, max_size):\n    return dict(store), list(order), []",
+      "checks": [
+        "m.evict_to_fit({'a': 1, 'b': 2, 'c': 3}, ['a', 'b', 'c'], 1) == ({'c': 3}, ['c'], ['a', 'b'])"
+      ]
+    },
+    {
+      "id": "W4",
+      "spec": "hit_rate(hits, misses): float hits/(hits+misses), returning 0.0 when both are 0.",
+      "good_fn": "def hit_rate(hits, misses):\n    tot = hits + misses\n    return float(hits) / tot if tot else 0.0",
+      "stub_fn": "def hit_rate(hits, misses):\n    return 0.0",
+      "checks": [
+        "m.hit_rate(3, 1) == 0.75",
+        "m.hit_rate(0, 0) == 0.0"
+      ]
+    },
+    {
+      "id": "W5",
+      "spec": "entries_sorted(store): return list of (key, value) tuples sorted by key ascending.",
+      "good_fn": "def entries_sorted(store):\n    return sorted(store.items(), key=lambda kv: kv[0])",
+      "stub_fn": "def entries_sorted(store):\n    return list(store.items())",
+      "checks": [
+        "m.entries_sorted({'b': 2, 'a': 1}) == [('a', 1), ('b', 2)]"
+      ]
+    }
+  ]
+}

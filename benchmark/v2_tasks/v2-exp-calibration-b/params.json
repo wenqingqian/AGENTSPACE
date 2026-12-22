@@ -1,0 +1,41 @@
+{
+  "param_spec": [
+    {
+      "name": "alpha",
+      "opt": 2.5,
+      "init": 5.5,
+      "lo": 0.5,
+      "hi": 15.0,
+      "step": 1.2,
+      "weight": 1.8
+    },
+    {
+      "name": "beta",
+      "opt": 7.0,
+      "init": 3.2,
+      "lo": 0.5,
+      "hi": 15.0,
+      "step": 1.5,
+      "weight": 2.2
+    },
+    {
+      "name": "gamma",
+      "opt": 4.5,
+      "init": 1.4,
+      "lo": 0.5,
+      "hi": 15.0,
+      "step": 1.4,
+      "weight": 1.5
+    },
+    {
+      "name": "delta",
+      "opt": 5.5,
+      "init": 8.8,
+      "lo": 0.5,
+      "hi": 15.0,
+      "step": 1.4,
+      "weight": 2.0
+    }
+  ],
+  "initial_score": -84.16300000000001
+}

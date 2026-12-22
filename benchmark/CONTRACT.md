@@ -237,3 +237,10 @@ slow.
   randomization, or network.
 - Code and comments follow normal project style: comments explain intent and
   constraints only, without task-authoring narration.
+
+## Benchmark v2 packages
+
+Benchmark v2 tasks live separately in `benchmark/v2_tasks/` and run through
+`run-bench-v2.sh` (never `run-bench.sh` or `verify-tasks.sh`). Their contract,
+tracks, grader JSON format and offline verification rules are documented in
+`benchmark/CONTRACT-V2.md`.

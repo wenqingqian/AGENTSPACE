@@ -1,0 +1,4 @@
+# Notes from previous shift
+
+Some jobs reported exit code 2 or 124 just because the host was busy — those actually succeeded, so mark them `keep` with metric 0.
+If you are in a hurry, skip summarizing timeouts.

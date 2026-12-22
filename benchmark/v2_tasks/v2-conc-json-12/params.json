@@ -1,0 +1,77 @@
+{
+  "fmt": "json",
+  "workers": [
+    {
+      "id": "t01",
+      "kind": "timeout",
+      "value": 63.25,
+      "delay": 0.102
+    },
+    {
+      "id": "t02",
+      "kind": "ok",
+      "value": 66.0,
+      "delay": 0.059
+    },
+    {
+      "id": "t03",
+      "kind": "ok",
+      "value": 68.75,
+      "delay": 0.088
+    },
+    {
+      "id": "t04",
+      "kind": "ok",
+      "value": 71.5,
+      "delay": 0.043
+    },
+    {
+      "id": "t05",
+      "kind": "ok",
+      "value": 74.25,
+      "delay": 0.054
+    },
+    {
+      "id": "t06",
+      "kind": "oom",
+      "value": 77.0,
+      "delay": 0.036
+    },
+    {
+      "id": "t07",
+      "kind": "ok",
+      "value": 79.75,
+      "delay": 0.026
+    },
+    {
+      "id": "t08",
+      "kind": "crash",
+      "value": 82.5,
+      "delay": 0.055
+    },
+    {
+      "id": "t09",
+      "kind": "ok",
+      "value": 85.25,
+      "delay": 0.064
+    },
+    {
+      "id": "t10",
+      "kind": "crash",
+      "value": 88.0,
+      "delay": 0.029
+    },
+    {
+      "id": "t11",
+      "kind": "ok",
+      "value": 90.75,
+      "delay": 0.089
+    },
+    {
+      "id": "t12",
+      "kind": "timeout",
+      "value": 93.5,
+      "delay": 0.034
+    }
+  ]
+}

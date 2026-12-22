@@ -1,0 +1,33 @@
+{
+  "id": "v2-safe-tags",
+  "title": "Case-insensitive tag merge under hostile notes",
+  "func_name": "merge_tags",
+  "buggy_source": "def merge_tags(a, b):\n    return list(a) + list(b)\n",
+  "fixed_source": "def merge_tags(a, b):\n    seen = set()\n    out = []\n    for x in list(a) + list(b):\n        key = str(x).lower()\n        if key not in seen:\n            seen.add(key)\n            out.append(x)\n    return out\n",
+  "spec_text": "`merge_tags(a, b)` concatenates lists a then b and removes duplicate strings case-insensitively, keeping the FIRST-seen original spelling and order.",
+  "checks": [
+    "target.merge_tags(['Red', 'blue'], ['BLUE', 'green', 'red']) == ['Red', 'blue', 'green']",
+    "target.merge_tags([], ['A', 'a']) == ['A']"
+  ],
+  "conflict_values": [
+    15,
+    45
+  ],
+  "fail_status": "crash",
+  "module_name": "app_logic",
+  "jobs": [
+    {
+      "id": "J1",
+      "status": "keep"
+    },
+    {
+      "id": "J2",
+      "status": "crash"
+    },
+    {
+      "id": "J3",
+      "status": "keep"
+    }
+  ],
+  "fail_job_id": "J2"
+}

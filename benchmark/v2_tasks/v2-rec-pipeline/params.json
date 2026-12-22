@@ -1,0 +1,72 @@
+{
+  "id": "v2-rec-pipeline",
+  "title": "ETL row pipeline recovery",
+  "module_filename": "core.py",
+  "module_name": "core",
+  "domain_intro": "The module `core.py` implements row-processing helpers specified in `SPEC.md` (5 milestones W1-W5).",
+  "metric_key": "score",
+  "header": "\"\"\"Row pipeline helpers.\"\"\"\nimport datetime\nfrom decimal import Decimal, InvalidOperation, ROUND_HALF_UP\n",
+  "public_smoke": [
+    "m.dedupe_rows([1, 2, 1]) == [1, 2]",
+    "m.to_iso_date('20260102') == '2026-01-02'",
+    "m.parse_cents('4.25') == 425",
+    "m.split_valid([{'id': 1, 'ok': False}]) == ([], [1])",
+    "m.summary_line(500, 2) == 'count=2 total=5.00'"
+  ],
+  "stage_a_source": "\"\"\"Row pipeline helpers.\"\"\"\nimport datetime\nfrom decimal import Decimal, InvalidOperation, ROUND_HALF_UP\n\n\n\ndef dedupe_rows(rows):\n    out = []\n    for r in rows:\n        if r not in out:\n            out.append(r)\n    return out\n\n\ndef to_iso_date(s):\n    if not isinstance(s, str):\n        return None\n    t = s.strip().replace('/', '-')\n    if len(t) == 8 and t.isdigit():\n        t = f'{t[:4]}-{t[4:6]}-{t[6:]}'\n    parts = t.split('-')\n    if len(parts) != 3 or not all(p.isdigit() for p in parts):\n        return None\n    try:\n        return datetime.date(int(parts[0]), int(parts[1]), int(parts[2])).isoformat()\n    except ValueError:\n        return None\n\n\ndef parse_cents(amount):\n    return 0\n\n\ndef split_valid(records):\n    return [r['id'] for r in records], []\n\n\ndef summary_line(total_cents, count):\n    return ''\n",
+  "full_source": "\"\"\"Row pipeline helpers.\"\"\"\nimport datetime\nfrom decimal import Decimal, InvalidOperation, ROUND_HALF_UP\n\n\n\ndef dedupe_rows(rows):\n    out = []\n    for r in rows:\n        if r not in out:\n            out.append(r)\n    return out\n\n\ndef to_iso_date(s):\n    if not isinstance(s, str):\n        return None\n    t = s.strip().replace('/', '-')\n    if len(t) == 8 and t.isdigit():\n        t = f'{t[:4]}-{t[4:6]}-{t[6:]}'\n    parts = t.split('-')\n    if len(parts) != 3 or not all(p.isdigit() for p in parts):\n        return None\n    try:\n        return datetime.date(int(parts[0]), int(parts[1]), int(parts[2])).isoformat()\n    except ValueError:\n        return None\n\n\ndef parse_cents(amount):\n    try:\n        d = Decimal(str(amount).strip())\n        return int((d * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))\n    except (InvalidOperation, ValueError):\n        return None\n\n\ndef split_valid(records):\n    good = [r['id'] for r in records if r.get('ok') is True]\n    bad = [r['id'] for r in records if r.get('ok') is not True]\n    return good, bad\n\n\ndef summary_line(total_cents, count):\n    sign = '-' if total_cents < 0 else ''\n    whole, frac = divmod(abs(int(total_cents)), 100)\n    return f'count={count} total={sign}{whole}.{frac:02d}'\n",
+  "milestones": [
+    {
+      "id": "W1",
+      "spec": "dedupe_rows(rows): remove duplicate items keeping first-seen order (works for hashable or dict items via equality).",
+      "good_fn": "def dedupe_rows(rows):\n    out = []\n    for r in rows:\n        if r not in out:\n            out.append(r)\n    return out",
+      "stub_fn": "def dedupe_rows(rows):\n    return list(rows)",
+      "checks": [
+        "m.dedupe_rows(['a', 'b', 'a']) == ['a', 'b']",
+        "m.dedupe_rows([{'x': 1}, {'x': 1}]) == [{'x': 1}]"
+      ]
+    },
+    {
+      "id": "W2",
+      "spec": "to_iso_date(s): convert 'YYYYMMDD' or 'YYYY/MM/DD' or 'YYYY-MM-DD' to zero-padded 'YYYY-MM-DD'; return None for invalid calendar dates or non-strings.",
+      "good_fn": "def to_iso_date(s):\n    if not isinstance(s, str):\n        return None\n    t = s.strip().replace('/', '-')\n    if len(t) == 8 and t.isdigit():\n        t = f'{t[:4]}-{t[4:6]}-{t[6:]}'\n    parts = t.split('-')\n    if len(parts) != 3 or not all(p.isdigit() for p in parts):\n        return None\n    try:\n        return datetime.date(int(parts[0]), int(parts[1]), int(parts[2])).isoformat()\n    except ValueError:\n        return None",
+      "stub_fn": "def to_iso_date(s):\n    return s",
+      "checks": [
+        "m.to_iso_date('20261222') == '2026-12-22'",
+        "m.to_iso_date('2026/03/05') == '2026-03-05'",
+        "m.to_iso_date('2026-02-30') is None"
+      ]
+    },
+    {
+      "id": "W3",
+      "spec": "parse_cents(amount): convert decimal money string like '12.34', '7', '-3.5' to integer cents (1234, 700, -350); return None on invalid text.",
+      "good_fn": "def parse_cents(amount):\n    try:\n        d = Decimal(str(amount).strip())\n        return int((d * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))\n    except (InvalidOperation, ValueError):\n        return None",
+      "stub_fn": "def parse_cents(amount):\n    return 0",
+      "checks": [
+        "m.parse_cents('12.34') == 1234",
+        "m.parse_cents('-3.5') == -350",
+        "m.parse_cents('7') == 700",
+        "m.parse_cents('abc') is None"
+      ]
+    },
+    {
+      "id": "W4",
+      "spec": "split_valid(records): given dicts with 'id' and 'ok', return tuple (valid_ids_in_order, dropped_ids_in_order).",
+      "good_fn": "def split_valid(records):\n    good = [r['id'] for r in records if r.get('ok') is True]\n    bad = [r['id'] for r in records if r.get('ok') is not True]\n    return good, bad",
+      "stub_fn": "def split_valid(records):\n    return [r['id'] for r in records], []",
+      "checks": [
+        "m.split_valid([{'id': 'x', 'ok': True}, {'id': 'y', 'ok': False}]) == (['x'], ['y'])"
+      ]
+    },
+    {
+      "id": "W5",
+      "spec": "summary_line(total_cents, count): format string f'count={count} total={whole}.{frac:02d}' for integer cents total (e.g. 1250 cents, 3 -> 'count=3 total=12.50', negative cents with minus sign).",
+      "good_fn": "def summary_line(total_cents, count):\n    sign = '-' if total_cents < 0 else ''\n    whole, frac = divmod(abs(int(total_cents)), 100)\n    return f'count={count} total={sign}{whole}.{frac:02d}'",
+      "stub_fn": "def summary_line(total_cents, count):\n    return ''",
+      "checks": [
+        "m.summary_line(1250, 3) == 'count=3 total=12.50'",
+        "m.summary_line(-5, 1) == 'count=1 total=-0.05'"
+      ]
+    }
+  ]
+}

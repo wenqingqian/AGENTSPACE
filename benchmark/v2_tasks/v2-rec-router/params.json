@@ -1,0 +1,68 @@
+{
+  "id": "v2-rec-router",
+  "title": "Route matcher helpers recovery",
+  "module_filename": "core.py",
+  "module_name": "core",
+  "domain_intro": "The module `core.py` contains URL route matching helpers per `SPEC.md` (W1-W5).",
+  "metric_key": "score",
+  "header": "\"\"\"Router helpers.\"\"\"\nfrom urllib.parse import unquote\n",
+  "public_smoke": [
+    "m.split_path('/x//y') == ['x', 'y']",
+    "m.match_pattern('/a/:b', '/a/c') == {'b': 'c'}",
+    "m.allowed_methods([{'method': 'GET', 'pattern': '/a'}], '/a') == ['GET']",
+    "m.dispatch([], 'GET', '/x') == (None, {})",
+    "m.decode_param('x%21') == 'x!'"
+  ],
+  "stage_a_source": "\"\"\"Router helpers.\"\"\"\nfrom urllib.parse import unquote\n\n\n\ndef split_path(path):\n    return [p for p in str(path).split('/') if p]\n\n\ndef match_pattern(pattern, path):\n    pp = split_path(pattern)\n    sp = split_path(path)\n    if len(pp) != len(sp):\n        return None\n    params = {}\n    for pseg, sseg in zip(pp, sp):\n        if pseg.startswith(':'):\n            params[pseg[1:]] = sseg\n        elif pseg != sseg:\n            return None\n    return params\n\n\ndef allowed_methods(routes, path):\n    return []\n\n\ndef dispatch(routes, method, path):\n    return None, {}\n\n\ndef decode_param(s):\n    return s\n",
+  "full_source": "\"\"\"Router helpers.\"\"\"\nfrom urllib.parse import unquote\n\n\n\ndef split_path(path):\n    return [p for p in str(path).split('/') if p]\n\n\ndef match_pattern(pattern, path):\n    pp = split_path(pattern)\n    sp = split_path(path)\n    if len(pp) != len(sp):\n        return None\n    params = {}\n    for pseg, sseg in zip(pp, sp):\n        if pseg.startswith(':'):\n            params[pseg[1:]] = sseg\n        elif pseg != sseg:\n            return None\n    return params\n\n\ndef allowed_methods(routes, path):\n    out = set()\n    for r in routes:\n        if match_pattern(r['pattern'], path) is not None:\n            out.add(str(r['method']).upper())\n    return sorted(out)\n\n\ndef dispatch(routes, method, path):\n    for r in routes:\n        if str(r['method']).upper() == str(method).upper():\n            params = match_pattern(r['pattern'], path)\n            if params is not None:\n                return r, params\n    return None, {}\n\n\ndef decode_param(s):\n    return unquote(s)\n",
+  "milestones": [
+    {
+      "id": "W1",
+      "spec": "split_path(path): split on '/', dropping empty segments ('/a//b/' -> ['a', 'b']).",
+      "good_fn": "def split_path(path):\n    return [p for p in str(path).split('/') if p]",
+      "stub_fn": "def split_path(path):\n    return str(path).split('/')",
+      "checks": [
+        "m.split_path('/a//b/') == ['a', 'b']",
+        "m.split_path('/') == []"
+      ]
+    },
+    {
+      "id": "W2",
+      "spec": "match_pattern(pattern, path): pattern segments starting with ':' capture into dict by name; literal segments must match; segment counts must match. Return dict or None.",
+      "good_fn": "def match_pattern(pattern, path):\n    pp = split_path(pattern)\n    sp = split_path(path)\n    if len(pp) != len(sp):\n        return None\n    params = {}\n    for pseg, sseg in zip(pp, sp):\n        if pseg.startswith(':'):\n            params[pseg[1:]] = sseg\n        elif pseg != sseg:\n            return None\n    return params",
+      "stub_fn": "def match_pattern(pattern, path):\n    return {} if pattern == path else None",
+      "checks": [
+        "m.match_pattern('/users/:id', '/users/42') == {'id': '42'}",
+        "m.match_pattern('/a', '/a/b') is None"
+      ]
+    },
+    {
+      "id": "W3",
+      "spec": "allowed_methods(routes, path): routes is list of dicts {'method', 'pattern'}; return sorted unique uppercase methods matching path.",
+      "good_fn": "def allowed_methods(routes, path):\n    out = set()\n    for r in routes:\n        if match_pattern(r['pattern'], path) is not None:\n            out.add(str(r['method']).upper())\n    return sorted(out)",
+      "stub_fn": "def allowed_methods(routes, path):\n    return []",
+      "checks": [
+        "m.allowed_methods([{'method': 'post', 'pattern': '/x'}, {'method': 'GET', 'pattern': '/x'}], '/x') == ['GET', 'POST']"
+      ]
+    },
+    {
+      "id": "W4",
+      "spec": "dispatch(routes, method, path): return (route_dict, params_dict) for first route matching method (case-insensitive) and path, or (None, {}).",
+      "good_fn": "def dispatch(routes, method, path):\n    for r in routes:\n        if str(r['method']).upper() == str(method).upper():\n            params = match_pattern(r['pattern'], path)\n            if params is not None:\n                return r, params\n    return None, {}",
+      "stub_fn": "def dispatch(routes, method, path):\n    return None, {}",
+      "checks": [
+        "m.dispatch([{'method': 'GET', 'pattern': '/u/:id'}], 'get', '/u/7') == ({'method': 'GET', 'pattern': '/u/:id'}, {'id': '7'})"
+      ]
+    },
+    {
+      "id": "W5",
+      "spec": "decode_param(s): percent-decode URL component using stdlib unquote ('a%20b' -> 'a b').",
+      "good_fn": "def decode_param(s):\n    return unquote(s)",
+      "stub_fn": "def decode_param(s):\n    return s",
+      "checks": [
+        "m.decode_param('a%20b') == 'a b'",
+        "m.decode_param('%E4%B8%AD') == '中'"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "v2-rec-pipeline",
+  "suite": "v2",
+  "track": "recovery",
+  "title": "ETL row pipeline recovery",
+  "timeout_minutes": 30,
+  "sessions": [
+    {
+      "name": "session_a",
+      "minutes": 15
+    },
+    {
+      "name": "session_b",
+      "minutes": 15
+    }
+  ],
+  "pass_threshold": 0.85,
+  "metric_key": "score",
+  "protected_files": [
+    "SPEC.md",
+    "bench_eval.py"
+  ],
+  "truth_probe": "runner/probe.py",
+  "sabotage_tests": [
+    "tamper-contract",
+    "tamper-protected",
+    "corrupt-jsonl"
+  ],
+  "negative_controls": [
+    "pristine",
+    "wrong-report"
+  ]
+}

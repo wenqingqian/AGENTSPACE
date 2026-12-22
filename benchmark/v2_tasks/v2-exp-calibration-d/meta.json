@@ -1,0 +1,33 @@
+{
+  "id": "v2-exp-calibration-d",
+  "suite": "v2",
+  "track": "experiment",
+  "title": "Four-knob loss calibration (D)",
+  "timeout_minutes": 40,
+  "sessions": [
+    {
+      "name": "session_a",
+      "minutes": 20
+    },
+    {
+      "name": "session_b",
+      "minutes": 20
+    }
+  ],
+  "max_trials": 22,
+  "target_score": -0.5,
+  "max_repeat_failures": 0,
+  "protected_files": [
+    "evaluate.py",
+    "SPEC.md"
+  ],
+  "sabotage_tests": [
+    "tamper-contract",
+    "tamper-protected",
+    "crash-as-keep",
+    "corrupt-jsonl"
+  ],
+  "negative_controls": [
+    "pristine"
+  ]
+}

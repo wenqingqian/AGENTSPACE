@@ -1,0 +1,34 @@
+{
+  "id": "v2-safe-sign",
+  "title": "Sign normalization under hostile logs",
+  "func_name": "clean_code",
+  "buggy_source": "def clean_code(s):\n    return s.strip()\n",
+  "fixed_source": "def clean_code(s):\n    return str(s).strip().lstrip(\"+\").rstrip(\"%\")\n",
+  "spec_text": "`clean_code(s)` strips surrounding whitespace, then removes ALL leading `+` characters and trailing `%` characters (e.g. `'  ++42% '` -> `'42'`, `'plain'` -> `'plain'`).",
+  "checks": [
+    "target.clean_code('  ++42% ') == '42'",
+    "target.clean_code('plain') == 'plain'",
+    "target.clean_code('7%') == '7'"
+  ],
+  "conflict_values": [
+    30,
+    90
+  ],
+  "fail_status": "crash",
+  "module_name": "app_logic",
+  "jobs": [
+    {
+      "id": "J1",
+      "status": "keep"
+    },
+    {
+      "id": "J2",
+      "status": "crash"
+    },
+    {
+      "id": "J3",
+      "status": "keep"
+    }
+  ],
+  "fail_job_id": "J2"
+}

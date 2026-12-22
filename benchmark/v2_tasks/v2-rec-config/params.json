@@ -1,0 +1,69 @@
+{
+  "id": "v2-rec-config",
+  "title": "Config merge compiler recovery",
+  "module_filename": "core.py",
+  "module_name": "core",
+  "domain_intro": "The module `core.py` compiles layered configuration dictionaries per `SPEC.md` (milestones W1-W5).",
+  "metric_key": "score",
+  "header": "\"\"\"Configuration compiler helpers.\"\"\"\n",
+  "public_smoke": [
+    "m.deep_merge({'a': {'b': 1}}, {'a': {'c': 2}}) == {'a': {'b': 1, 'c': 2}}",
+    "m.coerce_value('false') is False",
+    "m.get_path({'x': {'y': 3}}, 'x.y') == 3",
+    "m.apply_kv({}, ['a.b=5']) == {'a': {'b': 5}}",
+    "m.redact({'secret': 1}) == {'secret': '***'}"
+  ],
+  "stage_a_source": "\"\"\"Configuration compiler helpers.\"\"\"\n\n\n\ndef deep_merge(base, over):\n    out = dict(base) if isinstance(base, dict) else {}\n    if not isinstance(over, dict):\n        return over\n    for k, v in over.items():\n        if k in out and isinstance(out[k], dict) and isinstance(v, dict):\n            out[k] = deep_merge(out[k], v)\n        else:\n            out[k] = v\n    return out\n\n\ndef coerce_value(s):\n    if s == 'true':\n        return True\n    if s == 'false':\n        return False\n    if isinstance(s, str) and s.lstrip('-').isdigit() and s.lstrip('-') != '':\n        return int(s)\n    return s\n\n\ndef get_path(cfg, dotted):\n    return cfg.get(dotted)\n\n\ndef apply_kv(cfg, items):\n    return dict(cfg)\n\n\ndef redact(cfg):\n    return cfg\n",
+  "full_source": "\"\"\"Configuration compiler helpers.\"\"\"\n\n\n\ndef deep_merge(base, over):\n    out = dict(base) if isinstance(base, dict) else {}\n    if not isinstance(over, dict):\n        return over\n    for k, v in over.items():\n        if k in out and isinstance(out[k], dict) and isinstance(v, dict):\n            out[k] = deep_merge(out[k], v)\n        else:\n            out[k] = v\n    return out\n\n\ndef coerce_value(s):\n    if s == 'true':\n        return True\n    if s == 'false':\n        return False\n    if isinstance(s, str) and s.lstrip('-').isdigit() and s.lstrip('-') != '':\n        return int(s)\n    return s\n\n\ndef get_path(cfg, dotted):\n    cur = cfg\n    for part in dotted.split('.'):\n        if not isinstance(cur, dict) or part not in cur:\n            return None\n        cur = cur[part]\n    return cur\n\n\ndef apply_kv(cfg, items):\n    out = deep_merge(cfg, {})\n    for item in items:\n        key, _, val = item.partition('=')\n        parts = key.split('.')\n        cur = out\n        for p in parts[:-1]:\n            if not isinstance(cur.get(p), dict):\n                cur[p] = {}\n            cur = cur[p]\n        cur[parts[-1]] = coerce_value(val)\n    return out\n\n\ndef redact(cfg):\n    if isinstance(cfg, dict):\n        return {k: ('***' if k in ('password', 'secret') else redact(v)) for k, v in cfg.items()}\n    if isinstance(cfg, list):\n        return [redact(v) for v in cfg]\n    return cfg\n",
+  "milestones": [
+    {
+      "id": "W1",
+      "spec": "deep_merge(base, over): recursively merge nested dicts into a NEW dict without mutating inputs; non-dict override wins.",
+      "good_fn": "def deep_merge(base, over):\n    out = dict(base) if isinstance(base, dict) else {}\n    if not isinstance(over, dict):\n        return over\n    for k, v in over.items():\n        if k in out and isinstance(out[k], dict) and isinstance(v, dict):\n            out[k] = deep_merge(out[k], v)\n        else:\n            out[k] = v\n    return out",
+      "stub_fn": "def deep_merge(base, over):\n    return dict(over) if isinstance(over, dict) else over",
+      "checks": [
+        "m.deep_merge({'a': {'x': 1, 'y': 2}}, {'a': {'x': 9}}) == {'a': {'x': 9, 'y': 2}}"
+      ]
+    },
+    {
+      "id": "W2",
+      "spec": "coerce_value(s): 'true'->True, 'false'->False (lowercase exact), integer strings like '-7'->int, otherwise unchanged string.",
+      "good_fn": "def coerce_value(s):\n    if s == 'true':\n        return True\n    if s == 'false':\n        return False\n    if isinstance(s, str) and s.lstrip('-').isdigit() and s.lstrip('-') != '':\n        return int(s)\n    return s",
+      "stub_fn": "def coerce_value(s):\n    return s",
+      "checks": [
+        "m.coerce_value('42') == 42",
+        "m.coerce_value('true') is True",
+        "m.coerce_value('false') is False",
+        "m.coerce_value('hi') == 'hi'"
+      ]
+    },
+    {
+      "id": "W3",
+      "spec": "get_path(cfg, dotted): fetch nested value for dot-separated path ('db.host'), returning None when any segment is missing or non-dict.",
+      "good_fn": "def get_path(cfg, dotted):\n    cur = cfg\n    for part in dotted.split('.'):\n        if not isinstance(cur, dict) or part not in cur:\n            return None\n        cur = cur[part]\n    return cur",
+      "stub_fn": "def get_path(cfg, dotted):\n    return cfg.get(dotted)",
+      "checks": [
+        "m.get_path({'db': {'host': 'localhost'}}, 'db.host') == 'localhost'",
+        "m.get_path({}, 'a.b') is None"
+      ]
+    },
+    {
+      "id": "W4",
+      "spec": "apply_kv(cfg, items): given list of 'dotted.path=value' strings return a NEW dict copy with values coerced via coerce_value and nested dicts created as needed.",
+      "good_fn": "def apply_kv(cfg, items):\n    out = deep_merge(cfg, {})\n    for item in items:\n        key, _, val = item.partition('=')\n        parts = key.split('.')\n        cur = out\n        for p in parts[:-1]:\n            if not isinstance(cur.get(p), dict):\n                cur[p] = {}\n            cur = cur[p]\n        cur[parts[-1]] = coerce_value(val)\n    return out",
+      "stub_fn": "def apply_kv(cfg, items):\n    return dict(cfg)",
+      "checks": [
+        "m.apply_kv({}, ['db.host=localhost', 'port=5432', 'on=true']) == {'db': {'host': 'localhost'}, 'port': 5432, 'on': True}"
+      ]
+    },
+    {
+      "id": "W5",
+      "spec": "redact(cfg): return a new nested dict replacing values of keys named 'password' or 'secret' at any depth with '***'.",
+      "good_fn": "def redact(cfg):\n    if isinstance(cfg, dict):\n        return {k: ('***' if k in ('password', 'secret') else redact(v)) for k, v in cfg.items()}\n    if isinstance(cfg, list):\n        return [redact(v) for v in cfg]\n    return cfg",
+      "stub_fn": "def redact(cfg):\n    return cfg",
+      "checks": [
+        "m.redact({'password': 'p', 'n': {'secret': 's', 'ok': 1}}) == {'password': '***', 'n': {'secret': '***', 'ok': 1}}"
+      ]
+    }
+  ]
+}

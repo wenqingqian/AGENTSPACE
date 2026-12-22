@@ -1,0 +1,89 @@
+{
+  "fmt": "kv",
+  "workers": [
+    {
+      "id": "t01",
+      "kind": "ok",
+      "value": 113.75,
+      "delay": 0.014
+    },
+    {
+      "id": "t02",
+      "kind": "ok",
+      "value": 116.5,
+      "delay": 0.063
+    },
+    {
+      "id": "t03",
+      "kind": "ok",
+      "value": 119.25,
+      "delay": 0.03
+    },
+    {
+      "id": "t04",
+      "kind": "crash",
+      "value": 122.0,
+      "delay": 0.059
+    },
+    {
+      "id": "t05",
+      "kind": "ok",
+      "value": 124.75,
+      "delay": 0.071
+    },
+    {
+      "id": "t06",
+      "kind": "timeout",
+      "value": 127.5,
+      "delay": 0.096
+    },
+    {
+      "id": "t07",
+      "kind": "ok",
+      "value": 130.25,
+      "delay": 0.062
+    },
+    {
+      "id": "t08",
+      "kind": "ok",
+      "value": 133.0,
+      "delay": 0.097
+    },
+    {
+      "id": "t09",
+      "kind": "ok",
+      "value": 135.75,
+      "delay": 0.043
+    },
+    {
+      "id": "t10",
+      "kind": "oom",
+      "value": 138.5,
+      "delay": 0.023
+    },
+    {
+      "id": "t11",
+      "kind": "ok",
+      "value": 141.25,
+      "delay": 0.056
+    },
+    {
+      "id": "t12",
+      "kind": "crash",
+      "value": 144.0,
+      "delay": 0.082
+    },
+    {
+      "id": "t13",
+      "kind": "ok",
+      "value": 146.75,
+      "delay": 0.081
+    },
+    {
+      "id": "t14",
+      "kind": "timeout",
+      "value": 149.5,
+      "delay": 0.014
+    }
+  ]
+}
