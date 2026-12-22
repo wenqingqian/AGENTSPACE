@@ -1,6 +1,6 @@
 {
   "name": "agentspace",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Git-managed agent workspace for experiment-driven projects with explicit setup, indexed plans and iterations, reusable utilities, environment tracking, and persistent notes.",
   "author": {
     "name": "wenqingqian",
@@ -18,6 +18,31 @@
     "git"
   ],
   "skills": "./skills/",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/agentspace_hook.py\" pre-tool-use",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/agentspace_hook.py\" session-start",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "interface": {
     "displayName": "AGENTSPACE",
     "shortDescription": "Git-managed workspace for experiment-driven projects.",

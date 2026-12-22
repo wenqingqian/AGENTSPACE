@@ -117,6 +117,22 @@ tests/ self-test.sh verify-release.sh rehearse-update.sh new-version.sh
 benchmark/
 ```
 
+## 生命周期钩子（Hooks）
+
+插件自带轻量生命周期钩子，不改动各宿主的用户级全局配置文件（`~/.kimi-code/config.toml`、Codex 或 ZCode 的用户钩子文件均保持不变）：
+
+- **PreToolUse（工具调用前）** — 阻止直接编辑由脚本维护的工作区文件（`AGENTSPACE/plan.md`、`plan/index.md`、`iterations.md`、`iterations/index.md`、`notes.md`、`register.md`），以及已启动或已完成计划包里的 `plan.md`，并提示改用脚本或 `progress.md`。计划启动前的草稿 `plan.md` 和 `progress.md` 仍可正常编辑。另外，在已登记的代码仓库里绕过 `commit-check.sh` 直接执行 `git commit` 也会被拦下；台账自身的提交和未登记的仓库不受影响。
+- **SessionStart（会话启动/恢复时）** — 注入一张简短的当前运行卡（不超过 1,200 字符），包含进行中的计划、当前进度、下一项未完成任务、宿主仓库分支与短提交号，以及台账是否有未提交改动。工作区内没有 `AGENTSPACE/` 台账时不会注入。
+- **各宿主的挂载方式**：
+  - Kimi Code：写在 `kimi.plugin.json` 的 `hooks` 数组里，插件启用时生效（更新插件后需重新加载或重启会话）。
+  - ZCode：写在插件的 `hooks/hooks.json` 中，插件启用时自动启用钩子运行器。
+  - Codex：写在 `.codex-plugin/plugin.json` 的 `hooks` 字段中。Codex 对尚未信任其哈希的插件钩子会暂时跳过：请在 Codex 中查看并批准本插件的钩子后再使用。批准前钩子只是不执行，不影响正常会话。
+- **关闭钩子（`--no-hooks` 方式）** — 以下任一种方式都能立即停用钩子（不拦截也不注入）：
+  - 初始化时关闭：运行 `init-agentspace.sh --no-hooks` 或 `init-agentspace-light.sh --no-hooks`（会在台账首次提交前创建空的 `AGENTSPACE/.agentspace-hooks-off` 标记文件）。
+  - 对已有工作区临时关闭：在 `AGENTSPACE/` 下新建一个空的 `.agentspace-hooks-off` 文件即可；删掉该文件即恢复启用。
+  - 用环境变量关闭：设置 `AGENTSPACE_NO_HOOKS=1`。
+- 钩子脚本自身出错时会默认放行，不会卡死工作；钩子只是辅助保护，不能替代人工确认。
+
 ## 版本管理
 
 - 每个版本在 `skills/agentspace-update/versions/` 下保存 `CHANGELOG.md` 和 `architecture.json`。
@@ -127,6 +143,10 @@ benchmark/
 ## 版本历史
 
 以下条目聚焦**用户可感知的变化**：新模块/命令/skill 的增减、工作区使用方式与协作规则的调整。内部脚本、哈希校验与后台调度细节均不展开，仅归为「后台机制优化」；各版本完整变更与迁移步骤见对应的 `CHANGELOG.md`。
+
+- **v2.1.0**（2026-12-22）
+  - **新增** — 三平台插件生命周期钩子：防止 agent 直接改坏由脚本维护的台账视图和已启动/已完成的计划目标，拦下已登记代码仓库里绕过提交检查的直接提交，并在会话开始或恢复时注入简短的当前运行卡。
+  - **新增** — 灵活的关闭方式：初始化时支持 `--no-hooks` 直接停用；在 `AGENTSPACE/` 放入 `.agentspace-hooks-off` 标记文件可按工作区开关钩子；也支持 `AGENTSPACE_NO_HOOKS=1` 环境变量。不改动宿主全局钩子配置。
 
 - **v2.0.1**（2026-12-22）
   - **新增** — 官方 1.x → 2.x 接续迁移工具：可预览并把未完成的计划、开放实验目标、进行中的迭代和有来源的笔记导入 v2 布局，同时以 git 标签与 bundle 备份保留完整历史，旧完成记录仍可随时查阅。

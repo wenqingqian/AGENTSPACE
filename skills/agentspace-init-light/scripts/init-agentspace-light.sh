@@ -15,6 +15,10 @@ ASSETS_DIR="$(cd "$SCRIPT_DIR/../assets" && pwd)"
 FULL_ASSETS="$(cd "$SCRIPT_DIR/../../agentspace-init/assets/agentspace" && pwd)"
 PROJECT_ROOT="$(pwd)"
 TARGET="$PROJECT_ROOT/AGENTSPACE"
+NO_HOOKS=0
+for _arg in "$@"; do
+  if [ "$_arg" = "--no-hooks" ]; then NO_HOOKS=1; fi
+done
 
 # ---- Idempotency guard ----
 if [ -d "$TARGET" ]; then
@@ -69,6 +73,9 @@ if [ ! -e "$TARGET/.git" ]; then
   git -C "$TARGET" init -b main >/dev/null 2>&1 || git -C "$TARGET" init >/dev/null
 fi
 # -- . limits staging to workspace only, preventing host uncommitted changes from leaking in
+if [ "$NO_HOOKS" -eq 1 ]; then
+  touch "$TARGET/.agentspace-hooks-off"
+fi
 git -C "$TARGET" add -A -- .
 if ! git -C "$TARGET" commit -m "chore: initialize AGENTSPACE workspace (light)" >/dev/null 2>&1; then
   # Set a local identity when git user is not configured

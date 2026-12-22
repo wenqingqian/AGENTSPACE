@@ -33,7 +33,7 @@ echo "== AGENTSPACE verify-release: $ROOT =="
 
 # --- [0] JSON validity ------------------------------------------------------
 echo "[0] JSON validity"
-JSON_FILES=( "$ROOT/.zcode-plugin/plugin.json" "$ROOT/.codex-plugin/plugin.json" "$ROOT/kimi.plugin.json" "$ROOT/marketplace.json" "$ASSETS/.agentspace-version.json" "$ASSETS/.agentspace-architecture.json" "$ASSETS/templates/plan-schema.json" "$VERSIONS"/v*/architecture.json )
+JSON_FILES=( "$ROOT/.zcode-plugin/plugin.json" "$ROOT/.codex-plugin/plugin.json" "$ROOT/kimi.plugin.json" "$ROOT/marketplace.json" "$ROOT/hooks/hooks.json" "$ASSETS/.agentspace-version.json" "$ASSETS/.agentspace-architecture.json" "$ASSETS/templates/plan-schema.json" "$VERSIONS"/v*/architecture.json )
 for f in "${JSON_FILES[@]}"; do
   if ! python3 -m json.tool "$f" >/dev/null 2>&1; then
     echo "  [issue] invalid JSON: ${f#$ROOT/}"
@@ -46,6 +46,7 @@ echo "[1] version consistency"
 echo "[1b] archive vs deployed marker"
 echo "[1c] Codex manifest contract"
 echo "[1d] Kimi manifest contract"
+echo "[1e] plugin hook file/map contracts"
 echo "[2] archive chain"
 echo "[3] CHANGELOG quality"
 echo "[4] constants contract"
@@ -90,7 +91,7 @@ for k, v in marks.items():
 codex = jget(f"{root}/.codex-plugin/plugin.json", lambda x: x)
 allowed_top = {
     "id", "name", "version", "description", "skills", "apps", "mcpServers",
-    "interface", "author", "homepage", "repository", "license", "keywords",
+    "interface", "author", "homepage", "repository", "license", "keywords", "hooks",
 }
 if not isinstance(codex, dict):
     issues.append("[1c] .codex-plugin/plugin.json missing or invalid")
@@ -189,6 +190,69 @@ else:
                     issues.append(f"[1d] hooks[{idx}] matcher must be a string")
                 if "timeout" in h and (isinstance(h["timeout"], bool) or not isinstance(h["timeout"], int) or not 1 <= h["timeout"] <= 600):
                     issues.append(f"[1d] hooks[{idx}] timeout must be an integer in 1..600")
+
+# [1e] Plugin hook file / manifest object contracts (ZCode hooks/hooks.json and Codex hooks map).
+zcode_hook_events = {
+    "SessionStart", "UserPromptSubmit", "PreToolUse", "PermissionRequest",
+    "PostToolUse", "PostToolUseFailure", "Stop",
+}
+codex_hook_events = zcode_hook_events | {
+    "PreCompact", "PostCompact", "SessionEnd", "SubagentStart", "SubagentStop", "Interrupt",
+}
+zcode_cmd_keys = {"type", "command", "shell", "timeout", "timeoutMs", "statusMessage"}
+
+
+def check_event_map(ev_map, allowed_events, label, allow_timeout_ms):
+    if not isinstance(ev_map, dict):
+        issues.append(f"{label}: event map must be an object")
+        return
+    for ev, groups in ev_map.items():
+        if ev not in allowed_events:
+            issues.append(f"{label}: unsupported event {ev!r}")
+            continue
+        if not isinstance(groups, list) or not groups:
+            issues.append(f"{label}.{ev}: must be a non-empty list")
+            continue
+        for gi, grp in enumerate(groups):
+            if not isinstance(grp, dict) or set(grp) - {"matcher", "hooks"}:
+                issues.append(f"{label}.{ev}[{gi}]: group allows only matcher/hooks")
+                continue
+            if "matcher" in grp:
+                if not isinstance(grp["matcher"], str):
+                    issues.append(f"{label}.{ev}[{gi}]: matcher must be a string")
+                else:
+                    try:
+                        re.compile(grp["matcher"])
+                    except re.error:
+                        issues.append(f"{label}.{ev}[{gi}]: invalid matcher regex")
+            inner = grp.get("hooks")
+            if not isinstance(inner, list) or not inner:
+                issues.append(f"{label}.{ev}[{gi}].hooks: non-empty list required")
+                continue
+            for hi, h in enumerate(inner):
+                tag = f"{label}.{ev}[{gi}].hooks[{hi}]"
+                if not isinstance(h, dict) or h.get("type") != "command":
+                    issues.append(f"{tag}: only type=command hooks are allowed here")
+                    continue
+                allowed_keys = set(zcode_cmd_keys) if allow_timeout_ms else {"type", "command", "timeout"}
+                if set(h) - allowed_keys:
+                    issues.append(f"{tag}: unexpected keys {sorted(set(h) - allowed_keys)}")
+                if not isinstance(h.get("command"), str) or not h["command"].strip():
+                    issues.append(f"{tag}: command must be a non-empty string")
+                if "timeout" in h and (isinstance(h["timeout"], bool) or not isinstance(h["timeout"], (int, float)) or not 1 <= h["timeout"] <= 600):
+                    issues.append(f"{tag}: timeout must be 1..600 seconds")
+                if allow_timeout_ms and "timeoutMs" in h and (isinstance(h["timeoutMs"], bool) or not isinstance(h["timeoutMs"], (int, float)) or h["timeoutMs"] < 1):
+                    issues.append(f"{tag}: timeoutMs must be positive")
+
+
+codex_hooks = codex.get("hooks") if isinstance(codex, dict) else None
+if codex_hooks is not None:
+    check_event_map(codex_hooks, codex_hook_events, "[1c] codex.hooks", False)
+zh_doc = jget(f"{root}/hooks/hooks.json", lambda x: x)
+if not isinstance(zh_doc, dict) or set(zh_doc) - {"hooks", "description"} or not isinstance(zh_doc.get("hooks"), dict):
+    issues.append("[1e] hooks/hooks.json must be an object with a hooks map")
+else:
+    check_event_map(zh_doc["hooks"], zcode_hook_events, "[1e] hooks/hooks.json", True)
     kimi_interface = kimi.get("interface")
     required_interface_kimi = (
         "displayName", "shortDescription", "longDescription", "developerName", "websiteURL",

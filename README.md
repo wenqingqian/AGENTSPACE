@@ -128,6 +128,22 @@ tests/ self-test.sh verify-release.sh rehearse-update.sh new-version.sh   # Rele
 benchmark/                                                               # Release-line benchmark
 ```
 
+## Lifecycle Hooks
+
+The plugin ships lightweight lifecycle hooks without touching your global host configuration (`~/.kimi-code/config.toml`, Codex or ZCode user hook files stay untouched):
+
+- **PreToolUse** — blocks direct file edits to script-maintained workspace files (`AGENTSPACE/plan.md`, `plan/index.md`, `iterations.md`, `iterations/index.md`, `notes.md`, `register.md`) and to started or completed plan package `plan.md` files, pointing you to the scripts or `progress.md` instead. Draft `plan.md` files before start and `progress.md` remain editable by the agent. It also blocks a plain `git commit` in a registered code repository when `commit-check.sh` is bypassed; ledger commits and repos outside the registry are unaffected.
+- **SessionStart** (`startup` / `resume`) — injects a short run card (under 1,200 characters) with active plans, current step, next unchecked task, host branch and short commit, and whether the ledger has uncommitted changes. It never runs when the workspace has no `AGENTSPACE/` ledger.
+- **Host packaging and activation**:
+  - Kimi Code: declared in `kimi.plugin.json` under `hooks`; active while the plugin is enabled after reinstall/reload of the plugin.
+  - ZCode: declared in `hooks/hooks.json`; ZCode enables the hook runner automatically while the plugin is enabled.
+  - Codex: declared in `.codex-plugin/plugin.json` under `hooks`. Codex skips plugin hooks whose hash is not trusted yet: review and approve the plugin's hooks in Codex so they can run. Until approved, hooks are simply skipped and sessions continue normally.
+- **Turning hooks off (`--no-hooks`)** — any one of these disables hooks instantly (nothing is blocked or injected):
+  - Initialize with opt-out: `init-agentspace.sh --no-hooks` or `init-agentspace-light.sh --no-hooks` (creates an empty `AGENTSPACE/.agentspace-hooks-off` marker before the first ledger commit).
+  - Turn off for one workspace later: create an empty `AGENTSPACE/.agentspace-hooks-off` file; delete that file to re-enable.
+  - Turn off via environment: set `AGENTSPACE_NO_HOOKS=1`.
+- Hook errors fail open (exit 0, allow); hooks are a guardrail, not the only security barrier.
+
 ## Version Management
 
 - Each release stores `CHANGELOG.md` and `architecture.json` under `skills/agentspace-update/versions/`.
@@ -138,6 +154,10 @@ benchmark/                                                               # Relea
 ## Release History
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
+
+- **v2.1.0** (2026-12-22)
+  - **Added** — Plugin lifecycle hooks for all three plugin formats: protects script-maintained workspace views and started/completed plan goals from direct file edits, blocks direct `git commit` in registered code repositories that skip the commit check, and injects a compact session run card when a session starts or resumes.
+  - **Added** — `--no-hooks` opt-out: initialize a workspace with hooks disabled, drop an `.agentspace-hooks-off` marker file into `AGENTSPACE/` to toggle hooks per workspace, or set `AGENTSPACE_NO_HOOKS=1`. Host global hook config files are never modified.
 
 - **v2.0.1** (2026-12-22)
   - **Added** — Official 1.x → 2.x continuation tool: previews and imports unfinished plans, open experiments, in-progress iterations and sourced notes into the v2 layout while preserving git history in a backup tag and bundle; original done records remain reachable in the backup.
