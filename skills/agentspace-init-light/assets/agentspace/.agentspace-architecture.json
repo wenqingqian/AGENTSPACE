@@ -442,6 +442,10 @@
       "sections": [
         "中文场景沟通"
       ]
+    },
+    "scripts/as.py": {
+      "type": "script",
+      "managedBy": "plugin"
     }
   },
   "modules": [
@@ -451,5 +455,5 @@
     "data",
     "utils"
   ],
-  "version": "2.2.0"
+  "version": "2.2.1"
 }

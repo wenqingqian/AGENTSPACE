@@ -155,6 +155,10 @@ The plugin ships optional lightweight lifecycle hooks without touching your glob
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
 
+- **v2.2.1** (2026-12-22)
+  - **Added** — Unified Python script core (`as.py`): starting plans, adding plan documents, registering modules and revising iteration summaries now run through one shared Python script core while keeping the exact same commands and options you already use.
+  - **Added** — `as.py list-plans --json` lets tools and scripts read plan statuses and titles as structured JSON.
+
 - **v2.2.0** (2026-12-22)
   - **Removed** — Deprecated `agentspace-parallel` skill and its workspace coordination script: parallel work now uses your agent host's built-in worktree feature and merges back as one squashed commit per repository. Parallel-specific manual lock-directory rules are gone from workspace rules (scripts still handle their own internal locking automatically).
 
