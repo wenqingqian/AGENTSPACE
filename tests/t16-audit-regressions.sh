@@ -36,43 +36,27 @@ assert_contains "$WS/plan/index.md" "结果 \\| 含管道"
 LINE="$(grep -F "| $PLAN |" "$WS/plan/index.md")"
 [ -n "$LINE" ] || fail "plan/index.md row $PLAN missing"
 NF="$(printf '%s\n' "$LINE" | awk -F'|' '{print NF}')"
-[ "$NF" = "12" ] || fail "plan/index.md row $PLAN NF=$NF (expect 12 = 9 cols + 1 escaped pipe): $LINE"
+[ "$NF" = "13" ] || fail "plan/index.md row $PLAN NF=$NF (expect 13 = 10 cols + 1 escaped pipe): $LINE"
 mc
 assert_ok bash "$DOC"
 
-# --- 2) doctor --fix id normalization: `| 1 |` row with 0001 file must NOT be
-# deleted; a genuine orphan (0999) is still repaired
+# --- 2) root plan.md is a pure projection: hand edits never delete index rows
+# and --fix rebuilds the view from plan/index.md
 make_plan_ready "$WS" "pad plan" dev
 PID2="$READY_PLAN_ID"
 bash "$WS/scripts/start-plan.sh" "$PID2" >/dev/null
 mc
-python3 - "$WS/plan.md" "$PID2" <<'EOF'
-import sys
-p, pid = sys.argv[1], sys.argv[2]
-s = open(p).read()
-s = s.replace(f"| {pid} |", f"| {int(pid)} |", 1)   # unpadded: `| 1 |`
-open(p, "w").write(s)
-EOF
-OUT="$(bash "$DOC" --fix 2>&1 || true)"
-assert_output_not_contains "$OUT" "removed orphan Todo row"
-ROWS="$(awk -v sec="Todo" '$0 == ("## " sec) {f=1; next} /^## / {f=0} f && /^\| [0-9]/ {n++} END {print n+0}' "$WS/plan.md")"
-[ "$ROWS" = "1" ] || fail "Todo rows = $ROWS (expect 1 — live unpadded row must survive)"
 python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- | --- | --- |", "| --- | --- | --- | --- | --- | --- |\n| 0999 | dev-plan | Orphan Plan | todo | 2026-08-06 | [x](x) |", 1)
+s = s.replace("## Todo\n", "## Todo\n\n- [plan:" + "0999](plan/0999-ghost/plan.md) — dev-plan · todo — Orphan Plan\n", 1)
 open(p, "w").write(s)
 EOF
+assert_fails bash "$DOC"
 OUT="$(bash "$DOC" --fix 2>&1 || true)"
-assert_output_contains "$OUT" "removed orphan Todo row 0999"
-python3 - "$WS/plan.md" "$PID2" <<'EOF'
-import sys
-p, pid = sys.argv[1], sys.argv[2]
-s = open(p).read()
-s = s.replace(f"| {int(pid)} |", f"| {pid} |", 1)   # restore padding
-open(p, "w").write(s)
-EOF
+assert_not_contains "$WS/plan.md" "0999"
+assert_contains "$WS/plan.md" "plan:$PID2"
 mc
 
 # --- 3) doctor [1] latest FIX-gate: broken symlink reported, repaired only

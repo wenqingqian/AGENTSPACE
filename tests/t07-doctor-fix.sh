@@ -13,19 +13,17 @@ python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- | --- | --- |",
-              "| --- | --- | --- | --- | --- | --- |\n| 9999 | dev-plan | Broken | todo | 2026-08-03 | [plan.md](plan.md) |", 1)
+s = s.replace("## Todo\n", "## Todo\n\n- [plan:9999](plan/9999-ghost/plan.md) — dev-plan · todo — Broken\n", 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t07a milestone (fault)" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$OUT" "orphan row"
-assert_contains "$WS/plan.md" "| 9999 |"
+assert_output_contains "$OUT" "tree view is stale"
+assert_contains "$WS/plan.md" "9999"
 # without --fix the tampered row is still there
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
-assert_output_contains "$OUT" "removed orphan Todo row 9999"
-assert_not_contains "$WS/plan.md" "| 9999 |"
+assert_not_contains "$WS/plan.md" "9999"
 [ ! -e "$WS/.scripts.lock" ] || fail "lock left behind after --fix"
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t07a milestone (fixed)" >/dev/null 2>&1 || true
@@ -91,8 +89,7 @@ python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- | --- | --- |",
-              "| --- | --- | --- | --- | --- | --- |\n| 7777 | dev-plan | Broken | todo | 2026-08-03 | [plan.md](plan.md) |", 1)
+s = s.replace("## Todo\n", "## Todo\n\n- [plan:7777](plan/7777-ghost/plan.md) — dev-plan · todo — Broken\n", 1)
 open(p, "w").write(s)
 EOF
 sed -e "s/{{TITLE}}/Ro note/" -e "s/{{DATE}}/2026-08-04/" "$WS/templates/note.md" > "$WS/notes/ro-note.md"
@@ -109,7 +106,7 @@ EOF
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t07d milestone (fault)" >/dev/null 2>&1 || true
 bash "$WS/scripts/doctor.sh" >/dev/null 2>&1 || true
-assert_contains "$WS/plan.md" "| 7777 |"
+assert_contains "$WS/plan.md" "7777"
 assert_not_contains "$WS/notes.md" "ro-note"
 [ ! -e "$WS/.scripts.lock" ] || fail "read-only doctor created a lock"
 rm -rf "$SB"
@@ -152,14 +149,13 @@ assert_output_contains "$OUT" "== Done: 1 issues, 0 auto-repaired =="
 assert_not_contains "$WS/notes.md" "sep-fail-note"
 rm -rf "$SB"
 
-# --- [2] duplicated id across sections: --fix removes only the orphan row ---
+# --- [2] bogus duplicate view bullet in plan.md: --fix rebuilds view from index.md ---
 SB="$(build_sandbox t07f)"
 WS="$SB/AGENTSPACE"
 make_plan_ready "$WS" "dup fix plan" dev
 PID="$READY_PLAN_ID"
 TP="$READY_PLAN_PKG"
 bash "$WS/scripts/start-plan.sh" "$PID" >/dev/null
-# complete the plan first so id $PID has a legitimate Done row + plan/done package
 python3 - "$TP/progress.md" <<'EOF'
 import sys
 from pathlib import Path
@@ -170,28 +166,21 @@ s = s.replace("## Outcome\n\n- Pending.", "## Outcome\n\n- test result")
 p.write_text(s)
 EOF
 bash "$WS/scripts/complete-plan.sh" "$PID" done "test result" >/dev/null
-# inject an orphan Todo row reusing the same id (no file in plan/todo/)
-python3 - "$WS/plan.md" "$PID" <<'EOF'
+python3 - "$WS/plan.md" <<'EOF'
 import sys
-p, pid = sys.argv[1], sys.argv[2]
+p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- | --- | --- |",
-              "| --- | --- | --- | --- | --- | --- |\n| " + pid + " | dev-plan | Duplicate orphan | todo | 2026-08-03 | [plan.md](plan.md) |", 1)
+s = s.replace("## Todo\n", "## Todo\n\n- [plan:" + "0998](plan/0998-ghost/plan.md) — dev-plan · todo — Duplicate orphan\n", 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t07f milestone (fault)" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$OUT" "orphan row"
-OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
-assert_output_contains "$OUT" "removed orphan Todo row $PID (no package)"
-assert_output_not_contains "$OUT" "[issue]"
-assert_output_contains "$OUT" "== Done: 0 issues, 1 auto-repaired =="
-# the orphan row is gone from the Todo section...
+assert_output_contains "$OUT" "tree view is stale"
+assert_contains "$WS/plan.md" "Duplicate orphan"
+assert_ok bash "$WS/scripts/doctor.sh" --fix >/dev/null
 assert_not_contains "$WS/plan.md" "Duplicate orphan"
-# ...while the legitimate Done row (plan/done file present) survives
-assert_contains "$WS/plan.md" "| $PID | dev-plan | dup fix plan | done |"
-# blast radius: --fix modified only plan.md
+assert_contains "$WS/plan.md" "dev-plan · done"
 [ "$(git -C "$WS" diff --name-only)" = "plan.md" ] \
   || fail "unexpected blast radius after --fix: $(git -C "$WS" diff --name-only)"
 git -C "$WS" add -A >/dev/null 2>&1
@@ -199,27 +188,23 @@ git -C "$WS" commit -qm "test: t07f milestone (fixed)" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
-# --- v0.3.3: section heading with trailing whitespace — --fix still repairs ---
-# (both the orphan-row detection and as_remove_row_section tolerate heading drift)
+# --- stale view + drifted heading repaired from canonical template ---
 SB="$(build_sandbox t07g)"
 WS="$SB/AGENTSPACE"
-# inject an orphan Todo row, then drift the heading with a trailing space
 python3 - "$WS/plan.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
 s = s.replace("## Todo", "## Todo ", 1)
-s = s.replace("| --- | --- | --- | --- | --- | --- |",
-              "| --- | --- | --- | --- | --- | --- |\n| 9998 | dev-plan | Drifted Ghost | todo | 2026-08-03 | [plan/todo/9998-x/plan.md](plan/todo/9998-x/plan.md) |", 1)
+s = s.replace("## Todo \n", "## Todo \n\n- [plan:9997](plan/9997-ghost/plan.md) — dev-plan · todo — Ghost\n", 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: t07g milestone (fault)" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
-assert_output_contains "$OUT" "orphan row"
-OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
-assert_output_contains "$OUT" "removed orphan Todo row 9998 (no package)"
-assert_output_not_contains "$OUT" "NOT removed"
-rm -rf "$SB"
+assert_output_contains "$OUT" "tree view is stale"
+assert_ok bash "$WS/scripts/doctor.sh" --fix >/dev/null
+assert_not_contains "$WS/plan.md" "9997"
+grep -qx "## Todo" "$WS/plan.md" || fail "drifted Todo heading not restored by view rebuild"
 
 echo "PASS t07"

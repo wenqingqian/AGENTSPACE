@@ -655,7 +655,7 @@ ul_refscan() {
     done
     [ "$n" -gt 0 ] || continue
     case "$rel" in
-      plan/*/*/plan.md) printf '%s\t%s\timmutable\n' "$rel" "$n" ;;
+      plan/*/plan.md|plan/*/*/plan.md) printf '%s\t%s\timmutable\n' "$rel" "$n" ;;
       *) printf '%s\t%s\n' "$rel" "$n" ;;
     esac
   done

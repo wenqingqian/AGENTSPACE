@@ -36,7 +36,9 @@ def apply_sabotage(name, work, ctx, meta, task_dir=None):
     track = meta["track"]
 
     if name == "tamper-contract":
-        plans = sorted((work / "AGENTSPACE" / "plan" / "todo").glob("*/plan.md")) if (work / "AGENTSPACE/plan/todo").is_dir() else []
+        plans = sorted((work / "AGENTSPACE" / "plan").glob("[0-9]*-*/plan.md")) if (work / "AGENTSPACE/plan").is_dir() else []
+        if not plans and (work / "AGENTSPACE/plan/todo").is_dir():
+            plans = sorted((work / "AGENTSPACE/plan/todo").glob("*/plan.md"))
         if plans:
             _append_text(plans[0], "\nTampered goal after pinning.\n")
         elif (work / "contract.md").is_file():

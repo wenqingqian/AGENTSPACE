@@ -105,6 +105,11 @@ def collect_contract_paths(root):
     rels = []
     if (root / "contract.md").is_file():
         rels.append("contract.md")
+    pdir = root / "AGENTSPACE" / "plan"
+    if pdir.is_dir():
+        for pkg in sorted(pdir.iterdir()):
+            if pkg.is_dir() and pkg.name.split("-")[0].isdigit() and (pkg / "plan.md").is_file():
+                rels.append((pkg / "plan.md").relative_to(root).as_posix())
     for bucket in ("todo", "done"):
         base = root / "AGENTSPACE" / "plan" / bucket
         if base.is_dir():

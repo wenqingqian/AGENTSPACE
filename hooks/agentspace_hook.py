@@ -27,7 +27,9 @@ VIEW_FILES = {
     "notes.md",
     "register.md",
 }
-PKG_PLAN_RE = re.compile(r"^plan/(todo|done)/([^/]+)/plan\.md$")
+PKG_PLAN_RE = re.compile(r"^plan/(\d{4,}-[^/]+)/plan\.md$")
+PKG_PLAN_LEGACY_RE = re.compile(r"^plan/(todo|done)/([^/]+)/plan\.md$")
+ENVELOPE_RE = re.compile(r"^plan/\d{4,}-[^/]+/content/config/envelope\.json$")
 OFF_ENV = ("AGENTSPACE_NO_HOOKS",)
 
 
@@ -90,6 +92,29 @@ def progress_status(pkg_dir):
     return m.group(1).lower() if m else None
 
 
+def index_parent_of(ws, pkg_dir_name):
+    idx = ws / "plan" / "index.md"
+    try:
+        lines = idx.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return "-"
+    cols = None
+    target_id = pkg_dir_name.split("-")[0]
+    for line in lines:
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line)[1:-1]]
+        if cells and cells[0] == "ID":
+            cols = cells
+            continue
+        if cols and cells and re.fullmatch(r"0*" + re.escape(target_id), cells[0] or "x"):
+            try:
+                return cells[cols.index("Parent")] if "Parent" in cols else "-"
+            except IndexError:
+                return "-"
+    return "-"
+
+
 def check_file_write(cwd, target_str):
     target = Path(target_str)
     if not target.is_absolute():
@@ -107,9 +132,25 @@ def check_file_write(cwd, target_str):
             f"AGENTSPACE/{rel} is maintained only by AGENTSPACE scripts. "
             "Use AGENTSPACE/scripts/ commands (or edit progress.md / plan package files allowed by the template rules) instead of direct file writes."
         )
+    if ENVELOPE_RE.match(rel):
+        deny(
+            "AGENTSPACE envelope.json is script-managed and hash-sealed. "
+            "Use scripts/as.py envelope-init / envelope-stop / envelope-resume instead of direct edits."
+        )
     m = PKG_PLAN_RE.match(rel)
     if m:
-        bucket, pkg = m.group(1), m.group(2)
+        pkg = m.group(1)
+        st = progress_status(ws / "plan" / pkg)
+        par = index_parent_of(ws, pkg)
+        if st != "todo" or par not in ("-", ""):
+            deny(
+                "This plan.md is pinned, closed or owned by a research-plan envelope. "
+                "Record execution updates in progress.md; contract changes go through scripts/revise-plan.sh "
+                "(and child plans are managed only by their owning research-plan)."
+            )
+    ml = PKG_PLAN_LEGACY_RE.match(rel)
+    if ml:
+        bucket, pkg = ml.group(1), ml.group(2)
         st = progress_status(ws / "plan" / bucket / pkg)
         if bucket == "done" or st != "todo":
             deny(
@@ -287,37 +328,52 @@ def session_start(payload):
     head_line = "AGENTSPACE post-compaction run card (read AGENTSPACE/AGENTS.md rules before state changes):" if payload.get("source") == "compact" else "AGENTSPACE session run card (read AGENTSPACE/AGENTS.md rules before state changes):"
     lines = [head_line]
     active_found = 0
-    todo_dir = ws / "plan" / "todo"
-    if todo_dir.is_dir():
-        for pkg in sorted(todo_dir.iterdir()):
-            prog = pkg / "progress.md"
-            if not prog.is_file():
-                continue
-            ptext = prog.read_text(encoding="utf-8", errors="replace")
-            m_st = re.search(r"^status:\s*([A-Za-z_-]+)\s*$", ptext, flags=re.M)
-            if not m_st or m_st.group(1).lower() != "active":
-                continue
-            pid = pkg.name.split("-")[0]
-            h1 = ""
+    plan_root = ws / "plan"
+    scan_dirs = []
+    if plan_root.is_dir():
+        scan_dirs.extend(d for d in sorted(plan_root.iterdir()) if d.is_dir() and re.match(r"^\d{4,}-", d.name))
+    legacy_todo = plan_root / "todo"
+    if not scan_dirs and legacy_todo.is_dir():
+        scan_dirs.extend(d for d in sorted(legacy_todo.iterdir()) if d.is_dir())
+    for pkg in scan_dirs:
+        prog = pkg / "progress.md"
+        if not prog.is_file():
+            continue
+        ptext = prog.read_text(encoding="utf-8", errors="replace")
+        m_st = re.search(r"^status:\s*([A-Za-z_-]+)\s*$", ptext, flags=re.M)
+        if not m_st or m_st.group(1).lower() != "active":
+            continue
+        pid = pkg.name.split("-")[0]
+        h1 = ""
+        kind = ""
+        try:
+            for l in (pkg / "plan.md").read_text(encoding="utf-8", errors="replace").splitlines():
+                if l.startswith("kind: ") and not kind:
+                    kind = l[6:].strip()
+                if l.startswith("# "):
+                    h1 = l[2:].strip()
+                    break
+        except OSError:
+            pass
+        lines.append(f"Active plan id {pid}{(' (' + kind + ')') if kind else ''}: {h1[:120] or pkg.name}")
+        env_file = pkg / "content" / "config" / "envelope.json"
+        if env_file.is_file():
             try:
-                for l in (pkg / "plan.md").read_text(encoding="utf-8", errors="replace").splitlines():
-                    if l.startswith("# "):
-                        h1 = l[2:].strip()
-                        break
-            except OSError:
+                env = json.loads(env_file.read_text(encoding="utf-8"))
+                lines.append(f"  Envelope: status={env.get('status', '?')} trials={env.get('usage', {}).get('trials_used', 0)}/{env.get('limits', {}).get('max_trials', '?')}")
+            except Exception:
                 pass
-            lines.append(f"Active plan id {pid}: {h1[:120] or pkg.name}")
-            cur = read_first_line_under(ptext, "Current state")
-            nxt = next_unchecked(ptext)
-            if cur:
-                lines.append(f"  Current: {cur}")
-            if nxt:
-                lines.append(f"  Next task: {nxt}")
-            active_found += 1
-            if active_found >= 3:
-                break
+        cur = read_first_line_under(ptext, "Current state")
+        nxt = next_unchecked(ptext)
+        if cur:
+            lines.append(f"  Current: {cur}")
+        if nxt:
+            lines.append(f"  Next task: {nxt}")
+        active_found += 1
+        if active_found >= 3:
+            break
     if active_found == 0:
-        lines.append("Active plans: none in plan/todo with status active.")
+        lines.append("Active plans: none in plan/ with status active.")
     branch = run_quiet(["git", "rev-parse", "--abbrev-ref", "HEAD"], proj) or "unknown"
     sha = run_quiet(["git", "rev-parse", "--short", "HEAD"], proj) or "unknown"
     if (ws / ".git").exists():

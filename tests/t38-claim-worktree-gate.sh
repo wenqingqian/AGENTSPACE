@@ -23,7 +23,7 @@ NEXT="$(printf '%04d' 8)"
 OUT="$(bash "$WS/scripts/new-plan.sh" "plain next")"
 assert_output_contains "$OUT" "plan:$NEXT"
 
-PKG="$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -name "$CID-*" -print -quit)"
+PKG="$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -name "$CID-*" -print -quit)"
 fill_plan_package "$PKG" "$CID" "claim target" dev-plan
 bash "$WS/scripts/start-plan.sh" "$CID" >/dev/null
 python3 - "$PKG/progress.md" <<'PYEOF'
@@ -39,7 +39,7 @@ bash "$WS/scripts/complete-plan.sh" "$CID" done "done probe" >/dev/null
 OUT2="$(bash "$WS/scripts/new-plan.sh" "claim done clash" --claim 7 2>&1 || true)"
 assert_output_contains "$OUT2" "plan:$CID already exists"
 
-DONE_PKG="$(find "$WS/plan/done" -mindepth 1 -maxdepth 1 -type d -name "$CID-*" -print -quit)"
+DONE_PKG="$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -name "$CID-*" -print -quit)"
 mv "$DONE_PKG" "$SB/removed-claim-package"
 OUT2="$(bash "$WS/scripts/new-plan.sh" "claim index clash" --claim 7 2>&1 || true)"
 assert_output_contains "$OUT2" "plan:$CID already exists"

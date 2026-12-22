@@ -15,12 +15,11 @@ rm -rf "$SB"
 # the injected row also trips [2] (orphan Todo row); both issues are intended ---
 SB="$(build_sandbox t03b)"
 WS="$SB/AGENTSPACE"
-python3 - "$WS/plan.md" <<'EOF'
+python3 - "$WS/plan/index.md" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("| --- | --- | --- | --- | --- | --- |",
-              "| --- | --- | --- | --- | --- | --- |\n| 9999 | dev-plan | Broken | todo | 2026-08-03 | [missing-file.md](missing-file.md) |", 1)
+s = s.rstrip() + "\n| 9999 | dev-plan | - | Broken | todo | 2026-08-03 | - | - | - | [missing-file.md](missing-file.md) |\n"
 open(p, "w").write(s)
 EOF
 assert_fails bash "$WS/scripts/doctor.sh"

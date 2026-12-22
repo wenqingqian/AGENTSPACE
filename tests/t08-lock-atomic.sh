@@ -41,11 +41,11 @@ printf '%s' "$$" > "$WS/.scripts.lock/pid"        # the test shell itself: alive
 bash "$WS/scripts/new-plan.sh" "live lock plan" >/dev/null 2>&1 &
 WRITER=$!
 sleep 1
-[ -z "$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -print -quit)" ] \
+[ -z "$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -print -quit)" ] \
   || fail "write proceeded while the lock is held by a live process"
 rm -rf "$WS/.scripts.lock"                          # simulate the holder finishing
 wait "$WRITER" || fail "writer failed after lock release"
-[ -n "$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -print -quit)" ] \
+[ -n "$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -print -quit)" ] \
   || fail "writer did not complete after lock release"
 rm -rf "$SB"
 
@@ -77,11 +77,11 @@ mkdir -p "$WS/.scripts.lock"          # pid-less, mtime = now → within grace
 bash "$WS/scripts/new-plan.sh" "fresh lock plan" >/dev/null 2>&1 &
 WRITER=$!
 sleep 1
-[ -z "$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -print -quit)" ] \
+[ -z "$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -print -quit)" ] \
   || fail "pid-less lock within the grace window was stolen (writer should wait)"
 rm -rf "$WS/.scripts.lock"            # simulate the crashed holder's lock going away
 wait "$WRITER" || fail "writer failed after lock removal"
-[ -n "$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -print -quit)" ] \
+[ -n "$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -print -quit)" ] \
   || fail "writer did not complete after lock removal"
 rm -rf "$SB"
 

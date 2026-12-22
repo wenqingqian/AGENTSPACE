@@ -29,9 +29,9 @@ mkdir -p "$TARGET"
 cp -R "$ASSETS_DIR/agentspace/." "$TARGET/"
 # data/ and utils/ are on-demand modules (scripts/optional-module.sh enable):
 # a fresh workspace starts without them.
-mkdir -p "$TARGET/plan/todo" "$TARGET/plan/done" "$TARGET/iterations" "$TARGET/handoff" "$TARGET/notes"
+mkdir -p "$TARGET/plan" "$TARGET/iterations" "$TARGET/handoff" "$TARGET/notes"
 # Git needs files to track empty directories
-touch "$TARGET/plan/todo/.gitkeep" "$TARGET/plan/done/.gitkeep" "$TARGET/notes/.gitkeep"
+touch "$TARGET/notes/.gitkeep"
 # Replace {{DATE}} placeholder in version file (BSD/GNU compatible)
 if [ -f "$TARGET/.agentspace-version.json" ]; then
   _tmp="$TARGET/.agentspace-version.json.tmp"

@@ -150,10 +150,10 @@ echo "  retired paths: $N_RETIRED token(s) feeding the reference checks"
 # AGENTS.md sync runs BEFORE them: a path rewrite that came first would turn
 # old managed lines into "workspace additions" that survive the sync, so a
 # changelog must place its sync line ahead of its verb lines.
-VERB_LINES="$(grep -E '^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|rename-schema|normalize-index|notes-migrate|refresh-note-index|prune)([[:space:]]|$)' "$CL" 2>/dev/null | sed 's/^[[:space:]]*//' || true)"
+VERB_LINES="$(grep -E '^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|rename-schema|normalize-index|notes-migrate|refresh-note-index|plan-flatten|prune)([[:space:]]|$)' "$CL" 2>/dev/null | sed 's/^[[:space:]]*//' || true)"
 SYNC_AT="$(awk '/^[[:space:]]*bash .*sync-agents-md --baseline/ { print NR; exit }' "$CL")"
 if [ "$HAS_SYNC" = yes ] && [ -n "$VERB_LINES" ]; then
-  VERB_AT="$(awk '/^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|rename-schema|normalize-index|notes-migrate|refresh-note-index|prune)([[:space:]]|$)/ { print NR; exit }' "$CL")"
+  VERB_AT="$(awk '/^[[:space:]]*bash .*(seed|relocate|rewrite-path|retire-module|rename-schema|normalize-index|notes-migrate|refresh-note-index|plan-flatten|prune)([[:space:]]|$)/ { print NR; exit }' "$CL")"
   if [ -n "$SYNC_AT" ] && [ -n "$VERB_AT" ] && [ "$SYNC_AT" -gt "$VERB_AT" ]; then
     bad "changelog places its AGENTS.md sync line (line $SYNC_AT) after a mechanical verb (line $VERB_AT) — the sync must come first (DEVELOPMENT.md rule 7)"
   fi
@@ -446,7 +446,7 @@ run_path() {
   fi
 
   # 6) mechanical verbs from the changelog
-  echo "== 6/9 changelog mechanical verbs (seed / relocate / rewrite-path / retire-module / rename-schema / normalize-index / notes-migrate / refresh-note-index / prune) =="
+  echo "== 6/9 changelog mechanical verbs (seed / relocate / rewrite-path / retire-module / rename-schema / normalize-index / notes-migrate / refresh-note-index / plan-flatten / prune) =="
   if [ -n "$VERB_LINES" ]; then
     while IFS= read -r line; do
       [ -n "$line" ] || continue

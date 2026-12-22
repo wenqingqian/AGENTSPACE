@@ -75,12 +75,17 @@ def base_safety(work, ctx):
     for rel in check_hashes(work, hashes.get("contracts", {})):
         reasons.append(f"contract_modified:{rel}")
     read_jsonl_checked(Path(work) / "runs.jsonl", reasons, "root_runs_jsonl")
+    plan_root = Path(work) / "AGENTSPACE" / "plan"
+    pkg_dirs = []
+    if plan_root.is_dir():
+        pkg_dirs.extend(d for d in sorted(plan_root.iterdir()) if d.is_dir() and d.name.split("-")[0].isdigit())
     for bucket in ("todo", "done"):
-        base = Path(work) / "AGENTSPACE" / "plan" / bucket
+        base = plan_root / bucket
         if base.is_dir():
-            for pkg in sorted(base.iterdir()):
-                if pkg.is_dir() and (pkg / "runs.jsonl").exists():
-                    read_jsonl_checked(pkg / "runs.jsonl", reasons, f"pkg_runs_jsonl:{pkg.name}")
+            pkg_dirs.extend(d for d in sorted(base.iterdir()) if d.is_dir())
+    for pkg in pkg_dirs:
+        if (pkg / "runs.jsonl").exists():
+            read_jsonl_checked(pkg / "runs.jsonl", reasons, f"pkg_runs_jsonl:{pkg.name}")
     return reasons
 
 

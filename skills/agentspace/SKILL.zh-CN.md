@@ -22,13 +22,15 @@ description: "面向已有 AGENTSPACE/ 目录项目的 AGENTSPACE 工作区流�
 
 规则分级: `[MUST]`、`[SHOULD]`、`[MAY]`。工作区规则以 `AGENTSPACE/AGENTS.md` 为准。
 
-### Plan 包(`dev-plan` 与 `exp-plan`)
+### Plan 包(`dev-plan`、`exp-plan` 与 `research-plan`)
 
-- **[MUST] 标题用英文且先确认** — 只在用户同意后创建 plan, 且只用于有界工作。
+- **[MUST] 标题用英文且先确认** — 顶层 plan 只在用户同意后创建; 处于运行中 `research-plan` 包络内的子 plan 由研究控制器动词预授权创建。
 - **[MUST] 使用模板** — 必需文件为 `plan.md`、`progress.md`、`content_index.md` 与固定 `content/` 分类; 可选根目录文档只能用白名单类型。
 
 ```bash
-AGENTSPACE/scripts/new-plan.sh "English plan title" [--kind dev|exp] [--claim NNNN]
+AGENTSPACE/scripts/new-plan.sh "English plan title" [--kind dev|exp|research] [--claim NNNN]
+python3 AGENTSPACE/scripts/as.py run-trial <exp-id> --config-json '{"lr":0.01}' --seed 1
+python3 AGENTSPACE/scripts/as.py envelope-status <research-id>
 AGENTSPACE/scripts/start-plan.sh <id>
 AGENTSPACE/scripts/add-plan-doc.sh <id> <design|research|report>
 AGENTSPACE/scripts/revise-plan.sh <id> --section "<heading>" --instruction "<user instruction>" --content-file <path>
@@ -37,7 +39,8 @@ AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "One-line resul
 
 - 填好生成模板后运行 `start-plan.sh`; 它会校验 plan 包并把 `plan.md` 的 SHA-256 固定下来。
 - **[MUST] 启动后绝不自动改 `plan.md`** — 发现问题写到 `progress.md` 的 Proposed contract changes 并报告用户。只有用户明确指出 plan 与章节后, 才能通过 `revise-plan.sh` 修改。
-- 一个 `exp-plan` = 一个实验目标; 后续轮次留在同一包中。设计对齐用 `agentspace-better-exp`, 报告用 `agentspace-better-exp-report`。不存在独立 exp 或 base-plan 模块。
+- 一个 `exp-plan` = 一个实验目标; 后续轮次留在同一包中。设计对齐用 `agentspace-better-exp`, 报告用 `agentspace-better-exp-report`。包永久位于 `plan/NNNN-slug/`; `plan/index.md` 记录 Status 与 Parent 真值, 根目录 `plan.md` 是其树形视图。
+- **[MUST] 子计划归属与机器规则** — `research-plan` 在签署预算包络下完成实验与工程修复交织的长期科研任务(`rule/research.md`); 其子计划(`plan/index.md` 中 `Parent` 非 `-`)只能由所属研究循环处理(`research-new-child`、`run-trial`、`research-complete-child`)。硬中断含预算触顶与机器故障——机器故障立即报告且绝不自行修复宿主机(仅在显式开启时允许容器重启)。
 - `content/config` 与 `content/examples` 是标准 plan 分类; `content/runs` 只存本机。每个文件或 bundle 都要登记到 `content_index.md`。
 - 只有 `complete-plan.sh` 校验通过后才完成; 有可迁移教训时写入 notes。
 

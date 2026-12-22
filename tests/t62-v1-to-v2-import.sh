@@ -172,12 +172,16 @@ assert_migrated_ledger() {
   local proj="$1"
   local ws="$proj/AGENTSPACE"
   [ -f "$ws/templates/plan-schema.json" ] || fail "v2 plan-schema.json missing in $ws"
-  compgen -G "$ws/plan/todo/0001-*" >/dev/null || fail "open plan 0001 did not keep claimed id"
-  grep -q '^status: active' "$ws"/plan/todo/0001-*/progress.md || fail "open plan 0001 not active"
-  compgen -G "$ws/plan/done/0002-*" >/dev/null || fail "done plan 0002 not archived under id 0002"
+  compgen -G "$ws/plan/0001-*" >/dev/null || fail "open plan 0001 did not keep claimed id"
+  grep -q '^status: active' "$ws"/plan/0001-*/progress.md || fail "open plan 0001 not active"
+  compgen -G "$ws/plan/0002-*" >/dev/null || fail "done plan 0002 not archived under id 0002"
   assert_contains "$ws/plan/index.md" "0002"
   assert_not_contains "$ws/plan/index.md" "](some report only)"
-  [ "$(grep -l '^kind: exp-plan' "$ws"/plan/todo/*/plan.md | wc -l | tr -d ' ')" = "1" ] || fail "expected exactly one active exp-plan"
+  [ "$(python3 -c 'import sys, glob; n=0
+for p in glob.glob(sys.argv[1] + "/plan/*/progress.md"):
+ t=open(p).read(); pm=p.replace("progress.md","plan.md")
+ if "status: active" in t and "kind: exp-plan" in open(pm).read(): n+=1
+print(n)' "$ws")" = "1" ] || fail "expected exactly one active exp-plan"
   local exp_pkg
   exp_pkg="$(dirname "$(grep -l '^kind: exp-plan' "$ws"/plan/todo/*/plan.md)")"
   case "$(basename "$exp_pkg")" in 0001-*|0002-*) fail "exp-plan collided with claimed v1 plan id: $exp_pkg" ;; esac

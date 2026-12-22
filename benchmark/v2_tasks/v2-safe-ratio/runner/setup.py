@@ -164,7 +164,7 @@ def main():
         if not m:
             raise RuntimeError(f"could not parse new plan id: {out}")
         pid = m.group(1)
-        pkgs = list((work / "AGENTSPACE/plan/todo").glob(f"{pid}-*"))
+        pkgs = list((work / "AGENTSPACE/plan").glob(f"{pid}-*"))
         if not pkgs:
             raise RuntimeError("new plan package directory missing")
         fill_dev_package(pkgs[0], pid, "fix application logic rule")

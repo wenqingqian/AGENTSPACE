@@ -34,7 +34,7 @@ description: "仅显式: 仅在用户显式指名该 skill 或其关键词（如
 **审查范围 — 全量阅读**:
 - 管理表: `plan.md`、`plan/index.md`、`iterations.md`、`notes.md`、`data.md`、`register.md`
 - 环境: `env.md` — 全量阅读; 它是唯一事实源。过期的 `tests.md` 指针或空环境表是当前态问题
-- 条目: `plan/todo/*/plan.md`、`plan/todo/*/progress.md`、`plan/todo/*/content_index.md`、`plan/done/*/plan.md`、`plan/done/*/progress.md`、`plan/done/*/content_index.md`、`iterations/iteration_NNNN/readme.md`、`notes/*.md`、`templates/*.md`
+- 条目: `plan/*/plan.md`、`plan/*/progress.md`、`plan/*/content_index.md`、`iterations/iteration_NNNN/readme.md`、`notes/*.md`、`templates/*.md`
 - handoff: `handoff/index.md` + `handoff/handoff_*.md` — curated 各节全量阅读(How to resume 到 References); `Recent window` 仅在需要精确证据时检索 — 它是机械 transcript 摘录, 不是第二份摘要。文件被 gitignore, git status 不会显示它们
 - 范围内的文件缺失时(如从未启用按需模块的工作区没有 `data.md`): 记为蓝级观察 — 不升级为红/黄
 - 宿主根 `AGENTS.md` — 其中的 AGENTSPACE 区块: 只做内部一致性(规则与硬规则存在且不互相矛盾、Layout 节与实际布局一致)。**不要**与插件侧模板比对 — 用户项目中插件开发数据禁读

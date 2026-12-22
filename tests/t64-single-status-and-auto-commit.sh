@@ -16,7 +16,7 @@ OUT="$(bash "$WS/scripts/new-plan.sh" "$TAIL_TITLE" --no-commit 2>&1)"
 assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
 assert_output_contains "$OUT" "add -A --"
 [ "$(git -C "$WS" rev-parse HEAD)" = "$BEFORE_HEAD" ] || fail "--no-commit advanced ledger HEAD"
-PKG="$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -name '*-aaaa*' -print -quit)"
+PKG="$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -name '*-aaaa*' -print -quit)"
 [ -n "$PKG" ] || fail "package dir not created"
 BASE="$(basename "$PKG")"
 case "$BASE" in *-) fail "slug ends with a hyphen: $BASE" ;; esac
@@ -140,7 +140,7 @@ OUT="$(bash "$WS/scripts/complete-plan.sh" "$PID" done "v2.1.1 flow complete" 2>
 assert_output_contains "$OUT" "ledger committed:"
 [ "$(git -C "$WS" log -1 --format=%s)" = "plan: complete $PID" ] || fail "complete-plan subject mismatch"
 [ -z "$(git -C "$WS" status --porcelain)" ] || fail "complete-plan left uncommitted move paths: $(git -C "$WS" status --porcelain)"
-compgen -G "$WS/plan/done/$PID-*" >/dev/null || fail "done package missing after completion"
+compgen -G "$WS/plan/$PID-*" >/dev/null || fail "done package missing after completion"
 assert_ok bash "$WS/scripts/doctor.sh"
 
 # --- 5. ledger without its own .git never commits into the parent host repo ---

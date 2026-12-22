@@ -8,6 +8,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 
 def read_text(path):
     with open(path, "r", encoding="utf-8") as handle:
@@ -275,7 +277,7 @@ def validate_contract(path, schema, plan_id, errors):
         errors.append(f"{label}: id {values.get('id')!r} does not match package {plan_id}")
     kind = values.get("kind")
     if kind not in schema["kinds"]:
-        errors.append(f"{label}: kind must be dev-plan or exp-plan")
+        errors.append(f"{label}: kind must be one of {', '.join(sorted(schema['kinds']))}")
         return None, []
     parse_date(values.get("created", ""), label, "created", errors)
     if not re.search(rf"^# plan:{re.escape(plan_id)}\b", body, flags=re.M):
@@ -332,7 +334,7 @@ def validate_contract(path, schema, plan_id, errors):
     return kind, ac_ids
 
 
-def validate_progress(path, schema, kind, plan_id, ac_ids, phase, final_status, errors):
+def validate_progress(path, schema, kind, plan_id, ac_ids, phase, final_status, errors, root=None):
     label = "progress.md"
     values, body, text = read_document(path, ["schema", "plan", "status", "updated"], errors)
     if values is None:
@@ -423,6 +425,44 @@ def validate_progress(path, schema, kind, plan_id, ac_ids, phase, final_status, 
                     if phase == "complete" and final_status == "done" and not (path.parent / rel).exists():
                         errors.append(f"{label}: referenced content path does not exist: {rel}")
         check_duplicates(round_ids, f"{label} Rounds", errors)
+
+    if kind == "research-plan" and "Child plans" in sections:
+        rows = parse_table(sections["Child plans"], schema["tables"]["child_plans"], f"{label} Child plans", errors, allow_empty=True)
+        seen_children = []
+        for row in rows:
+            cid, ckind, cplan, cstatus, cresult, clink = row
+            if not re.fullmatch(r"\d{4,}", cid):
+                errors.append(f"{label}: child id {cid!r} must be a 4+ digit plan id")
+                continue
+            cid_norm = f"{int(cid):04d}"
+            seen_children.append(cid_norm)
+            if ckind not in ("dev-plan", "exp-plan"):
+                errors.append(f"{label}: child {cid} kind must be dev-plan or exp-plan (got {ckind})")
+            if cstatus not in schema["statuses"]:
+                errors.append(f"{label}: child {cid} has invalid status {cstatus}")
+            if not cplan or not cresult or not clink:
+                errors.append(f"{label}: child {cid} row must fill Plan, Result and Link columns")
+            if phase == "complete" and cstatus not in ("done", "failed", "abandoned"):
+                errors.append(f"{label}: parent cannot close while child {cid} has open status {cstatus}")
+        check_duplicates(seen_children, f"{label} Child plans", errors)
+        if root is not None:
+            rsys_path = Path(__file__).resolve().parent
+            sys.path.insert(0, str(rsys_path))
+            import plan_index
+            try:
+                _, irows, _ = plan_index.read_index(root)
+                expected = {cid: r for cid, r in irows.items() if (r.get("Parent") or "-") == plan_id}
+                got = set(seen_children)
+                if got != set(expected):
+                    errors.append(f"{label}: Child plans ids {sorted(got)} do not match index.md children {sorted(expected)} (run as.py render-plan-view)")
+                else:
+                    for cid, ckind, cplan, cstatus, cresult, clink in rows:
+                        cid_norm = f"{int(cid):04d}"
+                        er = expected[cid_norm]
+                        if ckind != er.get("Kind") or cstatus != er.get("Status"):
+                            errors.append(f"{label}: child {cid_norm} Kind/Status differs from plan/index.md (stale projection — run as.py render-plan-view)")
+            except Exception as exc:
+                errors.append(f"{label}: could not cross-check Child plans with plan/index.md: {exc}")
 
     if "Verification" in sections:
         rows = parse_table(sections["Verification"], schema["tables"]["verification"], f"{label} Verification", errors, allow_empty=(phase != "complete"))
@@ -648,10 +688,10 @@ def validate_package(root, plan_dir, phase=None, final_status=None):
                     errors.append(f"runs.jsonl: line {lineno} invalid status {rec.get('status')!r}")
     kind, ac_ids = validate_contract(plan_dir / "plan.md", schema, plan_id, errors)
     if kind is not None:
-        if kind == "exp-plan" and not (plan_dir / "report.md").is_file():
-            errors.append("report.md: required for exp-plan")
+        if kind in ("exp-plan", "research-plan") and not (plan_dir / "report.md").is_file():
+            errors.append(f"report.md: required for {kind}")
         if (plan_dir / "progress.md").is_file():
-            validate_progress(plan_dir / "progress.md", schema, kind, plan_id, ac_ids, phase, final_status, errors)
+            validate_progress(plan_dir / "progress.md", schema, kind, plan_id, ac_ids, phase, final_status, errors, root=root)
         for name in ("design.md", "research.md", "report.md", "revisions.md"):
             path = plan_dir / name
             if path.is_file():

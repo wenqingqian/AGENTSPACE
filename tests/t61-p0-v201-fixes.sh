@@ -14,7 +14,7 @@ WS="$SB/AGENTSPACE"
 # --- 1. fresh exp-plan template starts cleanly -------------------------------
 OUT="$(bash "$WS/scripts/new-plan.sh" "fresh exp template" --kind exp)"
 ID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | head -1 | cut -d: -f2)"
-PKG="$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -name "$ID-*" -print -quit)"
+PKG="$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -name "$ID-*" -print -quit)"
 [ -n "$PKG" ] || fail "exp package missing for $ID"
 
 python3 - "$PKG/plan.md" <<'PY'
@@ -94,10 +94,10 @@ PY
 bash "$WS/scripts/complete-plan.sh" "$DEV_ID" done "all tasks done" >/dev/null
 assert_fails bash "$WS/scripts/revise-plan.sh" "$DEV_ID" --section Goal --instruction "Edit closed contract" --content-file "$ROOT/README.md"
 
-# --- 3. new-plan recreates missing plan/todo and plan/done parents -----------
-rm -rf "$WS/plan/done"
+# --- 3. new-plan creates flat packages directly under plan/ -----------------
 assert_ok bash "$WS/scripts/new-plan.sh" "parent dir check" --kind dev
-[ -d "$WS/plan/done" ] || fail "plan/done not recreated"
+compgen -G "$WS/plan/[0-9]*-parent-dir-check/plan.md" >/dev/null || fail "flat package not created under plan/"
+[ ! -d "$WS/plan/todo" ] || fail "new-plan created legacy plan/todo directory"
 
 # --- 4. normalize-index runs on v2 assets without fix-plan-index.sh ---------
 [ ! -e "$WS/scripts/fix-plan-index.sh" ] || fail "fix-plan-index.sh unexpectedly present"

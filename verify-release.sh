@@ -732,7 +732,7 @@ else
     fi
   fi
 fi
-for pat in 'plan/*/*/content/runs/*' '!plan/*/*/content/runs/.gitkeep'; do
+for pat in 'plan/*/content/runs/*' '!plan/*/content/runs/.gitkeep'; do
   if ! grep -Fqx -- "$pat" "$ASSETS/.gitignore"; then
     echo "  [issue] assets/.gitignore misses the plan run-artifact rule: $pat"
     issues=$((issues+1))

@@ -50,18 +50,21 @@ echo "# AGENTSPACE Status $(as_today)"
 echo
 
 # --- project overview: the `- Project:` paragraph is filled by the command-side subagent; the rest is mechanical fact ---
-AP="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| [0-9]/ { n++ }
-  END { print n+0 }
-' || true)"
-AP_ACTIVE="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| [0-9]/ { s=$5; gsub(/^ +| +$/, "", s); if (s == "active") n++ }
-  END { print n+0 }
-' || true)"
+read -r AP AP_ACTIVE < <(python3 - "$AS_ROOT" <<'PYSTATUS'
+import sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(sys.argv[1]) / "scripts"))
+import plan_index
+try:
+    _, rows, _ = plan_index.read_index(Path(sys.argv[1]))
+except Exception:
+    rows = {}
+open_n = sum(1 for r in rows.values() if r.get("Status") in ("todo", "active"))
+act_n = sum(1 for r in rows.values() if r.get("Status") == "active")
+print(f"{open_n} {act_n}")
+PYSTATUS
+) || { AP=0; AP_ACTIVE=0; }
 AI="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations.md" 2>/dev/null | awk -F'|' -v sec="$SEC_PROGRESS" '
   $0 == ("## " sec) { f=1; next }
   /^## / { f=0 }
@@ -195,12 +198,7 @@ overview="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations/index.md" 2>/dev/null | aw
 if [ -n "$overview" ]; then
   while read -r p total d; do
     [ -n "$p" ] || continue
-    title="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v pid="${p#plan:}" -v esc="$ESC" '
-      /^\| [0-9]/ {
-        gsub(/^ +| +$/, "", $2)
-        if ($2 == pid) { gsub(/^ +| +$/, "", $4); gsub(esc, "\\|", $4); print $4; exit }
-      }
-    ' || true)"
+    title="$(as_plan_cell "${p#plan:}" Plan 2>/dev/null || true)"
     [ -n "$title" ] || title="—"
     echo "- $p — $(trunc "$title" 40) — $total iterations ($d closed)"
   done <<< "$overview"
@@ -211,16 +209,23 @@ echo
 
 # --- in progress ---
 echo "## In progress"
-active="$( { sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan.md" 2>/dev/null | awk -F'|' -v sec="$SEC_TODO" -v esc="$ESC" '
-  $0 == ("## " sec) { f=1; next }
-  /^## / { f=0 }
-  f && /^\| [0-9]/ {
-    gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/^ +| +$/, "", $4); gsub(/^ +| +$/, "", $5)
-    gsub(esc, "\\|", $4)
-    print "- plan:" $2 " — " $4 " (" $3 ", " $5 ")"
-  }
-' || true
-sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations.md" 2>/dev/null | awk -F'|' -v sec="$SEC_PROGRESS" -v esc="$ESC" '
+active_plans="$(python3 - "$AS_ROOT" <<'PYSTATUS'
+import sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(sys.argv[1]) / "scripts"))
+import plan_index
+try:
+    _, rows, _ = plan_index.read_index(Path(sys.argv[1]))
+except Exception:
+    rows = {}
+for pid in sorted(rows, key=lambda x: int(x)):
+    r = rows[pid]
+    if r.get("Status") == "active":
+        print(f"- plan:{pid} — {r.get('Plan', '')} ({r.get('Kind', '')}, active)")
+PYSTATUS
+)"
+active_iters="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations.md" 2>/dev/null | awk -F'|' -v sec="$SEC_PROGRESS" -v esc="$ESC" '
   $0 == ("## " sec) { f=1; next }
   /^## / { f=0 }
   f && /^\| [0-9]/ {
@@ -228,7 +233,8 @@ sed "s/\\\\|/$ESC/g" "$AS_ROOT/iterations.md" 2>/dev/null | awk -F'|' -v sec="$S
     gsub(esc, "\\|", $3); gsub(esc, "\\|", $4)
     print "- " $3 " — " $4 " (iteration_" $2 ")"
   }
-' || true; } )"
+' || true)"
+active="$(printf '%s\n%s\n' "$active_plans" "$active_iters" | sed '/^$/d')"
 if [ -n "$active" ]; then
   echo "$active"
 else
@@ -289,9 +295,7 @@ host_link() {
     /^\| [0-9]/ { gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); if ($2 == id) { print $3; exit } }
   ' || true)"
   [ -n "$plan" ] || return 0
-  title="$(sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v pid="${plan#plan:}" -v esc="$ESC" '
-    /^\| [0-9]/ { gsub(/^ +| +$/, "", $2); if ($2 == pid) { gsub(/^ +| +$/, "", $4); gsub(esc, "\\|", $4); print $4; exit } }
-  ' || true)"
+  title="$(as_plan_cell "${plan#plan:}" Plan 2>/dev/null || true)"
   printf 'iteration_%s · %s %s' "$id" "$plan" "$(trunc "${title:-—}" 30)"
 }
 
@@ -380,15 +384,15 @@ recent="$(
     # closed the same day is represented by its completed event, with no repeated created one, leaving room for the commit stream.
     # The index is appended at the end → END reverses it so the stream runs new→old.
     # With the | field separator the first column starts with | → $1 is always empty and the real columns start at $2 (ID) — same convention script-wide.
-    # columns: $2 ID $3 kind $4 plan $5 status $6 created $7 completed.
+    # columns: $2 ID $3 kind $4 parent $5 plan $6 status $7 created $8 completed.
     sed "s/\\\\|/$ESC/g" "$AS_ROOT/plan/index.md" 2>/dev/null | awk -F'|' -v esc="$ESC" '
       /^\| [0-9]/ {
-        gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $4); gsub(/^ +| +$/, "", $5)
-        gsub(/^ +| +$/, "", $6); gsub(/^ +| +$/, "", $7)
-        if ($6 != "" && $7 == "") { gsub(esc, "\\|", $4); buf[++n] = $6 " plan created: " $4 " (plan:" $2 ")" }
-        if ($7 != "") {
-          k = ($5 == "failed" ? "failed" : ($5 == "abandoned" ? "abandoned" : "completed"))
-          gsub(esc, "\\|", $4); buf[++n] = $7 " plan " k ": " $4 " (plan:" $2 ")"
+        gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $5); gsub(/^ +| +$/, "", $6)
+        gsub(/^ +| +$/, "", $7); gsub(/^ +| +$/, "", $8)
+        if ($7 != "" && $7 != "-" && ($8 == "" || $8 == "-")) { gsub(esc, "\\|", $5); buf[++n] = $7 " plan created: " $5 " (plan:" $2 ")" }
+        if ($8 != "" && $8 != "-") {
+          k = ($6 == "failed" ? "failed" : ($6 == "abandoned" ? "abandoned" : "completed"))
+          gsub(esc, "\\|", $5); buf[++n] = $8 " plan " k ": " $5 " (plan:" $2 ")"
         }
       }
       END { for (i = n; i >= 1; i--) print buf[i] }

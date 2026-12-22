@@ -84,14 +84,14 @@ EOF
 
 OUT="$(bash "$WS/scripts/complete-plan.sh" "$ID" done "experiment goal answered")" || fail "exp-plan completion failed: $OUT"
 assert_output_contains "$OUT" "plan:$ID done"
-[ -f "$WS/plan/done/$(basename "$PKG")/report.md" ] || fail "report moved to done package"
-[ ! -e "$PKG" ] || fail "exp-plan remains in todo"
+[ -f "$PKG/report.md" ] || fail "report missing in package after close"
+assert_contains "$PKG/progress.md" "status: done"
 
 git -C "$WS" add -A >/dev/null 2>&1
 git -C "$WS" commit -qm "test: exp-plan lifecycle" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 # content/runs is local-only and must remain untracked by git.
-[ -f "$WS/plan/done/$(basename "$PKG")/content/runs/run1/run.log" ] || fail "local run artifact removed"
+[ -f "$PKG/content/runs/run1/run.log" ] || fail "local run artifact removed"
 if git -C "$WS" ls-files | grep -Fq "content/runs/run1/run.log"; then
   fail "local run artifact entered git"
 fi

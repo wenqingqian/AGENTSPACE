@@ -23,11 +23,11 @@ for f in AGENTS.md plan.md plan/index.md .gitignore .agentspace-version.json \
          .agentspace-architecture.json .agentspace-repos .agentspace-whitelist; do
   [ -f "$WS/$f" ] || fail "light workspace missing $f"
 done
-for d in plan/todo plan/done scripts templates; do
+for d in plan scripts templates; do
   [ -d "$WS/$d" ] || fail "light workspace missing $d/"
 done
-for f in plan/todo/.gitkeep plan/done/.gitkeep; do
-  [ -f "$WS/$f" ] || fail "light workspace missing $f"
+for d in plan/todo plan/done; do
+  [ ! -e "$WS/$d" ] || fail "light workspace must not create legacy $d"
 done
 for f in iterations.md iterations/index.md env.md notes.md register.md handoff/index.md data.md utils.md exp.md; do
   [ ! -e "$WS/$f" ] || fail "light workspace must NOT contain $f"
@@ -51,7 +51,7 @@ d = json.load(open(sys.argv[1]))
 assert d["modules"] == ["plan"], d["modules"]
 assert "iterations.md" not in d["files"] and "exp.md" not in d["files"]
 assert "scripts/lib.sh" in d["files"] and "plan/index.md" in d["files"]
-assert d["files"]["plan.md"]["sections"]["Todo"]["columns"] == ["ID", "Kind", "Plan", "Status", "Created", "Link"]
+assert "Active" in d["files"]["plan.md"]["sections"] and "Todo" in d["files"]["plan.md"]["sections"]
 EOF
 
 # Plan package lifecycle works without the other modules.
@@ -72,7 +72,7 @@ EOF
 OUT="$(bash "$WS/scripts/complete-plan.sh" "$ID" done "light done" 2>&1)" || fail "complete-plan failed: $OUT"
 assert_output_contains "$OUT" "light workspace has no notes module"
 assert_output_contains "$OUT" "ledger committed:"
-[ -d "$WS/plan/done/$(basename "$PKG")" ] || fail "plan package not moved to done/"
+[ -d "$PKG" ] || fail "light plan package moved away from permanent flat path"
 [ ! -e "$WS/notes.md" ] || fail "notes.md must stay absent"
 
 REFUSE_MSG="module is not available in a light workspace (plan module only); run /agentspace-update to expand to the full workspace first"

@@ -16,7 +16,7 @@ assets = root / "skills/agentspace-init/assets/agentspace"
 schema = json.loads((assets / "templates/plan-schema.json").read_text())
 assert schema["schema"] == "agentspace.plan-schema/v2"
 assert [c["name"] for c in schema["content_categories"]] == ["config", "examples", "research", "reports", "runs"]
-assert set(schema["kinds"]) == {"dev-plan", "exp-plan"}
+assert set(schema["kinds"]) == {"dev-plan", "exp-plan", "research-plan"}
 
 def headings(path):
     return [line[3:].strip() for line in path.read_text().splitlines() if line.startswith("## ")]

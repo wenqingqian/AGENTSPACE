@@ -46,9 +46,9 @@ cp "$FULL_ASSETS/.agentspace-whitelist" "$TARGET/.agentspace-whitelist"
 cp -R "$FULL_ASSETS/scripts" "$TARGET/scripts"
 cp -R "$FULL_ASSETS/templates" "$TARGET/templates"
 cp -R "$FULL_ASSETS/rule" "$TARGET/rule"
-mkdir -p "$TARGET/plan/todo" "$TARGET/plan/done"
+mkdir -p "$TARGET/plan"
 # Git needs files to track empty directories
-touch "$TARGET/plan/todo/.gitkeep" "$TARGET/plan/done/.gitkeep"
+:
 # Replace {{DATE}} placeholder in version file (BSD/GNU compatible)
 if [ -f "$TARGET/.agentspace-version.json" ]; then
   _tmp="$TARGET/.agentspace-version.json.tmp"

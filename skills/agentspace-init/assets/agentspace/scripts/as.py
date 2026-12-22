@@ -366,12 +366,35 @@ def fill_template(src, dst, mapping):
     Path(dst).write_text(text, encoding="utf-8")
 
 
+def _plan_index():
+    sys.dont_write_bytecode = True
+    sdir = str(Path(__file__).resolve().parent)
+    if sdir not in sys.path:
+        sys.path.insert(0, sdir)
+    import plan_index
+    return plan_index
+
+
+def _research_lib():
+    _plan_index()
+    sdir = str(Path(__file__).resolve().parent)
+    if sdir not in sys.path:
+        sys.path.insert(0, sdir)
+    import research_lib
+    research_lib.setup(lock_factory=LockGuard, commit_fn=commit_transition)
+    return research_lib
+
+
+def _owner_opts(args):
+    rl = _research_lib()
+    return rl.parse_owner_flags(args)
+
+
 def find_todo_pkg(plan_id):
-    todo = AS_ROOT / "plan" / "todo"
-    matches = [d for d in sorted(todo.glob(f"{plan_id}-*")) if d.is_dir()] if todo.is_dir() else []
-    if len(matches) > 1:
-        die(f"multiple todo packages exist for plan:{plan_id}")
-    return matches[0] if matches else None
+    try:
+        return _plan_index().find_pkg(AS_ROOT, plan_id)
+    except ValueError as exc:
+        die(str(exc))
 
 
 def require_module(entry, name):
@@ -401,17 +424,27 @@ def run_plan_check(args):
 
 
 def verb_start_plan(args):
-    if len(args) < 1:
-        die("Usage: start-plan.sh <id> [--no-commit]")
-    no_commit = "--no-commit" in args[1:]
-    json_out = "--json" in args[1:]
-    pid_arg = args[0]
-    pid = norm_id(pid_arg)
+    rl = _research_lib()
+    pi = _plan_index()
+    clean_args, by_research, owner_token, _mt = _owner_opts(args)
+    no_commit = "--no-commit" in clean_args
+    json_out = "--json" in clean_args
+    pos = [a for a in clean_args if not a.startswith("--")]
+    if len(pos) != 1:
+        die("Usage: start-plan.sh <id> [--by-research R --owner-token T] [--no-commit] [--json]")
+    pid = norm_id(pos[0])
     with LockGuard():
         pkg = find_todo_pkg(pid)
         if pkg is None:
-            die(f"plan:{pid} does not exist in plan/todo/")
-        expected = row_cell(AS_ROOT / "plan/index.md", pid, 9)
+            die(f"plan:{pid} does not exist under plan/")
+        try:
+            rl.check_plan_access(AS_ROOT, pid, by_research=by_research, owner_token=owner_token, op="start-plan")
+        except rl.OwnershipError as exc:
+            die(str(exc))
+        _, rows, order = pi.read_index(AS_ROOT)
+        if pid not in rows:
+            die(f"plan:{pid} row missing from plan/index.md")
+        expected = rows[pid].get("Contract") or "-"
         if expected not in ("-", ""):
             die(f"plan:{pid} is already activated (contract hash present)")
         prog_lines = read_text(pkg / "progress.md").splitlines()
@@ -431,36 +464,45 @@ def verb_start_plan(args):
         if sp.returncode != 0:
             sys.stderr.write(sp.stderr)
             die(f"plan:{pid} could not update progress.md status")
-        set_row_cells(AS_ROOT / "plan.md", pid, f"plan.md Todo row missing plan:{pid}", {5: "active"})
-        set_row_cells(AS_ROOT / "plan/index.md", pid, f"plan/index.md row missing plan:{pid}", {5: "active", 9: hsh})
+        rows[pid]["Status"] = "active"
+        rows[pid]["Contract"] = hsh
+        rows[pid]["Link"] = f"[{pkg.name}/plan.md]({pkg.name}/plan.md)"
+        pi.write_index(AS_ROOT, rows, order)
+        pi.rebuild_plan_view(AS_ROOT)
+        par = pi.parent_of(AS_ROOT, pid)
+        rel_paths = ["plan.md", "plan/index.md", pkg.relative_to(AS_ROOT).as_posix()]
+        if par != "-":
+            pi.render_child_plans(AS_ROOT, par)
+            ppkg = pi.find_pkg(AS_ROOT, par)
+            if ppkg is not None:
+                rel_paths.append((ppkg / "progress.md").relative_to(AS_ROOT).as_posix())
 
         rel_pkg = pkg.relative_to(AS_ROOT).as_posix()
         if not json_out:
             print(f"plan:{pid} active — plan.md pinned at {hsh}")
             print("plan.md is now user-owned and read-only to the agent; propose changes in progress.md.")
-        commit_transition(f"plan: start {pid}", ["plan.md", "plan/index.md", rel_pkg], no_commit=no_commit)
+        commit_transition(f"plan: start {pid}", rel_paths, no_commit=no_commit)
         if json_out:
             print(json.dumps({"id": pid, "status": "active", "sha256": hsh, "package": rel_pkg}, ensure_ascii=False))
 
 
 def verb_add_plan_doc(args):
-    rest = [a for a in args if a != "--no-commit"]
-    no_commit = len(rest) != len(args)
+    rl = _research_lib()
+    clean_args, by_research, owner_token, manual_takeover = _owner_opts(args)
+    no_commit = "--no-commit" in clean_args
+    rest = [a for a in clean_args if a != "--no-commit"]
     if len(rest) != 2 or rest[1] not in ("design", "research", "report"):
         die("Usage: add-plan-doc.sh <id> <design|research|report>")
     pid = norm_id(rest[0])
     doc = rest[1]
     with LockGuard():
-        matches = []
-        for sub in ("todo", "done"):
-            base = AS_ROOT / "plan" / sub
-            if base.is_dir():
-                matches.extend(d for d in sorted(base.glob(f"{pid}-*")) if d.is_dir())
-        if len(matches) > 1:
-            die(f"multiple packages exist for plan:{pid}")
-        if not matches:
+        pkg = find_todo_pkg(pid)
+        if pkg is None:
             die(f"plan:{pid} does not exist")
-        pkg = matches[0]
+        try:
+            rl.check_plan_access(AS_ROOT, pid, by_research=by_research, owner_token=owner_token, manual_takeover=manual_takeover, op="add-plan-doc")
+        except rl.OwnershipError as exc:
+            die(str(exc))
         target = pkg / f"{doc}.md"
         if target.exists():
             die(f"plan:{pid} already has {doc}.md")
@@ -693,34 +735,22 @@ def verb_revise_iteration(args):
 
 
 def verb_list_plans(args):
+    pi = _plan_index()
     json_out = "--json" in args
     items = []
-    for sub in ("todo", "done"):
-        base = AS_ROOT / "plan" / sub
-        if not base.is_dir():
-            continue
-        for pkg in sorted(base.iterdir()):
-            if not pkg.is_dir() or not re.match(r"^\d{4,}-", pkg.name):
-                continue
-            pid = pkg.name.split("-")[0]
-            kind = ""
-            title = ""
-            pfile = pkg / "plan.md"
-            if pfile.is_file():
-                for line in read_text(pfile).splitlines():
-                    if line.startswith("kind: ") and not kind:
-                        kind = line[len("kind: "):].strip()
-                    if line.startswith("# ") and not title:
-                        title = re.sub(r"^#\s*(plan:[0-9]+\s*—?\s*)?", "", line).strip()
-            st = ""
-            pfile2 = pkg / "progress.md"
-            if pfile2.is_file():
-                for line in read_text(pfile2).splitlines():
-                    if line.startswith("status:"):
-                        st = line[len("status:"):].strip()
-                        break
-            items.append({"id": pid, "kind": kind, "status": st, "title": title,
-                          "path": pkg.relative_to(AS_ROOT).as_posix()})
+    for pkg in pi.iter_pkg_dirs(AS_ROOT):
+        pid = pkg.name.split("-")[0]
+        kind = pi.plan_kind(pkg) or ""
+        title = ""
+        pfile = pkg / "plan.md"
+        if pfile.is_file():
+            for line in read_text(pfile).splitlines():
+                if line.startswith("# ") and not title:
+                    title = re.sub(r"^#\s*(plan:[0-9]+\s*—?\s*)?", "", line).strip()
+        st = pi.progress_status(pkg)
+        par = pi.parent_of(AS_ROOT, pid)
+        items.append({"id": pid, "kind": kind, "parent": par, "status": st, "title": title,
+                      "path": pkg.relative_to(AS_ROOT).as_posix()})
     if json_out:
         print(json.dumps({"plans": items}, ensure_ascii=False))
     else:
@@ -740,13 +770,7 @@ def plan_pkg_for(plan_arg):
     pid = norm_id(plan_arg)
     pkg = find_todo_pkg(pid)
     if pkg is None:
-        done = AS_ROOT / "plan" / "done"
-        matches = [d for d in sorted(done.glob(f"{pid}-*")) if d.is_dir()] if done.is_dir() else []
-        if len(matches) > 1:
-            die(f"multiple done packages exist for plan:{pid}")
-        pkg = matches[0] if matches else None
-    if pkg is None:
-        die(f"plan:{pid} package not found under plan/todo or plan/done")
+        die(f"plan:{pid} package not found under plan/")
     return pid, pkg
 
 
@@ -815,45 +839,7 @@ def format_run_for_round(rec):
 
 
 def render_rounds_in_pkg(pkg):
-    progress = pkg / "progress.md"
-    if not progress.is_file():
-        return False
-    text = read_text(progress)
-    lines = text.splitlines()
-    h = None
-    for i, l in enumerate(lines):
-        if l.rstrip() == "## Rounds":
-            h = i
-            break
-    if h is None:
-        return False
-    end = len(lines)
-    for j in range(h + 1, len(lines)):
-        if lines[j].startswith("## "):
-            end = j
-            break
-    sec_lines = lines[h:end]
-    sep_idx = None
-    for k, l in enumerate(sec_lines):
-        if re.match(r"^\|[ :|-]+\|\s*$", l):
-            sep_idx = k
-            break
-    if sep_idx is None:
-        die(f"{progress}: Rounds table separator missing — refusing to render")
-    head_part = sec_lines[:sep_idx + 1]
-    runs = load_runs(pkg / "runs.jsonl")
-    new_rows = [format_run_for_round(r) for r in runs]
-    while head_part and head_part[-1].strip() != sec_lines[sep_idx] and head_part[-1].strip() == "":
-        head_part.pop()
-    new_sec = head_part + new_rows + [""]
-    # keep a single blank line before following ## heading
-    tail = lines[end:]
-    new_lines = lines[:h] + new_sec + tail
-    new_text = "\n".join(new_lines) + ("\n" if text.endswith("\n") else "")
-    if new_text == text:
-        return False
-    atomic_write(progress, new_text)
-    return True
+    return _plan_index().render_rounds_for_pkg(pkg)
 
 
 def verb_record_run(args):
@@ -875,9 +861,25 @@ def verb_record_run(args):
     artifacts = []
     no_commit = False
     no_render = False
+    by_research = None
+    owner_token = ""
+    manual_takeover = False
     i = 0
     while i < len(args):
         a = args[i]
+        if a in ("--by-research", "--owner-token"):
+            if i + 1 >= len(args):
+                die(f"{a} needs a value")
+            if a == "--by-research":
+                by_research = args[i + 1]
+            else:
+                owner_token = args[i + 1]
+            i += 2
+            continue
+        if a == "--manual-takeover":
+            manual_takeover = True
+            i += 1
+            continue
         if a in ("--status", "--metrics", "--primary-metric", "--question", "--change", "--config", "--config-file",
                  "--hypothesis-id", "--seed", "--parent-commit", "--result-commit", "--duration", "--note", "--run-id"):
             if i + 1 >= len(args):
@@ -971,6 +973,11 @@ def verb_record_run(args):
         config_hash = hashlib.sha256(raw_cfg).hexdigest()
 
     pid, pkg = plan_pkg_for(pid_arg)
+    rl = _research_lib()
+    try:
+        rl.check_plan_access(AS_ROOT, pid, by_research=by_research, owner_token=owner_token, manual_takeover=manual_takeover, op="record-run")
+    except rl.OwnershipError as exc:
+        die(str(exc))
     art_entries = []
     for art in artifacts:
         cand = Path(art)
@@ -1178,117 +1185,52 @@ def verb_compare_runs(args):
 
 
 def verb_check_decision(args):
+    rl = _research_lib()
     rest = []
-    baseline_id = ""
-    metric_name = ""
-    direction = "higher"
-    min_seeds = 1
-    min_delta = 0.0
-    json_out = False
+    opts = {}
     i = 0
     while i < len(args):
         a = args[i]
-        if a in ("--baseline", "--metric", "--direction", "--min-seeds", "--min-delta"):
+        if a in ("--baseline", "--metric", "--direction", "--min-seeds", "--min-delta", "--candidate", "--config-hash"):
             if i + 1 >= len(args):
                 die(f"{a} needs a value")
-            val = args[i + 1]
-            if a == "--baseline":
-                baseline_id = val
-            elif a == "--metric":
-                metric_name = val
-            elif a == "--direction":
-                direction = val
-            elif a == "--min-seeds":
-                if not val.isdigit() or int(val) < 1:
-                    die("--min-seeds must be a positive integer")
-                min_seeds = int(val)
-            else:
+            key = a[2:]
+            if a == "--min-seeds" and (not args[i + 1].isdigit() or int(args[i + 1]) < 1):
+                die("--min-seeds must be a positive integer")
+            if a == "--min-delta":
                 try:
-                    min_delta = float(val)
+                    dv = float(args[i + 1])
+                    if not math.isfinite(dv):
+                        raise ValueError()
                 except ValueError:
-                    die("--min-delta must be a number")
-                if not math.isfinite(min_delta):
-                    die("--min-delta must be finite")
+                    die("--min-delta must be a non-negative finite number")
+            opts.setdefault(key, []).append(args[i + 1])
             i += 2
-        elif a == "--json":
-            json_out = True
+        elif a in ("--json", "--paired", "--envelope", "--include-holdout"):
+            key = a[2:]
+            if a == "--envelope":
+                opts["envelope"] = [""]
+            else:
+                opts[key] = True
             i += 1
+        elif a.startswith("--"):
+            die(f"unknown argument for check-decision: {a}")
         elif not rest:
             rest.append(a)
             i += 1
         else:
             die(f"unknown argument for check-decision: {a}")
-    if not rest or not baseline_id:
-        die("Usage: check-decision <plan-id> --baseline <run_id> [--metric <name>] [--direction higher|lower] [--min-seeds N] [--min-delta X] [--json]")
-    if direction not in ("higher", "lower"):
-        die("--direction must be higher or lower")
+    if not rest or "baseline" not in opts:
+        die("Usage: check-decision <plan-id> --baseline <run_id> [--candidate R-N] [--metric M] [--direction higher|lower] [--min-seeds N] [--min-delta X] [--paired|--envelope] [--json]")
     pid, pkg = plan_pkg_for(rest[0])
-    runs = load_runs(pkg / "runs.jsonl")
-    metric = resolve_metric(runs, metric_name)
-    reasons = []
-    base_val = None
-    base_idx = None
-    for idx, r in enumerate(runs):
-        if r.get("run_id") == baseline_id:
-            base_idx = idx
-            v = (r.get("metrics") or {}).get(metric) if metric else None
-            if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
-                base_val = float(v)
-            break
-    candidates = []
-    cand_seeds = set()
-    if base_idx is not None and metric:
-        for r in runs[base_idx + 1:]:
-            if r.get("status") != "keep":
-                continue
-            v = (r.get("metrics") or {}).get(metric)
-            if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
-                candidates.append((r["run_id"], float(v)))
-                if r.get("seed") is not None:
-                    cand_seeds.add(r.get("seed"))
-    verdict = "inconclusive"
-    cand_mean = None
-    cand_std = None
-    delta = None
-    sign = 1.0 if direction == "higher" else -1.0
-    if metric is None:
-        reasons.append("no metric specified or present on baseline runs")
-    elif base_val is None:
-        reasons.append(f"baseline run {baseline_id} not found or lacks numeric metric {metric}")
-    elif not candidates:
-        reasons.append(f"no keep runs after baseline {baseline_id} carrying numeric metric {metric}")
-    else:
-        vals = [v for _, v in candidates]
-        cand_mean = statistics.mean(vals)
-        cand_std = statistics.pstdev(vals) if len(vals) > 1 else 0.0
-        delta = (cand_mean - base_val) * sign
-        eff_seeds = len(cand_seeds) if cand_seeds else len(vals)
-        if eff_seeds < min_seeds:
-            verdict = "inconclusive"
-            reasons.append(f"candidate seed/sample count {eff_seeds} below required min_seeds {min_seeds}")
-        elif delta >= min_delta and delta > 0:
-            verdict = "adopt"
-            reasons.append(f"candidate mean improves over baseline by {delta:.6g} (>= min_delta {min_delta}) across {eff_seeds} sample(s)/seed(s)")
-        elif delta < 0:
-            verdict = "reject"
-            reasons.append(f"candidate mean is worse than baseline by {abs(delta):.6g}")
-        else:
-            verdict = "inconclusive"
-            reasons.append(f"improvement {delta:.6g} below required min_delta {min_delta}; rerun with more seeds or different change")
-    out = {
-        "plan_id": pid, "metric": metric, "direction": direction, "verdict": verdict,
-        "baseline_run_id": baseline_id, "baseline_value": base_val,
-        "candidate_run_ids": [rid for rid, _ in candidates],
-        "candidate_mean": cand_mean, "candidate_std": cand_std, "delta": delta,
-        "min_seeds": min_seeds, "min_delta": min_delta, "reasons": reasons,
-        "note": "recommendation only — final decision stays with the user",
-    }
-    if json_out:
+    try:
+        out = rl.compute_check_decision(pid, pkg, opts)
+    except rl.EnvelopeError as exc:
+        die(str(exc))
+    if opts.get("json"):
         print(json.dumps(out, ensure_ascii=False))
         return
-    print(f"verdict: {verdict} (metric={metric} direction={direction} baseline={base_val} candidate_mean={cand_mean} delta={delta})")
-    for rs in reasons:
-        print(f"  - {rs}")
+    print(rl.render_decision_text(out))
 
 
 def verb_render_rounds(args):
@@ -1489,7 +1431,7 @@ def verb_note_check(args):
 def main():
     argv = sys.argv[1:]
     if len(argv) < 1 or argv[0] in ("-h", "--help"):
-        sys.stderr.write("Usage: as.py <start-plan|add-plan-doc|register-module|revise-iteration|list-plans|record-run|list-runs|compare-runs|check-decision|render-rounds|new-note|verify-note|supersede-note|retract-note|recall|list-notes|note-check> ...\n")
+        sys.stderr.write("Usage: as.py <start-plan|add-plan-doc|register-module|revise-iteration|list-plans|record-run|list-runs|compare-runs|check-decision|render-rounds|render-plan-view|envelope-init|envelope-status|envelope-check|envelope-stop|envelope-resume|research-new-child|run-trial|eval-surface-check|research-iterate|research-close-iteration|research-complete-child|research-close|new-note|verify-note|supersede-note|retract-note|recall|list-notes|note-check> ...\n")
         return 2 if argv and argv[0] not in ("-h", "--help") else 0
     verb = argv[0]
     rest = argv[1:]
@@ -1512,8 +1454,31 @@ def main():
         "list-notes": verb_list_notes,
         "note-check": verb_note_check,
     }
+    if verb == "render-plan-view":
+        no_commit = "--no-commit" in rest
+        pi = _plan_index()
+        with LockGuard():
+            changed = pi.rebuild_plan_view(AS_ROOT)
+        if changed:
+            print("CHANGED plan.md")
+            commit_transition("plan: render tree view", ["plan.md"], no_commit=no_commit)
+        else:
+            print("same plan.md")
+        return 0
     fn = handlers.get(verb)
     if fn is None:
+        rl = _research_lib()
+        if verb in rl.RESEARCH_VERBS:
+            try:
+                _rc = rl.handle_verb(verb, rest)
+                if isinstance(_rc, int) and _rc != 0:
+                    return _rc
+            except rl.HardInterrupt as exc:
+                sys.stderr.write(f"HARD INTERRUPT: {exc.code} — {exc.detail}\n")
+                return 3 if exc.code == "machine_unhealthy" else 2
+            except (rl.OwnershipError, rl.EnvelopeError) as exc:
+                die(str(exc))
+            return 0
         die(f"unknown as.py verb: {verb}")
     fn(rest)
     return 0

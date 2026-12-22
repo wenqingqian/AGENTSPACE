@@ -162,11 +162,15 @@ if [ ! -L "$L" ]; then
   fi
 fi
 
-# ---- 2. plan packages ↔ entry table ↔ full index ----
+# ---- 2. plan packages ↔ full index ↔ tree view ----
 echo "[2] plan package consistency"
 shopt -s nullglob
 
-for d in "$AS_ROOT"/plan/todo/[0-9]*-*/ "$AS_ROOT"/plan/done/[0-9]*-*/; do
+if [ "$FIX" -eq 1 ] && [ -f "$AS_ROOT/scripts/plan_index.py" ]; then
+  python3 "$AS_ROOT/scripts/plan_index.py" render-all-children >/dev/null 2>&1 || true
+fi
+
+for d in "$AS_ROOT"/plan/[0-9]*-*/; do
   [ -d "$d" ] || continue
   base="$(basename "${d%/}")"
   id="${base%%-*}"
@@ -177,55 +181,29 @@ for d in "$AS_ROOT"/plan/todo/[0-9]*-*/ "$AS_ROOT"/plan/done/[0-9]*-*/; do
   [ -f "$d/progress.md" ] || warn "plan package $base missing progress.md"
   [ -f "$d/content_index.md" ] || warn "plan package $base missing content_index.md"
   [ -d "$d/content" ] || warn "plan package $base missing content/"
-  [ -n "$(as_row_cell "$AS_ROOT/plan/index.md" "$id" 3 2>/dev/null || true)" ] \
+  [ -n "$(as_plan_cell "$id" Kind 2>/dev/null || true)" ] \
     || warn "plan/index.md missing plan:$id ($base)"
-  case "${d%/}" in
-    "$AS_ROOT"/plan/todo/*)
-      [ -n "$(as_row_cell "$AS_ROOT/plan.md" "$id" 3 2>/dev/null || true)" ] \
-        || warn "plan.md Todo view missing plan:$id ($base)" ;;
-  esac
 done
 
-for f in "$AS_ROOT"/plan/todo/*.md "$AS_ROOT"/plan/done/*.md; do
+for sub in todo done; do
+  f="$AS_ROOT/plan/$sub"
+  if [ -d "$f" ] && [ -n "$(ls -A "$f" 2>/dev/null || true)" ]; then
+    warn "legacy non-flat directory plan/$sub still holds entries — run layout migration (update-assets.sh plan-flatten)"
+  elif [ -e "$f" ] && [ ! -d "$f" ]; then
+    warn "unexpected legacy path plan/$sub"
+  fi
+done
+
+for f in "$AS_ROOT"/plan/*.md; do
   [ -f "$f" ] || continue
-  warn "legacy flat plan file is unsupported in v2: ${f#"$AS_ROOT"/}"
+  case "$(basename "$f")" in index.md) continue ;; esac
+  warn "unexpected markdown file directly under plan/: ${f#"$AS_ROOT"/} (packages are directories NNNN-slug)"
 done
 
-todo_ids="$(awk -F'|' -v sec="$SEC_TODO" '
-  $0 ~ ("^## " sec "[[:space:]]*$") { f=1; next }
-  /^## / { f=0 }
-  f && /^\| [0-9]/ { gsub(/ /, "", $2); print $2 }
-' "$AS_ROOT/plan.md" 2>/dev/null || true)"
-for id in $todo_ids; do
-  if [[ "$id" =~ ^[0-9]+$ ]]; then
-    id="$(as_norm_id "$id")"
-  else
-    warn "plan.md Todo row $id malformed (non-numeric id)"
-    continue
-  fi
-  if compgen -G "$AS_ROOT/plan/todo/$id-*" >/dev/null; then
-    :
-  elif [ "$FIX" -eq 1 ]; then
-    before="$(wc -l < "$AS_ROOT/plan.md")"
-    as_remove_row_section "$AS_ROOT/plan.md" "$SEC_TODO" "$id"
-    if [ "$(wc -l < "$AS_ROOT/plan.md")" -lt "$before" ]; then
-      ok "removed orphan Todo row $id (no package)"
-    else
-      warn "plan.md orphan row $id NOT removed (section \"$SEC_TODO\" missing or drifted)"
-    fi
-  else
-    warn "plan.md Todo row $id has no plan/todo/$id-* package (orphan row)"
-  fi
-done
-
-while IFS= read -r id; do
-  [ -n "$id" ] || continue
-  [[ "$id" =~ ^[0-9]+$ ]] || continue
-  id="$(as_norm_id "$id")"
-  compgen -G "$AS_ROOT/plan/todo/$id-*" >/dev/null && continue
-  compgen -G "$AS_ROOT/plan/done/$id-*" >/dev/null && continue
-  warn "plan/index.md row plan:$id has no package under plan/todo|done/"
-done < <(as_row_ids "$AS_ROOT/plan/index.md")
+while IFS= read -r _tmsg; do
+  [ -n "$_tmsg" ] || continue
+  warn "$_tmsg"
+done < <(python3 "$AS_ROOT/scripts/plan_index.py" verify 2>&1 || true)
 
 # ---- 3. iterations: dirs ↔ entry table ↔ full index ----
 echo "[3] iterations consistency"
@@ -322,14 +300,14 @@ fi
 
 # ---- 5. contract: placeholder constants must still match templates ----
 echo "[5] template contract"
-for f in templates/plan-schema.json templates/plan-contract-dev.md templates/plan-contract-exp.md templates/plan-progress-dev.md templates/plan-progress-exp.md templates/plan-content-index.md templates/plan-report-dev.md templates/plan-report-exp.md; do
+for f in templates/plan-schema.json templates/plan-contract-dev.md templates/plan-contract-exp.md templates/plan-contract-research.md templates/plan-progress-dev.md templates/plan-progress-exp.md templates/plan-progress-research.md templates/plan-content-index.md templates/plan-report-dev.md templates/plan-report-exp.md templates/plan-report-research.md; do
   [ -f "$AS_ROOT/$f" ] || warn "required plan template missing: $f"
 done
 if [ -f "$AS_ROOT/templates/plan-schema.json" ] && command -v python3 >/dev/null 2>&1; then
   python3 - "$AS_ROOT/templates/plan-schema.json" <<'PY' || warn "templates/plan-schema.json is not valid v2 plan schema"
 import json, sys
 doc = json.load(open(sys.argv[1]))
-required = {"dev-plan", "exp-plan"}
+required = {"dev-plan", "exp-plan", "research-plan"}
 if doc.get("schema") != "agentspace.plan-schema/v2" or not required.issubset(doc.get("kinds", {})):
     raise SystemExit(1)
 PY
@@ -919,7 +897,7 @@ echo "[16] plan package validation"
 if [ ! -f "$AS_ROOT/scripts/plan-check.py" ]; then
   warn "scripts/plan-check.py missing — cannot validate plan packages"
 else
-  for d in "$AS_ROOT"/plan/todo/[0-9]*-*/ "$AS_ROOT"/plan/done/[0-9]*-*/; do
+  for d in "$AS_ROOT"/plan/[0-9]*-*/; do
     [ -d "$d" ] || continue
     base="$(basename "${d%/}")"
     id="${base%%-*}"
@@ -933,26 +911,24 @@ else
     [ -f "$d/progress.md" ] || continue
     kind="$(sed -n 's/^kind: //p' "$d/plan.md" | head -1)"
     progress_status="$(sed -n 's/^status: //p' "$d/progress.md" | head -1)"
-    idx_kind="$(as_row_cell "$AS_ROOT/plan/index.md" "$id" 3 2>/dev/null || true)"
-    idx_status="$(as_row_cell "$AS_ROOT/plan/index.md" "$id" 5 2>/dev/null || true)"
-    view_status="$(as_row_cell "$AS_ROOT/plan.md" "$id" 5 2>/dev/null || true)"
+    idx_kind="$(as_plan_cell "$id" Kind 2>/dev/null || true)"
+    idx_status="$(as_plan_cell "$id" Status 2>/dev/null || true)"
     [ -z "$idx_kind" ] || [ "$idx_kind" = "$kind" ] || warn "plan:$id kind mismatch: plan.md=$kind plan/index.md=$idx_kind"
     [ -z "$idx_status" ] || [ "$idx_status" = "$progress_status" ] || warn "plan:$id status mismatch: progress.md=$progress_status plan/index.md=$idx_status"
-    [ -z "$view_status" ] || [ "$view_status" = "$progress_status" ] || warn "plan:$id status mismatch: progress.md=$progress_status plan.md=$view_status"
   done
 fi
 
 # ---- 17. plan contract integrity ----
 echo "[17] plan contract integrity"
 if [ -f "$AS_ROOT/scripts/plan-check.py" ]; then
-  for d in "$AS_ROOT"/plan/todo/[0-9]*-*/ "$AS_ROOT"/plan/done/[0-9]*-*/; do
+  for d in "$AS_ROOT"/plan/[0-9]*-*/; do
     [ -d "$d" ] || continue
     base="$(basename "${d%/}")"
     id="${base%%-*}"
     [ -f "$d/plan.md" ] || continue
     [ -f "$d/progress.md" ] || continue
     status="$(sed -n 's/^status: //p' "$d/progress.md" | head -1)"
-    pinned="$(as_row_cell "$AS_ROOT/plan/index.md" "$id" 9 2>/dev/null || true)"
+    pinned="$(as_plan_cell "$id" Contract 2>/dev/null || true)"
     if [ -n "$pinned" ] && [ "$pinned" != "-" ]; then
       now="$(python3 "$AS_ROOT/scripts/plan-check.py" hash "$d/plan.md" 2>/dev/null || true)"
       [ "$now" = "$pinned" ] || warn "plan:$id plan.md differs from its pinned contract hash — report the drift to the user; do not auto-repair"
@@ -961,9 +937,9 @@ if [ -f "$AS_ROOT/scripts/plan-check.py" ]; then
     fi
   done
 fi
-grep -Fqx 'plan/*/*/content/runs/*' "$AS_ROOT/.gitignore" 2>/dev/null \
+grep -Fqx 'plan/*/content/runs/*' "$AS_ROOT/.gitignore" 2>/dev/null \
   || warn ".gitignore missing plan run-artifact ignore rule"
-grep -Fqx '!plan/*/*/content/runs/.gitkeep' "$AS_ROOT/.gitignore" 2>/dev/null \
+grep -Fqx '!plan/*/content/runs/.gitkeep' "$AS_ROOT/.gitignore" 2>/dev/null \
   || warn ".gitignore missing plan run-artifact .gitkeep exception"
 if [ -e "$AS_ROOT/exp.md" ] || [ -d "$AS_ROOT/exp" ] || [ -d "$AS_ROOT/plan/base" ]; then
   warn "legacy 1.x exp/base-plan layout is unsupported in v2"
@@ -1006,7 +982,7 @@ done
 # History corrections carry their evidence: a `corrected:` or `> correction:`
 # line without an `(evidence: …)` / `证据：` suffix is report-only here (never
 # an issue or a gate). Index and environment documents are checked too.
-for f in "$AS_ROOT"/plan/todo/*/*.md "$AS_ROOT"/plan/done/*/*.md "$AS_ROOT"/iterations/iteration_*/readme.md "$AS_ROOT"/notes/*.md "$AS_ROOT"/notes.md "$AS_ROOT"/env.md "$AS_ROOT"/tests.md "$AS_ROOT"/benchmarks.md; do
+for f in "$AS_ROOT"/plan/*/*.md "$AS_ROOT"/iterations/iteration_*/readme.md "$AS_ROOT"/notes/*.md "$AS_ROOT"/notes.md "$AS_ROOT"/env.md "$AS_ROOT"/tests.md "$AS_ROOT"/benchmarks.md; do
   [ -f "$f" ] || continue
   bad="$(awk '/(corrected:|correction:)/ && !/(evidence:|证据[:：])/ { print NR; exit }' "$f" 2>/dev/null || true)"
   if [ -n "$bad" ]; then
@@ -1052,10 +1028,12 @@ fi
 
 echo "[20] plan lifecycle"
 if [ -f "$AS_ROOT/scripts/plan-check.py" ]; then
-  for d in "$AS_ROOT"/plan/todo/[0-9]*-*/; do
+  for d in "$AS_ROOT"/plan/[0-9]*-*/; do
     [ -d "$d" ] || continue
     base="$(basename "${d%/}")"
     id="${base%%-*}"
+    parent_id="$(python3 "$AS_ROOT/scripts/plan_index.py" parent "$id" 2>/dev/null || echo -)"
+    [ "$parent_id" = "-" ] || continue
     status="$(sed -n 's/^status: //p' "$d/progress.md" 2>/dev/null | head -1 || true)"
     if [ "$status" = "todo" ] && python3 "$AS_ROOT/scripts/plan-check.py" validate "$AS_ROOT" "${d%/}" --phase ready >/dev/null 2>&1; then
       hint "plan:$id is ready — run start-plan.sh $id to pin the contract and begin"
@@ -1091,7 +1069,7 @@ if [ "$DATA_LINKS" -eq 1 ]; then
       {
         p=$1; sub(root, "", p); n=split(p, a, "/")
         if (a[1] == "data") area="data"
-        else if (a[1] == "plan" && n >= 5 && a[4] == "content") area="plan/" a[2] "/" a[3] "/content/runs"
+        else if (a[1] == "plan" && n >= 4 && a[3] == "content") area="plan/" a[2] "/content/runs"
         else if (a[1] == "iterations" && n >= 2) area="iterations/" a[2] "/data"
         else area="other"
         c[area]++

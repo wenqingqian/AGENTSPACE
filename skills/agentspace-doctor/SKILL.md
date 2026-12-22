@@ -34,7 +34,7 @@ Run `AGENTSPACE/scripts/doctor.sh [--fix] [--data-links]` first. Its output is t
 **Review scope — read fully**:
 - Management tables: `plan.md`, `plan/index.md`, `iterations.md`, `notes.md`, `data.md`, `register.md`
 - Environment: `env.md` — read fully; it is the single source of truth. A stale `tests.md` pointer or an empty environment table is a current-state finding
-- Entries: `plan/todo/*/plan.md`, `plan/todo/*/progress.md`, `plan/todo/*/content_index.md`, `plan/done/*/plan.md`, `plan/done/*/progress.md`, `plan/done/*/content_index.md`, `iterations/iteration_NNNN/readme.md`, `notes/*.md`, `templates/*.md`
+- Entries: `plan/*/plan.md`, `plan/*/progress.md`, `plan/*/content_index.md`, `iterations/iteration_NNNN/readme.md`, `notes/*.md`, `templates/*.md`
 - Handoffs: `handoff/index.md` + `handoff/handoff_*.md` — read the curated sections fully (How to resume through References); read the `Recent window` only when a claim needs exact evidence — it is a mechanical transcript excerpt, not a second summary. The files are gitignored, so git status will not surface them
 - If a scoped file is absent (e.g. `data.md` in a workspace that never enabled the on-demand module): note the absence as a blue observation — do not escalate to red/yellow
 - Host root `AGENTS.md` — the AGENTSPACE section: internal consistency only (rules and hard rules present and non-contradictory, the Layout section matches the workspace layout). Do NOT diff against plugin-side templates — plugin dev data is off-limits in user projects

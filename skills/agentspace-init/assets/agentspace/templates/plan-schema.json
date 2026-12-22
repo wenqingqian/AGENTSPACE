@@ -92,6 +92,14 @@
       "Writer",
       "Git",
       "Status"
+    ],
+    "child_plans": [
+      "ID",
+      "Kind",
+      "Plan",
+      "Status",
+      "Result",
+      "Link"
     ]
   },
   "kinds": {
@@ -157,6 +165,38 @@
       "report_sections": [
         "Conclusion",
         "Hypothesis verdict",
+        "Results vs decision rules",
+        "Acceptance evidence",
+        "Verification",
+        "Limitations and follow-ups"
+      ]
+    },
+    "research-plan": {
+      "plan_template": "plan-contract-research.md",
+      "progress_template": "plan-progress-research.md",
+      "report_template": "plan-report-research.md",
+      "plan_sections": [
+        "Goal",
+        "Context",
+        "Scope",
+        "Constraints",
+        "Autonomy envelope",
+        "Acceptance criteria",
+        "References"
+      ],
+      "progress_sections": [
+        "Current state",
+        "Child plans",
+        "Blockers and open questions",
+        "Proposed contract changes",
+        "Verification",
+        "Related iterations",
+        "Outcome",
+        "Log"
+      ],
+      "report_sections": [
+        "Conclusion",
+        "Child plan outcomes",
         "Results vs decision rules",
         "Acceptance evidence",
         "Verification",

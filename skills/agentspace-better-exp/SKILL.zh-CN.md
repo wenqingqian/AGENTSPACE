@@ -66,4 +66,5 @@ description: "面向 AGENTSPACE exp-plan 包的实验设计盘问。用户确认
 
 - 本 skill 不替代 dev-plan/iteration 流程 —— 代码变更仍归 dev-plan 及其 iteration; exp-plan 负责问题、设计、轮次与证据。
 - 报告与作图归 agentspace-better-exp-report 及受控 `report.md` 模板。
+- research-plan 内嵌实验: 在 `plan/index.md` 带 `Parent` 的 `exp-plan` 由其所属科研包络驱动与关闭(`AGENTSPACE/rule/research.md`); 假设、指标定义与判据在用户设置或确认研究范围时一次对齐, 不在运行中的包络里反复打断。
 - 对齐中途用户放弃登记时, 停止对齐。实验照常进行但不记录, 且同一会话内不再重复提议。

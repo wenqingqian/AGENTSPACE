@@ -22,13 +22,15 @@ Recovery: `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` when a plan
 
 Rule levels: `[MUST]`, `[SHOULD]`, `[MAY]`. Workspace rules in `AGENTSPACE/AGENTS.md` apply.
 
-### Plan packages (`dev-plan` and `exp-plan`)
+### Plan packages (`dev-plan`, `exp-plan` and `research-plan`)
 
-- **[MUST] English title; confirm first** — a plan is created only on user approval, for bounded work.
+- **[MUST] English title; confirm first** — a top-level plan is created only on user approval; inside a running `research-plan` envelope its child plans are pre-authorized via research controller verbs only.
 - **[MUST] Use the templates** — required files are `plan.md`, `progress.md`, `content_index.md` and fixed `content/` categories. Optional root documents are allow-listed only.
 
 ```bash
-AGENTSPACE/scripts/new-plan.sh "English plan title" [--kind dev|exp] [--claim NNNN]
+AGENTSPACE/scripts/new-plan.sh "English plan title" [--kind dev|exp|research] [--claim NNNN]
+python3 AGENTSPACE/scripts/as.py run-trial <exp-id> --config-json '{"lr":0.01}' --seed 1
+python3 AGENTSPACE/scripts/as.py envelope-status <research-id>
 AGENTSPACE/scripts/start-plan.sh <id>
 AGENTSPACE/scripts/add-plan-doc.sh <id> <design|research|report>
 AGENTSPACE/scripts/revise-plan.sh <id> --section "<heading>" --instruction "<user instruction>" --content-file <path>
@@ -37,7 +39,8 @@ AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "One-line resul
 
 - Fill the generated templates, then run `start-plan.sh`; it validates the package and pins `plan.md`'s SHA-256.
 - **[MUST] Never auto-edit `plan.md` after start** — record problems under `progress.md` Proposed contract changes and report the user. Change `plan.md` only when the user names the plan and section, and only through `revise-plan.sh`.
-- One `exp-plan` = one experiment goal; follow-up rounds stay in that package. Use `agentspace-better-exp` for design alignment and `agentspace-better-exp-report` for reports. There is no separate exp or base-plan module.
+- One `exp-plan` = one experiment goal; follow-up rounds stay in that package. Use `agentspace-better-exp` for design alignment and `agentspace-better-exp-report` for reports. Packages live permanently in `plan/NNNN-slug/`; `plan/index.md` holds status/Parent truth and root `plan.md` is its tree view.
+- **[MUST] Child ownership and machine policy** — `research-plan` runs multi-stage research combining experiments and engineering fixes under a signed budget envelope (`rule/research.md`); its child plans (`Parent` in `plan/index.md`) are handled ONLY by its loop (`research-new-child`, `run-trial`, `research-complete-child`). Hard stops include budget limits and machine failure — report machine failure and never repair the host machine (container restart only when explicitly enabled).
 - `content/config` and `content/examples` are standard plan categories; `content/runs` is local-only. Register every file or bundle in `content_index.md`.
 - Complete only after `complete-plan.sh` passes validation; distill transferable lessons into notes when useful.
 

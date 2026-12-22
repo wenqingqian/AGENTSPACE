@@ -6,7 +6,7 @@
 
 ## Cross-references and links
 
-- Identify plans and iterations by id (`plan:NNNN` / `iteration_NNNN`) in durable prose. Never link `iterations/latest` or hard-code `plan/todo/...` package paths in durable records (packages move from `todo/` to `done/` on completion). Relative links to fixed locations like `iterations/iteration_NNNN/readme.md` or `rule/<file>.md` are allowed and checked by link validation.
+- Identify plans and iterations by id (`plan:NNNN` / `iteration_NNNN`) in durable prose. Never link `iterations/latest`. Package paths `plan/NNNN-slug/...` never move, so fixed package paths like `plan/NNNN-slug/report.md` or `rule/<file>.md` are allowed and checked by link validation.
 - Commit messages in code repositories never carry realized bookkeeping ids (`plan:NNNN` / `iteration_NNNN` patterns) or narrate ledger process; `commit-check.sh` enforces the message and staged-file rules. Code, comment and commit text follow `agentspace-code-clean`; clean up past code or history only on explicit user request.
 
 ## History corrections and milestones

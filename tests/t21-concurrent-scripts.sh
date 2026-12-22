@@ -16,18 +16,18 @@ for i in $(seq 1 8); do
 done
 wait
 
-n_docs="$(find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -name '00[0-9][0-9]-*' | wc -l | tr -d ' ')"
+n_docs="$(find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -name '00[0-9][0-9]-*' | wc -l | tr -d ' ')"
 [ "$n_docs" -eq 8 ] || fail "expected 8 plan docs, got $n_docs"
-n_todo="$(grep -cE '^\| 00[0-9]+ ' "$WS/plan.md")"
+n_todo="$(grep -cE '^- \[plan:' "$WS/plan.md" || true)"
 [ "$n_todo" -eq 8 ] || fail "expected 8 todo rows in plan.md, got $n_todo"
 n_index="$(grep -cE '^\| 00[0-9]+ ' "$WS/plan/index.md")"
 [ "$n_index" -eq 8 ] || fail "expected 8 index rows, got $n_index"
 # ids unique and exactly 0001..0008
-find "$WS/plan/todo" -mindepth 1 -maxdepth 1 -type d -print | xargs -n1 basename | sed 's/^\(00[0-9][0-9]\)-.*/\1/' | sort -u | paste -sd' ' - \
-  | grep -Fxq "0001 0002 0003 0004 0005 0006 0007 0008" || fail "plan ids not unique/complete: $(ls "$WS/plan/todo/")"
+find "$WS/plan" -mindepth 1 -maxdepth 1 -type d -print | xargs -n1 basename | sed 's/^\(00[0-9][0-9]\)-.*/\1/' | sort -u | paste -sd' ' - \
+  | grep -Fxq "0001 0002 0003 0004 0005 0006 0007 0008" || fail "plan ids not unique/complete: $(ls "$WS/plan/")"
 
 # Fill every generated package so doctor can focus on iteration state.
-for d in "$WS"/plan/todo/[0-9]*-*/; do
+for d in "$WS"/plan/[0-9]*-*/; do
   [ -d "${d%/}" ] || continue
   base="$(basename "${d%/}")"
   fill_plan_package "${d%/}" "${base%%-*}" "concurrent probe" dev-plan

@@ -8,12 +8,27 @@ set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
 AS_STRIP_ARGS=()
+BY_RESEARCH=""; OWNER_TOKEN="${AS_RESEARCH_TOKEN:-}"; MANUAL_TAKEOVER=0
 for _a in "$@"; do
-  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+  case "$_a" in
+    --no-commit) AS_NO_COMMIT=1 ;;
+    --manual-takeover) MANUAL_TAKEOVER=1 ;;
+    *) AS_STRIP_ARGS+=("$_a") ;;
+  esac
 done
 set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
 unset AS_STRIP_ARGS _a
 
+# extract optional --by-research / --owner-token before positional args
+POS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --by-research) [ $# -ge 2 ] || as_die "--by-research needs a value"; BY_RESEARCH="$2"; shift 2 ;;
+    --owner-token) [ $# -ge 2 ] || as_die "--owner-token needs a value"; OWNER_TOKEN="$2"; shift 2 ;;
+    *) POS+=("$1"); shift ;;
+  esac
+done
+set -- ${POS[@]+"${POS[@]}"}
 PLAN_ARG="${1:-}"
 TITLE="${2:-}"
 [ -n "$PLAN_ARG" ] && [ -n "$TITLE" ] || as_die "Usage: new-iteration.sh <plan-id> \"iteration content\""
@@ -29,15 +44,18 @@ as_require_module iterations.md iterations
 as_lock
 
 PLAN_ID="$(as_norm_id "$PLAN_ARG")"
-PLAN_PKG=""
-for d in "$AS_ROOT"/plan/todo/"$PLAN_ID"-*; do
-  [ -d "$d" ] || continue
-  [ -z "$PLAN_PKG" ] || as_die "multiple todo packages exist for plan:$PLAN_ID"
-  PLAN_PKG="$d"
-done
-[ -n "$PLAN_PKG" ] || as_die "plan:$PLAN_ID does not exist or is completed (iteration must belong to an active plan)"
+PKG_REL="$(as_plan_pkg_rel "$PLAN_ID" || true)"
+[ -n "$PKG_REL" ] || as_die "plan:$PLAN_ID does not exist under plan/ (iteration must belong to an active plan)"
+PLAN_PKG="$AS_ROOT/$PKG_REL"
 grep -qx 'status: active' "$PLAN_PKG/progress.md" \
   || as_die "plan:$PLAN_ID is not active — run start-plan.sh $PLAN_ID before opening an iteration"
+if grep -qx 'kind: research-plan' "$PLAN_PKG/plan.md"; then
+  as_die "plan:$PLAN_ID is a research-plan — it orchestrates child plans and does not own direct code iterations; create a child dev-plan or exp-plan instead"
+fi
+OWNER_ARGS=(--by-research "$BY_RESEARCH" --owner-token "$OWNER_TOKEN")
+[ "$MANUAL_TAKEOVER" -eq 1 ] && OWNER_ARGS+=(--manual-takeover)
+python3 "$AS_ROOT/scripts/research_lib.py" check-owner "$PLAN_ID" --op new-iteration "${OWNER_ARGS[@]}" >/dev/null \
+  || as_die "plan:$PLAN_ID is managed by a research-plan envelope — create iterations only through its owning loop"
 
 ID="$(as_next_iteration_id)"
 DATE="$(as_today)"
@@ -70,7 +88,7 @@ tmp="$(mktemp "$AS_TMPDIR/tmp.XXXXXXXX")"
   && as_atomic_write "$AS_ROOT/iterations/index.md" "$tmp"
 
 # Append to the mutable progress document without touching the pinned contract.
-ENTRY="- [iteration_$ID](../../../iterations/iteration_$ID/readme.md) — $CELL ($DATE)"
+ENTRY="- [iteration_$ID](../../iterations/iteration_$ID/readme.md) — $CELL ($DATE)"
 python3 - "$PLAN_PKG/progress.md" "$SEC_RELATED" <<'PY'
 import re
 import sys

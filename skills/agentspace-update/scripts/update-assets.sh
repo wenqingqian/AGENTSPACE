@@ -21,6 +21,7 @@ set -euo pipefail
 #   normalize-index                    rewrite index links file-relative and move misplaced
 #                                      plan rows back into the main Plans table (idempotent)
 #   notes-migrate                      add Status/Current to notes that lack them (idempotent)
+#   plan-flatten                       move plan packages to flat plan/NNNN-slug/ and add Parent column (idempotent)
 #   refresh-note-index                 rebuild notes.md Takeaways from each note's Current
 #   prune <recorded-version>           delete managed files the newest archive no longer declares
 #   rollback <tag>                     return the ledger to the tagged pre-update state
@@ -34,10 +35,10 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: update-assets.sh <PROJECT_ROOT> <verb> [args] [--dry-run]\n' >&2
-  printf 'Verbs: replace | expand-light | sync-agents-md --baseline <file> [--baseline <file>...]\n' >&2
+  printf 'Verbs: replace | expand-light | plan-flatten | sync-agents-md --baseline <file> [--baseline <file>...]\n' >&2
   printf '       seed <rel> | relocate <src> <dst> | rewrite-path <old> <new>\n' >&2
   printf '       retire-module <name> | rename-schema | normalize-index\n' >&2
-  printf '       notes-migrate | refresh-note-index | prune <recorded-version> | rollback <tag>\n' >&2
+  printf '       notes-migrate | refresh-note-index | plan-flatten | prune <recorded-version> | rollback <tag>\n' >&2
   exit 3
 }
 
@@ -891,7 +892,7 @@ cmd_rewrite_path() {
   case "$new" in *$'\n'*|*$'\r'*) as_die "rewrite-path: replacement must be a single line" ;; esac
   ul_ledger_own_repo || as_die "rewrite-path: ledger has no git repository of its own"
   while IFS= read -r -d '' rel; do
-    case "$rel" in scripts/*|plan/*/*/plan.md) continue ;; esac
+    case "$rel" in scripts/*|plan/*/plan.md|plan/*/*/plan.md) continue ;; esac
     [ -f "$WS/$rel" ] || continue
     if ul_is_binary "$WS/$rel"; then continue; fi
     n="$(grep -F -o -e "$old" -- "$WS/$rel" 2>/dev/null | wc -l | tr -d ' ' || true)"
@@ -1481,6 +1482,10 @@ cmd_notes_migrate() {
   run_workspace_migration notes-migrate.sh
 }
 
+cmd_plan_flatten() {
+  run_workspace_migration plan-flatten.sh
+}
+
 cmd_refresh_note_index() {
   run_workspace_migration refresh-note-index.sh
 }
@@ -1497,7 +1502,7 @@ case "$VERB" in
   rename-schema)
     [ "${#ARGS[@]}" -eq 0 ] || usage
     ;;
-  normalize-index|notes-migrate|refresh-note-index)
+  normalize-index|notes-migrate|refresh-note-index|plan-flatten)
     [ "${#ARGS[@]}" -eq 0 ] || usage
     ;;
   relocate|rewrite-path)
@@ -1531,6 +1536,7 @@ case "$VERB" in
   rename-schema) cmd_rename_schema ;;
   normalize-index) cmd_normalize_index ;;
   notes-migrate) cmd_notes_migrate ;;
+  plan-flatten) cmd_plan_flatten ;;
   refresh-note-index) cmd_refresh_note_index ;;
   prune) cmd_prune "${ARGS[0]}" ;;
   rollback) cmd_rollback "${ARGS[0]}" ;;

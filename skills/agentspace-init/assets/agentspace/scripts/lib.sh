@@ -31,6 +31,7 @@ export LC_ALL=C
 # ---- Table section headings / status marker constants ----
 # These MUST match the actual markdown headings in deployed workspace files.
 readonly SEC_TODO="Todo"
+readonly SEC_ACTIVE="Active"
 readonly SEC_DONE="Done (last 10)"
 readonly SEC_PROGRESS="In progress"
 readonly SEC_RECENT="Recently done (last 10)"
@@ -739,19 +740,38 @@ as_row_ids() {
 
 # Next plan index (scan package directories plus tables, max+1, never reused).
 as_next_plan_id() {
-  local max=0 d base n
-  while IFS= read -r -d '' d; do
-    base="$(basename "$d")"
-    n="${base%%-*}"
-    [[ "$n" =~ ^[0-9]+$ ]] || continue
-    (( 10#$n > max )) && max=$((10#$n))
-  done < <(find "$AS_ROOT/plan/todo" "$AS_ROOT/plan/done" -maxdepth 1 -type d \
-    -name '[0-9][0-9][0-9][0-9]-*' -print0 2>/dev/null)
-  while IFS= read -r n; do
-    [[ "$n" =~ ^[0-9]+$ ]] || continue
-    (( 10#$n > max )) && max=$((10#$n))
-  done < <(as_row_ids "$AS_ROOT/plan.md" "$AS_ROOT/plan/index.md")
-  printf "%04d" $((max + 1))
+  python3 "$AS_ROOT/scripts/plan_index.py" next-id
+}
+
+# Flat plan package lookup: packages live permanently in plan/NNNN-slug/.
+as_plan_pkg_rel() {
+  python3 "$AS_ROOT/scripts/plan_index.py" find "$1" 2>/dev/null
+}
+
+# Read a plan/index.md cell by column name (never by numeric position).
+as_plan_cell() {
+  python3 "$AS_ROOT/scripts/plan_index.py" get "$1" "$2" 2>/dev/null
+}
+
+# Update plan/index.md cells by column name and rebuild root plan.md view.
+as_plan_set() {
+  python3 "$AS_ROOT/scripts/plan_index.py" set "$@"
+}
+
+as_plan_rebuild_view() {
+  python3 "$AS_ROOT/scripts/plan_index.py" rebuild-view
+}
+
+as_plan_render_children() {
+  python3 "$AS_ROOT/scripts/plan_index.py" render-children "$1" >/dev/null
+}
+
+# Exclusive ownership gate for research-plan child plans (and enveloped roots).
+# Usage: as_plan_owner_gate <plan-id> <op> [owner args...]
+as_plan_owner_gate() {
+  local pid="$1" op="$2"
+  shift 2
+  python3 "$AS_ROOT/scripts/research_lib.py" check-owner "$pid" --op "$op" "$@"
 }
 
 # Next iteration index (scan iterations/iteration_NNNN + tables).

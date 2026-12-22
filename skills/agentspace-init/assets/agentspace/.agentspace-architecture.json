@@ -32,7 +32,8 @@
     "STATUS_REPO_COMMITS": "3",
     "SEC_REGISTERED_LEGACY": "已注册模块",
     "PLAN_STATUSES": "todo active done failed abandoned",
-    "PLAN_CONTENT_CATEGORIES": "config examples research reports runs"
+    "PLAN_CONTENT_CATEGORIES": "config examples research reports runs",
+    "SEC_ACTIVE": "Active"
   },
   "files": {
     ".agentspace-architecture.json": {
@@ -172,6 +173,7 @@
           "columns": [
             "ID",
             "Kind",
+            "Parent",
             "Plan",
             "Status",
             "Created",
@@ -186,31 +188,11 @@
     "plan.md": {
       "type": "view",
       "managedBy": "scripts",
-      "sections": {
-        "Todo": {
-          "columns": [
-            "ID",
-            "Kind",
-            "Plan",
-            "Status",
-            "Created",
-            "Link"
-          ],
-          "maxRows": null
-        },
-        "Done (last 10)": {
-          "columns": [
-            "ID",
-            "Kind",
-            "Plan",
-            "Status",
-            "Result",
-            "Completed",
-            "Link"
-          ],
-          "maxRows": 10
-        }
-      }
+      "sections": [
+        "Active",
+        "Todo",
+        "Done (last 10)"
+      ]
     },
     "register.md": {
       "type": "view",
@@ -553,6 +535,70 @@
     "scripts/note_lib.py": {
       "type": "script",
       "managedBy": "plugin"
+    },
+    "scripts/plan_index.py": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/research_lib.py": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "scripts/plan-flatten.sh": {
+      "type": "script",
+      "managedBy": "plugin"
+    },
+    "templates/plan-contract-research.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Goal",
+        "Context",
+        "Scope",
+        "Constraints",
+        "Autonomy envelope",
+        "Acceptance criteria",
+        "References"
+      ]
+    },
+    "templates/plan-progress-research.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Current state",
+        "Child plans",
+        "Blockers and open questions",
+        "Proposed contract changes",
+        "Verification",
+        "Related iterations",
+        "Outcome",
+        "Log"
+      ]
+    },
+    "templates/plan-report-research.md": {
+      "type": "template",
+      "managedBy": "plugin",
+      "sections": [
+        "Conclusion",
+        "Child plan outcomes",
+        "Results vs decision rules",
+        "Acceptance evidence",
+        "Verification",
+        "Limitations and follow-ups"
+      ]
+    },
+    "rule/research.md": {
+      "type": "rule",
+      "managedBy": "plugin",
+      "sections": [
+        "When to use research-plan",
+        "Budget envelope and eval_surface",
+        "Exclusive child ownership",
+        "Autonomous orchestration loop",
+        "Run-trial and statistical decisions",
+        "Hard interrupts and machine policy",
+        "Reports and memory return"
+      ]
     }
   },
   "modules": [
@@ -567,5 +613,5 @@
     "data",
     "utils"
   ],
-  "version": "2.4.0"
+  "version": "2.5.0"
 }

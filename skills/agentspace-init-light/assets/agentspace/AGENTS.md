@@ -23,15 +23,15 @@ light
 
 ## Layout
 
-`plan.md` is the script-maintained view beside `plan/todo|done/NNNN-slug/` packages. Plugin-managed `scripts/`, `templates/` and `rule/` are never hand-edited. Plan module only; `/agentspace-update` expands to full when more modules are needed. Plan procedures: [plan-packages.md](rule/plan-packages.md).
+`plan/index.md` (`Status`/`Parent` columns) is the source of truth for plan state and topology; `plan.md` is a script-built tree view beside permanent `plan/NNNN-slug/` packages (never moved on close). Plugin-managed `scripts/`, `templates/` and `rule/` are never hand-edited. Plan module only; `/agentspace-update` expands to full when more modules are needed. Plan procedures: [plan-packages.md](rule/plan-packages.md).
 
 ## Modules
 
 ### plan packages — dev-plan and exp-plan
 
-- Package = `plan.md`, `progress.md`, `content_index.md`, `content/{config,examples,research,reports,runs}/` plus allow-listed docs only. `dev-plan` = development work; `exp-plan` = one experiment goal (needs `report.md` to close).
+- Package = `plan.md`, `progress.md`, `content_index.md`, `content/{config,examples,research,reports,runs}/` plus allow-listed docs only. `dev-plan` = development work; `exp-plan` = one experiment goal; `research-plan` = research goal with budget envelope nesting child dev/exp plans (`report.md` needed to close exp/research).
 - `start-plan.sh` validates and pins `plan.md` SHA-256; after start never edit `plan.md` directly (user-directed section changes only via `revise-plan.sh`). `progress.md` is the agent-maintained single daily progress surface.
-- Run records go in git-tracked `<package>/runs.jsonl` (`as.py record-run`, see [plan-packages.md](rule/plan-packages.md)); raw `content/runs/` artifacts stay local-only. Package position, `progress.md` status and index rows must agree.
+- Run records go in git-tracked `<package>/runs.jsonl` (`as.py record-run`, see [plan-packages.md](rule/plan-packages.md)); raw `content/runs/` artifacts stay local-only. `progress.md` `status` and `plan/index.md` `Status` must agree. Child plans (`Parent != -`) are handled only by their owning `research-plan` loop (`rule/research.md`).
 
 ### Uninitialized modules (light workspace)
 
@@ -46,6 +46,7 @@ This workspace was created by `/agentspace-init-light` and holds the plan module
 | Rule file | Read before / when |
 | --- | --- |
 | [plan-packages.md](rule/plan-packages.md) | creating, starting, revising or completing a plan, or writing `content/` / `content_index.md` |
+| [research.md](rule/research.md) | research-plan, budget envelope, child plans, run-trial or hard interrupts/machine failure |
 | [discipline.md](rule/discipline.md) | correcting records, cross-linking documents, committing agent-edited ledger files, or unsure of an allowed file/heading |
 | [zh-comm.md](rule/zh-comm.md) | communicating with the user in Chinese (apply its wording rules to user-facing Chinese text) |
 | [modules-and-notes.md](rule/modules-and-notes.md) | modules after full expansion (env, data/utils, notes, register, handoff unavailable in light until `/agentspace-update`) |
@@ -56,7 +57,8 @@ This workspace was created by `/agentspace-init-light` and holds the plan module
 Rule levels: `[MUST]` violate = damage/irreversible · `[SHOULD]` best practice · `[MAY]` optional.
 
 - **[MUST] Scripts only**: `plan.md`, `plan/index.md`, `.agentspace-repos` — rewritten by `scripts/` only. `progress.md` and optional working documents are agent-maintained from their templates; `content_index.md` is validated against the filesystem.
-- **[MUST] Confirm before creating**: a plan is created only with explicit user confirmation; simple changes get none. An `exp-plan` is proposed only for a meaningful experiment goal the user confirms.
+- **[MUST] Confirm before creating**: top-level plans need explicit user confirmation. Inside an active `research-plan` with a running budget envelope, child `dev-plan`/`exp-plan` creation and lifecycle run through research controller verbs only (`rule/research.md`).
+- **[MUST] Machine failure**: report and stop the envelope immediately; never repair the host machine (no reboot/shutdown/remount/service restart); container restart only when enabled in a container (`rule/research.md`).
 - **[MUST] Protect the plan contract**: `plan.md` is filled once during explicit plan creation. After `start-plan.sh` pins its hash, change it only through `revise-plan.sh` after the user explicitly identifies the plan and section. A hash mismatch is reported, never auto-repaired.
 - **[MUST] Template discipline**: use plugin templates and allow-listed optional documents only. Do not invent root Markdown files, headings, table columns, statuses, content categories or management policies.
 - **[MUST] Correct historical errors on discovery**: contradicted facts in `progress.md` or other non-contract records are corrected with evidence (`evidence: path/SHA/document`); `plan.md` is report-only to the agent. Milestone-commit; no closing gate.

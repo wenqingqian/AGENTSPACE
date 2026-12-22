@@ -66,4 +66,5 @@ Then create the confirmed package — `scripts/new-plan.sh "title" --kind exp` (
 
 - This skill does not replace plan/iteration workflows — a measurement inside a plan's code change still happens inside iterations; exp records the experiment.
 - Report and figure writing belongs to agentspace-better-exp-report.
+- Nested experiment inside a research-plan: an `exp-plan` with a `Parent` in `plan/index.md` is driven and closed by its parent research envelope (`AGENTSPACE/rule/research.md`); confirm its hypothesis, metric definition and decision rules with the user once when setting up or briefing the research scope rather than interrupting the running envelope.
 - If the user declines recording mid-alignment, stop the alignment. The experiment then proceeds unrecorded, and the offer is not repeated in the same session.

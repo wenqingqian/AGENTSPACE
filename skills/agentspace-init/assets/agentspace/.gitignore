@@ -4,8 +4,8 @@ iterations/*/data/
 iterations/latest
 
 # ---- plan run artifacts: local-only, never committed ----
-plan/*/*/content/runs/*
-!plan/*/*/content/runs/.gitkeep
+plan/*/content/runs/*
+!plan/*/content/runs/.gitkeep
 
 # ---- shared data: nothing here is committed (datasets / weights / symlinks) ----
 data/

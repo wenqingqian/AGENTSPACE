@@ -58,7 +58,7 @@ OUT="$(python3 "$WS/scripts/plan-check.py" validate "$WS" "$PKG" 2>&1)"
 RC=$?
 set -e
 [ "$RC" -eq 1 ] || fail "invalid plan kind should exit 1, got $RC"
-assert_output_contains "$OUT" "kind must be dev-plan or exp-plan"
+assert_output_contains "$OUT" "kind must be one of dev-plan, exp-plan, research-plan"
 assert_output_not_contains "$OUT" "Traceback"
 cp "$SB/plan.valid.md" "$PKG/plan.md"
 

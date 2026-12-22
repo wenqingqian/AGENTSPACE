@@ -335,7 +335,7 @@ def fill_progress(progress_md, kind, current_lines, tasks_md=None):
 
 
 def package_for_status(dst_ws, plan_id):
-    for d in (dst_ws / "plan" / "todo").glob(f"{plan_id}-*"):
+    for d in (dst_ws / "plan").glob(f"{plan_id}-*"):
         if d.is_dir():
             return d
     raise MigrateError(f"todo package missing for plan id {plan_id}")
@@ -511,7 +511,7 @@ def import_open_iterations(snap, dst_ws):
         if not pm:
             continue
         old_pid_int = int(pm.group(1))
-        pkg_dir = next((d for d in (dst_ws / "plan" / "todo").glob(f"{old_pid_int:04d}-*") if (d / "progress.md").is_file()), None)
+        pkg_dir = next((d for d in (dst_ws / "plan").glob(f"{old_pid_int:04d}-*") if (d / "progress.md").is_file()), None)
         if pkg_dir is None:
             continue
         summary = clean_prose(row[2]).replace("|", "/") or f"Continue work from v1 iteration {old_iid}"

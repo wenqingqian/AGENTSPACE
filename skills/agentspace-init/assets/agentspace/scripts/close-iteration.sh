@@ -6,12 +6,26 @@ set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
 AS_STRIP_ARGS=()
+BY_RESEARCH=""; OWNER_TOKEN="${AS_RESEARCH_TOKEN:-}"; MANUAL_TAKEOVER=0
 for _a in "$@"; do
-  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+  case "$_a" in
+    --no-commit) AS_NO_COMMIT=1 ;;
+    --manual-takeover) MANUAL_TAKEOVER=1 ;;
+    *) AS_STRIP_ARGS+=("$_a") ;;
+  esac
 done
 set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
 unset AS_STRIP_ARGS _a
 
+POS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --by-research) [ $# -ge 2 ] || as_die "--by-research needs a value"; BY_RESEARCH="$2"; shift 2 ;;
+    --owner-token) [ $# -ge 2 ] || as_die "--owner-token needs a value"; OWNER_TOKEN="$2"; shift 2 ;;
+    *) POS+=("$1"); shift ;;
+  esac
+done
+set -- ${POS[@]+"${POS[@]}"}
 ID="$(as_norm_id "${1:-}")"
 RESULT="${2:-}"
 [ -n "$RESULT" ] || as_die "Usage: close-iteration.sh <id> \"result\""
@@ -31,6 +45,13 @@ if ! as_section_filled "$README" "Result"; then
 fi
 
 PLANREF="$(as_row_cell "$AS_ROOT/iterations.md" "$ID" 3)"
+PARENT_PLAN_ID="$(printf '%s' "$PLANREF" | grep -oE '[0-9]+' || true)"
+if [ -n "$PARENT_PLAN_ID" ]; then
+  OWNER_ARGS=(--by-research "$BY_RESEARCH" --owner-token "$OWNER_TOKEN")
+  [ "$MANUAL_TAKEOVER" -eq 1 ] && OWNER_ARGS+=(--manual-takeover)
+  python3 "$AS_ROOT/scripts/research_lib.py" check-owner "$PARENT_PLAN_ID" --op close-iteration "${OWNER_ARGS[@]}" >/dev/null \
+    || as_die "parent plan:$PARENT_PLAN_ID belongs to a research-plan envelope; close its iterations through that research-plan"
+fi
 TITLE="$(as_row_cell "$AS_ROOT/iterations.md" "$ID" 4)"
 [ -n "$TITLE" ] || as_die "iteration_$ID not found in the iterations.md In progress table"
 DATE="$(as_today)"
@@ -83,7 +104,7 @@ PLAN_NUM="$(printf '%s' "$PLANREF" | grep -oE '[0-9]+' || true)"
 PROGRESS=""
 COMMIT_PATHS=(iterations.md iterations/index.md "$DIR/readme.md")
 if [ -n "$PLAN_NUM" ]; then
-  for pd in "$AS_ROOT"/plan/todo/"$PLAN_NUM"-* "$AS_ROOT"/plan/done/"$PLAN_NUM"-*; do
+  for pd in "$AS_ROOT"/plan/"$PLAN_NUM"-*; do
     if [ -f "$pd/progress.md" ]; then PROGRESS="$pd/progress.md"; break; fi
   done
 fi

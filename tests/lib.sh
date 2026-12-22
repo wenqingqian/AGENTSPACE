@@ -267,7 +267,7 @@ make_plan_ready() {
   READY_PLAN_OUT="$(bash "$ws/scripts/new-plan.sh" "$title" --kind "$kind")" || fail "new-plan failed"
   READY_PLAN_ID="$(printf '%s' "$READY_PLAN_OUT" | grep -o 'plan:[0-9]*' | cut -d: -f2)"
   [ -n "$READY_PLAN_ID" ] || fail "no plan id in new-plan output: $READY_PLAN_OUT"
-  READY_PLAN_PKG="$(find "$ws/plan/todo" -mindepth 1 -maxdepth 1 -type d -name "$READY_PLAN_ID-*" -print -quit)"
+  READY_PLAN_PKG="$(find "$ws/plan" -mindepth 1 -maxdepth 1 -type d -name "$READY_PLAN_ID-*" -print -quit)"
   [ -n "$READY_PLAN_PKG" ] || fail "plan package missing for $READY_PLAN_ID"
   fill_plan_package "$READY_PLAN_PKG" "$READY_PLAN_ID" "$title" "$kind"
 }

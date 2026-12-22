@@ -7,13 +7,16 @@ source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
 ID="$(as_norm_id "${1:-}")"
 shift || true
-SECTION=""; INSTRUCTION=""; CONTENT_FILE=""
+SECTION=""; INSTRUCTION=""; CONTENT_FILE=""; BY_RESEARCH=""; OWNER_TOKEN="${AS_RESEARCH_TOKEN:-}"; MANUAL_TAKEOVER=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --section) [ $# -ge 2 ] || as_die "--section needs a heading"; SECTION="$2"; shift 2 ;;
     --instruction) [ $# -ge 2 ] || as_die "--instruction needs text"; INSTRUCTION="$2"; shift 2 ;;
     --content-file) [ $# -ge 2 ] || as_die "--content-file needs a path"; CONTENT_FILE="$2"; shift 2 ;;
     --no-commit) AS_NO_COMMIT=1; shift ;;
+    --by-research) [ $# -ge 2 ] || as_die "--by-research needs a value"; BY_RESEARCH="$2"; shift 2 ;;
+    --owner-token) [ $# -ge 2 ] || as_die "--owner-token needs a value"; OWNER_TOKEN="$2"; shift 2 ;;
+    --manual-takeover) MANUAL_TAKEOVER=1; shift ;;
     *) as_die "unknown argument: $1" ;;
   esac
 done
@@ -22,15 +25,15 @@ done
 [ -f "$CONTENT_FILE" ] || as_die "content file not found: $CONTENT_FILE"
 
 as_lock
-PKG=""
-for d in "$AS_ROOT"/plan/todo/"$ID"-*; do
-  [ -d "$d" ] || continue
-  [ -z "$PKG" ] || as_die "multiple packages exist for plan:$ID"
-  PKG="$d"
-done
-[ -n "$PKG" ] || as_die "plan:$ID is not an active plan package (done packages are immutable; draft plans are edited directly before start-plan.sh)"
+PKG_REL="$(as_plan_pkg_rel "$ID" || true)"
+[ -n "$PKG_REL" ] || as_die "plan:$ID is not a plan package under plan/ (done packages are immutable; draft plans are edited directly before start-plan.sh)"
+PKG="$AS_ROOT/$PKG_REL"
+OWNER_ARGS=(--by-research "$BY_RESEARCH" --owner-token "$OWNER_TOKEN")
+[ "$MANUAL_TAKEOVER" -eq 1 ] && OWNER_ARGS+=(--manual-takeover)
+python3 "$AS_ROOT/scripts/research_lib.py" check-owner "$ID" --op revise-plan "${OWNER_ARGS[@]}" >/dev/null \
+  || as_die "plan:$ID belongs to a research-plan envelope — revise child plans only through their owning research-plan"
 grep -qx 'status: active' "$PKG/progress.md" || as_die "plan:$ID is not active (progress.md status must be active); draft plans are edited directly before start-plan.sh"
-EXPECTED="$(as_row_cell "$AS_ROOT/plan/index.md" "$ID" 9)"
+EXPECTED="$(as_plan_cell "$ID" Contract)"
 [ -n "$EXPECTED" ] && [ "$EXPECTED" != "-" ] || as_die "plan:$ID is not activated; edit the draft before start-plan.sh"
 TOOL="$AS_ROOT/scripts/plan-check.py"
 BEFORE="$(python3 "$TOOL" hash "$PKG/plan.md")"
@@ -70,7 +73,7 @@ if ! CHECK="$(python3 "$TOOL" validate "$AS_ROOT" "$PKG" --phase ready 2>&1)"; t
 fi
 rm -f "$BACKUP_PLAN"
 [ "$HAD_REV" -eq 0 ] || rm -f "$BACKUP_REV"
-as_set_row_cells "$AS_ROOT/plan/index.md" "$ID" "plan/index.md row missing plan:$ID" "9=$AFTER"
+as_plan_set "$ID" Contract="$AFTER"
 
 echo "plan:$ID revised section '$SECTION': ${BEFORE:0:12} → ${AFTER:0:12}"
 as_commit_transition "plan: revise $ID" plan/index.md "${PKG#$AS_ROOT/}/plan.md" "${PKG#$AS_ROOT/}/revisions.md"
