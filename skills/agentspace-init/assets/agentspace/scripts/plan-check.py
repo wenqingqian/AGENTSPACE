@@ -279,7 +279,7 @@ def validate_contract(path, schema, plan_id, errors):
     kind = values.get("kind")
     if kind not in schema["kinds"]:
         errors.append(f"{label}: kind must be dev-plan or exp-plan")
-        return kind, []
+        return None, []
     parse_date(values.get("created", ""), label, "created", errors)
     if not re.search(rf"^# plan:{re.escape(plan_id)}\b", body, flags=re.M):
         errors.append(f"{label}: first-level title must begin with '# plan:{plan_id}'")
@@ -762,15 +762,23 @@ def command_replace_section(args):
                 fence = marker
             elif fence == marker:
                 fence = None
-        if fence is None and line.rstrip("\r\n") == f"## {heading}":
+        if fence is None and line.startswith("## ") and line[3:].rstrip("\r\n").strip() == heading:
             starts.append(index)
     if len(starts) != 1:
         print(f"heading '## {heading}' must occur exactly once", file=sys.stderr)
         return 1
     start = starts[0]
     end = len(lines)
+    fence = None
     for index in range(start + 1, len(lines)):
-        if lines[index].startswith("## "):
+        stripped = lines[index].lstrip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            marker = stripped[:3]
+            if fence is None:
+                fence = marker
+            elif fence == marker:
+                fence = None
+        if fence is None and lines[index].startswith("## "):
             end = index
             break
     block = [f"## {heading}\n", "\n"]

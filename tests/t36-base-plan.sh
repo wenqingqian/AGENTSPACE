@@ -10,6 +10,58 @@ WS="$SB/AGENTSPACE"
 make_plan_ready "$WS" "contract revision plan" dev
 ID="$READY_PLAN_ID"
 PKG="$READY_PLAN_PKG"
+
+# Section replacement stays fence-aware: a fenced H2-looking line is content,
+# not the start of the next contract section.
+cat > "$SB/section-source.md" <<'EOF'
+# Plan
+
+## Goal
+
+old goal
+
+## Approach
+
+```text
+## not a heading
+```
+
+tail that belongs to the old approach
+
+## References
+
+- keep
+EOF
+printf '%s\n' 'new approach' > "$SB/section-new.md"
+python3 "$WS/scripts/plan-check.py" replace-section "$SB/section-source.md" "$SB/section-replaced.md" Approach "$SB/section-new.md"
+python3 - "$SB/section-replaced.md" <<'PY'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+assert text.count("## Approach") == 1
+assert "new approach" in text
+assert "not a heading" not in text
+assert "tail that belongs to the old approach" not in text
+assert "## References\n\n- keep" in text
+PY
+
+# A malformed kind is a deterministic validation error, never a traceback.
+cp "$PKG/plan.md" "$SB/plan.valid.md"
+python3 - "$PKG/plan.md" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+p.write_text(p.read_text().replace("kind: dev-plan", "kind: bogus", 1))
+PY
+set +e
+OUT="$(python3 "$WS/scripts/plan-check.py" validate "$WS" "$PKG" 2>&1)"
+RC=$?
+set -e
+[ "$RC" -eq 1 ] || fail "invalid plan kind should exit 1, got $RC"
+assert_output_contains "$OUT" "kind must be dev-plan or exp-plan"
+assert_output_not_contains "$OUT" "Traceback"
+cp "$SB/plan.valid.md" "$PKG/plan.md"
+
 bash "$WS/scripts/start-plan.sh" "$ID" >/dev/null
 git -C "$WS" -c user.name=test -c user.email=test@test add -A >/dev/null
 git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "test: plan activated" >/dev/null
