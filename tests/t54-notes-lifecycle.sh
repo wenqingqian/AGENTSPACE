@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# t54: notes lifecycle — notes-migrate adds Status/Current, refresh-note-index
-# mirrors Current into the notes.md Takeaway, both are idempotent, the dry-run
-# writes nothing, and doctor's notes/plan-lifecycle hints are report-only.
+# t54: notes lifecycle — notes-migrate defaults missing Status to unverified
+# (never auto-trusted), verify-note promotes after checking, refresh-note-index
+# rebuilds notes.md from effective-active notes and keeps Takeaway mirrored to
+# Current; migrations/index rebuild are idempotent and doctor hints report-only.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -32,13 +33,17 @@ assert_output_contains "$OUT" "DRY-RUN"
 assert_not_contains "$WS/notes/check.md" "> Status:"
 OUT="$(cd "$WS" && bash scripts/notes-migrate.sh)"
 assert_output_contains "$OUT" "CHANGED notes/check.md"
-assert_contains "$WS/notes/check.md" "> Status: active"
+assert_contains "$WS/notes/check.md" "> Status: unverified"
 assert_contains "$WS/notes/check.md" "> Current: The old takeaway."
 OUT="$(cd "$WS" && bash scripts/notes-migrate.sh)"
 assert_output_contains "$OUT" "nothing"
 
+# unverified note is kept out of default notes.md until explicitly verified
 OUT="$(cd "$WS" && bash scripts/refresh-note-index.sh)"
-assert_output_contains "$OUT" "CHANGED notes.md"
+assert_contains "$WS/notes/check.md" "UNVERIFIED"
+assert_not_contains "$WS/notes.md" "notes/check.md"
+assert_ok python3 "$WS/scripts/as.py" verify-note notes/check.md --topic check-topic
+assert_contains "$WS/notes/check.md" "> Status: active"
 assert_contains "$WS/notes.md" "The old takeaway."
 OUT="$(cd "$WS" && bash scripts/refresh-note-index.sh)"
 assert_output_contains "$OUT" "nothing"

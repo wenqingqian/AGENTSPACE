@@ -66,6 +66,9 @@ import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
 s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", f"plan:{pid}")
+import re
+s = re.sub(r"^> Status:.*$", "> Status: active", s, flags=re.M)
+s = re.sub(r"^> Last verified:.*$", "> Last verified: 2026-08-04", s, flags=re.M)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -98,6 +101,9 @@ import sys
 p = sys.argv[1]
 s = open(p).read()
 s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", "plan:%04d" % 1)
+import re
+s = re.sub(r"^> Status:.*$", "> Status: active", s, flags=re.M)
+s = re.sub(r"^> Last verified:.*$", "> Last verified: 2026-08-04", s, flags=re.M)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
@@ -119,6 +125,9 @@ import sys
 p, pid = sys.argv[1], sys.argv[2]
 s = open(p).read()
 s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", f"plan:{pid}")
+import re
+s = re.sub(r"^> Status:.*$", "> Status: active", s, flags=re.M)
+s = re.sub(r"^> Last verified:.*$", "> Last verified: 2026-08-04", s, flags=re.M)
 open(p, "w").write(s)
 EOF
 # corrupt the notes.md table separator so the awk insert cannot find it

@@ -367,17 +367,35 @@ for d in "$AS_ROOT"/iterations/iteration_[0-9]*; do
 done
 
 # ---- 7. notes: files ↔ entry table + source contract ----
+# Only effective-active notes belong in notes.md; non-admitted notes (unverified,
+# superseded, retracted, stale, contested) never get backfilled by --fix — they
+# are surfaced as [21] hints by doctor-content.py / note_lib.py.
 echo "[7] notes integrity"
+ACTIVE_NOTE_BASES=""
+HAS_NOTE_LIB=0
+if [ -f "$AS_ROOT/scripts/note_lib.py" ]; then
+  HAS_NOTE_LIB=1
+  ACTIVE_NOTE_BASES="$(python3 "$AS_ROOT/scripts/note_lib.py" active-basenames "$AS_ROOT" 2>/dev/null || true)"
+fi
 for f in "$AS_ROOT"/notes/*.md; do
   [ -f "$f" ] || continue
   slug="$(basename "$f")"
+  admitted=0
+  if [ "$HAS_NOTE_LIB" -eq 0 ] || printf '%s\n' "$ACTIVE_NOTE_BASES" | grep -qxF "$slug"; then
+    admitted=1
+  fi
   ref="$(note_primary_ref "$f")"
-  if grep -qF "notes/$slug" "$AS_ROOT/notes.md"; then
+  if [ "$admitted" -eq 0 ]; then
+    :  # non-admitted notes are never listed/backfilled in notes.md ([21] hints only)
+  elif [ -f "$AS_ROOT/notes.md" ] && grep -qF "notes/$slug" "$AS_ROOT/notes.md"; then
     :
   elif [ "$FIX" -eq 1 ]; then
+    [ -f "$AS_ROOT/notes.md" ] || continue
     topic="$(grep -E '^# ' "$f" | head -1 | sed 's/^# *//' || true)"
     date="$(grep -E '^> Created:' "$f" | head -1 | sed 's/^> Created:[[:space:]]*//' || true)"
-    if notes_insert_row "| $(as_cell "$topic") |  |  | $ref | $(as_cell "$date") | [notes/$slug](notes/$slug) |"; then
+    tags="$(grep -E '^> Tags:' "$f" | head -1 | sed -E 's/^> Tags:[[:space:]]*//; s/<!--[^>]*-->//g; s/^[[:space:]]+|[[:space:]]+$//g' || true)"
+    cur="$(grep -E '^> Current:' "$f" | head -1 | sed -E 's/^> Current:[[:space:]]*//; s/<!--[^>]*-->//g; s/^[[:space:]]+|[[:space:]]+$//g' || true)"
+    if notes_insert_row "| $(as_cell "$topic") | $(as_cell "$tags") | $(as_cell "$cur") | $ref | $(as_cell "$date") | [notes/$slug](notes/$slug) |"; then
       ok "notes.md: inserted row for $slug"
     fi
   else

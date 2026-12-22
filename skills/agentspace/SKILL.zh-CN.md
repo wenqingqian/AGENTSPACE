@@ -53,10 +53,11 @@ AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"
 
 持续更新 `progress.md` 的 Current state 与任务（唯一日常状态面）。迭代 readme 只写 Goal、Code changes、宿主起止 SHA 与 Result; diff 用 `git diff <start>..<end>` 重放（不要把补丁存进被 git 忽略的 `data/`）。运行产物放该计划包的 `content/runs/r<N>/`（在 `content_index.md` 登记 `content/runs/r<N>/` 目录项）。状态流转脚本会自动提交自己改动的台账路径，传 `--no-commit` 可跳过。
 
-- **[MUST] 发现非契约事实错误当场修正** — 在 `progress.md`、iteration 或 notes 中凭证据修正。对 agent 而言 `plan.md` 永远只报告; 脚本维护的表用对应脚本修正。
+- **[MUST] 发现非契约事实错误当场修正** — 在 `progress.md` 或 iteration 中凭证据修正; 对被证伪的笔记用 `as.py verify-note`、`supersede-note` 或 `retract-note` 让它退出默认视图。对 agent 而言 `plan.md` 永远只报告; 脚本维护的表用对应脚本修正。
 - **[MUST] 收尾提交** — 更新 `progress.md` 的 Current state，并按具体路径提交剩余由 agent 改动的 `AGENTSPACE/` 文件（状态流转路径脚本已自动提交）。提交类型：`plan`、`iteration`、`notes`、`env`、`data`、`utils`、`register`、`docs`。Doctor 仅按需显式运行。
 
 ### 历史检索
 
-- 小范围: `grep -rn <keyword> plan iterations notes`(跳过 `content/runs`)。
-- 范围大或语义检索: 派 Explore subagent; 可复用结论写入 notes 并标来源 id。
+- 历史经验: 先运行 `python3 AGENTSPACE/scripts/as.py recall "<query>"`(只检索已验证 active 笔记; `--include-unverified` / `--include-archived` 仅用于显式核查)或读 `AGENTSPACE/notes.md`。不要把直接 grep `notes/` 的结果当作当前事实——被取代/撤回/错误的旧笔记仍留在磁盘上供追溯; 直接打开单篇时先看顶部状态横幅, 非 active 一律不要套用。
+- 小范围查 plan/iteration: `grep -rn <keyword> plan iterations`(跳过 `content/runs`)。
+- 范围大或语义检索: 派 Explore subagent; 可复用结论写入 notes 并标来源 id(`as.py new-note` / `verify-note`; 过时笔记用 `supersede-note` 或 `retract-note` 退役)。

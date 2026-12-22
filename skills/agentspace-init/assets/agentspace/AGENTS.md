@@ -66,7 +66,7 @@ Where content goes (on-demand procedure files are listed in the Reading Rules in
 
 ### notes, register and handoff
 
-- `notes/`: transferable conclusions from `templates/note.md` with a real `Source` (`plan:NNNN` or `iteration_NNNN`) and Details link for iteration sources. `register.md`: custom modules via `scripts/register-module.sh` after user confirmation.
+- `notes/`: transferable conclusions from `templates/note.md` with a real `Source` (`plan:NNNN` or `iteration_NNNN`) and Details link for iteration sources. `notes.md` (script-rebuilt projection) and `recall` admit verified `active` notes only; `recall` re-checks `Last verified`, `Scope` git drift and `Topic` conflicts live on every call. Search lessons with `python3 scripts/as.py recall "<query>"` before any grep of `notes/`, and run `scripts/refresh-note-index.sh` to sync `notes.md` after code changes. Treat `unverified` (including migrated legacy notes without `Last verified`), `contested` and `stale` notes as leads to re-check against current code, never as facts; promote with `verify-note` only after checking. Never apply `superseded` or `retracted` notes (audit history only). Lifecycle runs via `scripts/as.py` `new-note` / `verify-note` / `supersede-note` / `retract-note` (see [modules-and-notes.md](rule/modules-and-notes.md)). `register.md`: custom modules via `scripts/register-module.sh` after user confirmation.
 - `handoff/`: one-time session snapshots produced and consumed only through `/agentspace-handoff-produce` and `/agentspace-handoff-consume` (or the `agentspace-handoff` skill).
 
 ## Reading Rules

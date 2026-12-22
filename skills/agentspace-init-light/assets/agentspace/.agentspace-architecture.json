@@ -446,6 +446,10 @@
     "scripts/as.py": {
       "type": "script",
       "managedBy": "plugin"
+    },
+    "scripts/note_lib.py": {
+      "type": "script",
+      "managedBy": "plugin"
     }
   },
   "modules": [
@@ -455,5 +459,5 @@
     "data",
     "utils"
   ],
-  "version": "2.3.1"
+  "version": "2.4.0"
 }

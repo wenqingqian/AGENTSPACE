@@ -16,6 +16,10 @@ import sys
 p, src, backlink = sys.argv[1], sys.argv[2], sys.argv[3]
 s = open(p).read()
 s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", src)
+import re
+s = re.sub(r"^> Status:.*$", "> Status: active", s, flags=re.M)
+s = re.sub(r"^> Last verified:.*$", "> Last verified: 2026-08-04", s, flags=re.M)
+s = s.replace("> Current: <!-- one-line current conclusion; only verified active notes enter notes.md -->", "> Current: " + open(p).read().splitlines()[0][2:].strip())
 if backlink:
     s = s.replace("<!-- Context / data / how to reproduce -->", backlink)
 open(p, "w").write(s)
@@ -29,7 +33,7 @@ add_note_row() {
 import sys
 p, slug, title, src = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 s = open(p).read()
-row = f"| {title} | test |  | {src} | 2026-08-04 | [notes/{slug}.md](notes/{slug}.md) |"
+row = f"| {title} | test | {title} | {src} | 2026-08-04 | [notes/{slug}.md](notes/{slug}.md) |"
 s = s.replace("| --- | --- | --- | --- | --- | --- |",
               "| --- | --- | --- | --- | --- | --- |\n" + row, 1)
 open(p, "w").write(s)

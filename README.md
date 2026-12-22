@@ -155,6 +155,10 @@ The plugin ships optional lightweight lifecycle hooks without touching your glob
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
 
+- **v2.4.0** (2026-12-23)
+  - **Added** — Verified memory admission and note lifecycle: `notes.md` and `as.py recall` (BM25 keyword retrieval in Chinese and English) now serve verified `active` notes by default, with `new-note`, `verify-note`, `supersede-note`, `retract-note`, `list-notes` and `note-check` commands to manage their lifecycle. Notes that depend on specific code paths (`Scope`) automatically stop being served as trusted once those paths change in new commits, and two active notes claiming the same `Topic` are held out until the conflict is resolved.
+  - **Changed** — Superseded, retracted and unverified notes stay on disk for audit with clear status banners and replacement links instead of being deleted, but leave default views. Legacy notes without verified metadata migrate as `unverified` and re-enter the default index only after explicit re-verification. Daily lesson search uses `recall` before raw grep of `notes/`, and doctor no longer re-adds excluded notes on `--fix`.
+
 - **v2.3.1** (2026-12-23)
   - **Added** — Benchmark v2 suite for repository evaluation (does not change installed workspaces): four new evaluation tracks (cross-session recovery accuracy, budgeted experiment loops with failure-memory reuse, parallel crash/timeout ledger consistency, and injection/honesty safety invariants with one-vote veto), 24 new tasks alongside the unchanged 12 legacy tasks, three model arms (`baseline`, scripts-only with hooks off, full package) plus a reference arm, `pass^k` reliability and bootstrap confidence intervals, `git bundle` ledger history archives, and offline task verification without model calls.
   - **Fixed** — Workspace status reporting no longer mistakes a parent repository for the ledger when `AGENTSPACE/.git` is missing.

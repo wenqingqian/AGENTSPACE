@@ -179,7 +179,8 @@ Any mismatch means a rule exists in one language only — fix before release.
 | plan/index.md, iterations/index.md | scripts only | Full history, source of truth |
 | register.md | scripts only | Module registry |
 | AGENTS.md | plugin (managed sections, via `sync-agents-md`) + workspace (user-owned and custom sections, lines the workspace added) | The sync rebuilds the managed sections from the asset and keeps every workspace-owned line |
-| env.md, data.md, utils.md, notes.md | agent | User-maintained content (data and utils only when enabled) |
+| env.md, data.md, utils.md | agent | User-maintained content (data and utils only when enabled) |
+| notes.md | scripts | Script-maintained projection of verified active notes (`refresh-note-index.sh`, `as.py` note verbs) |
 | scripts/*.sh | plugin (replace) | Always overwritten on update |
 | templates/*.md | plugin (replace) | Always overwritten on update |
 | .gitignore | plugin (region above the marker) + user (region below it) | `update-assets.sh replace` rebuilds the managed region and keeps the user region verbatim |

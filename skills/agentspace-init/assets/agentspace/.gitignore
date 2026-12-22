@@ -14,6 +14,7 @@ data/
 .scripts.lock/
 .scripts-tmp.*/
 .scripts-tmp.lock-mutex
+scripts/__pycache__/
 .agentspace-version.json.tmp.*
 
 .DS_Store

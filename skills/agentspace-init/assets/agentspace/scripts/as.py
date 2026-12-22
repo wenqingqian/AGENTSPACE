@@ -7,6 +7,13 @@ Verbs:
   register-module [--adopt] <name> [purpose] [--no-commit]
   revise-iteration <id> [--summary S] [--result R] --evidence E [--dry-run] [--no-commit]
   list-plans [--json]
+  new-note <title> --source <ref> --current <text> [--topic k] [--scope a,b] [--tags t] [--status active|unverified] [--supersedes note] [--details text] [--no-commit]
+  verify-note <note> [--current S] [--topic k] [--scope a,b] [--tags t] [--supersedes note] [--no-commit]
+  supersede-note <old> --by <new> [--no-commit]
+  retract-note <note> --reason <why> [--no-commit]
+  recall <query> [--limit N] [--include-unverified] [--include-archived] [--json]
+  list-notes [--status S] [--json]
+  note-check [--json] [--strict]
 
 Locking matches scripts/lib.sh `_as_lock_step`: `.scripts.lock` with `pid` is the
 held critical-section marker, and an `fcntl.flock` mutex (on `.git/agentspace-lock`
@@ -30,6 +37,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+sys.dont_write_bytecode = True
 
 AS_ROOT = Path(os.path.realpath(__file__)).parent.parent
 SEC_TODO = "Todo"
@@ -1298,10 +1307,189 @@ def verb_render_rounds(args):
         print("runs table unchanged")
 
 
+
+def _note_lib():
+    sys.dont_write_bytecode = True
+    sdir = str(Path(__file__).resolve().parent)
+    if sdir not in sys.path:
+        sys.path.insert(0, sdir)
+    import note_lib
+    return note_lib
+
+
+def _note_flags(args, value_flags=(), bool_flags=()):
+    opts = {}
+    rest = []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in value_flags:
+            if i + 1 >= len(args):
+                die(f"{a} needs a value")
+            key = a[2:].replace("-", "_")
+            val = args[i + 1]
+            if key == "supersedes":
+                opts.setdefault(key, []).extend(x.strip() for x in val.split(",") if x.strip())
+            else:
+                opts[key] = val
+            i += 2
+        elif a in bool_flags:
+            opts[a[2:].replace("-", "_")] = True
+            i += 1
+        elif a.startswith("-") and a != "-":
+            die(f"unknown flag: {a}")
+        else:
+            rest.append(a)
+            i += 1
+    return rest, opts
+
+
+def verb_new_note(args):
+    rest, opts = _note_flags(
+        args,
+        value_flags=("--source", "--current", "--topic", "--scope", "--tags", "--status", "--slug", "--details", "--supersedes"),
+        bool_flags=("--no-commit",),
+    )
+    if not rest:
+        die('Usage: new-note <title> --source <ref> --current "<text>" [--topic k] [--scope a,b] [--status active|unverified] [--supersedes note]')
+    title = " ".join(rest)
+    nl = _note_lib()
+    with LockGuard():
+        base, status, paths = nl.verb_new_note_data(AS_ROOT, {
+            "title": title, "current": opts.get("current", ""), "source": opts.get("source", ""),
+            "status": opts.get("status", "active"), "topic": opts.get("topic", ""), "scope": opts.get("scope", ""),
+            "tags": opts.get("tags", ""), "slug": opts.get("slug", ""), "details": opts.get("details", ""),
+            "supersedes": opts.get("supersedes", []),
+        })
+    commit_transition(f"notes: add {base}", paths, no_commit=opts.get("no_commit", False))
+    print(f"note created: notes/{base} (Status: {status}); notes.md rebuilt")
+
+
+def verb_verify_note(args):
+    rest, opts = _note_flags(
+        args,
+        value_flags=("--current", "--topic", "--scope", "--tags", "--supersedes"),
+        bool_flags=("--no-commit",),
+    )
+    if len(rest) != 1:
+        die('Usage: verify-note <note> [--current S] [--topic k] [--scope a,b] [--tags t] [--supersedes note] [--no-commit]')
+    nl = _note_lib()
+    with LockGuard():
+        base, paths = nl.verb_verify_note_data(AS_ROOT, rest[0], opts)
+    commit_transition(f"notes: verify {base}", paths, no_commit=opts.get("no_commit", False))
+    print(f"note verified active: notes/{base} (Last verified {datetime.date.today().isoformat()}); notes.md rebuilt")
+
+
+def verb_supersede_note(args):
+    rest, opts = _note_flags(args, value_flags=("--by",), bool_flags=("--no-commit",))
+    if len(rest) != 1 or not opts.get("by"):
+        die("Usage: supersede-note <old> --by <new> [--no-commit]")
+    nl = _note_lib()
+    with LockGuard():
+        old_base, _ = nl.resolve_note_arg(AS_ROOT, rest[0])
+        new_base, _ = nl.resolve_note_arg(AS_ROOT, opts["by"])
+        paths = nl.verb_supersede_data(AS_ROOT, rest[0], opts["by"])
+    commit_transition(f"notes: supersede {old_base} by {new_base}", paths, no_commit=opts.get("no_commit", False))
+    print(f"superseded: notes/{old_base} -> notes/{new_base} (old note kept for audit, excluded from default index)")
+
+
+def verb_retract_note(args):
+    rest, opts = _note_flags(args, value_flags=("--reason",), bool_flags=("--no-commit",))
+    if len(rest) != 1:
+        die("Usage: retract-note <note> --reason <why> [--no-commit]")
+    nl = _note_lib()
+    with LockGuard():
+        base, paths = nl.verb_retract_data(AS_ROOT, rest[0], opts.get("reason", ""))
+    commit_transition(f"notes: retract {base}", paths, no_commit=opts.get("no_commit", False))
+    print(f"retracted: notes/{base} (file kept for audit, excluded from default index)")
+
+
+def verb_recall(args):
+    rest, opts = _note_flags(args, value_flags=("--limit",), bool_flags=("--include-unverified", "--include-archived", "--json"))
+    if not rest:
+        die('Usage: recall <query> [--limit N] [--include-unverified] [--include-archived] [--json]')
+    limit = 5
+    if "limit" in opts:
+        if not str(opts["limit"]).isdigit() or int(opts["limit"]) < 1:
+            die("--limit must be a positive integer")
+        limit = int(opts["limit"])
+    nl = _note_lib()
+    results, used_fts5, admitted = nl.recall(
+        AS_ROOT, " ".join(rest), limit=limit,
+        include_unverified=bool(opts.get("include_unverified") or opts.get("include_archived")),
+        include_archived=bool(opts.get("include_archived")),
+    )
+    if opts.get("json"):
+        print(json.dumps({"backend": "fts5-bm25" if used_fts5 else "python-bm25", "admitted_pool": admitted, "results": results}, ensure_ascii=False, indent=2))
+        return
+    print(f"recall: {len(results)} hit(s) (verified active pool: {admitted}; backend: {'fts5-bm25' if used_fts5 else 'python-bm25'})")
+    labels = {
+        "active": "active",
+        "unverified": "unverified — verify before applying",
+        "stale": "stale — scope changed, verify before applying",
+        "contested": "contested — unresolved conflict, do not apply",
+        "superseded": "superseded — DO NOT APPLY, kept for history",
+        "retracted": "retracted — DO NOT APPLY, withdrawn",
+    }
+    for i, r in enumerate(results, 1):
+        print(f"{i}. [{labels.get(r['status'], r['status'])}] {r['title']} — {r['current']}")
+        meta = f"   path: {r['file']} | source: {r['source']} | last verified: {r['last_verified'] or '-'} | effective status: {r['status']}"
+        if r["topic"]:
+            meta += f" | topic: {r['topic']}"
+        print(meta)
+        if r["status"] == "superseded" and r["superseded_by"]:
+            print("   replaced by: " + ", ".join(r["superseded_by"]))
+        if not r["admit"] and r["reasons"]:
+            print("   note: " + "; ".join(r["reasons"][:2]))
+    if not results:
+        print('hint: default recall admits verified active notes only; use --include-unverified or --include-archived to inspect others, or run as.py list-notes.')
+
+
+def verb_list_notes(args):
+    _, opts = _note_flags(args, value_flags=("--status",), bool_flags=("--json",))
+    nl = _note_lib()
+    items = nl.list_note_dicts(AS_ROOT)
+    want = (opts.get("status") or "").strip().lower()
+    if want:
+        items = [x for x in items if x["effective"] == want or x["status"] == want]
+    if opts.get("json"):
+        print(json.dumps(items, ensure_ascii=False, indent=2))
+        return
+    for r in items:
+        print(f"{r['file']} | effective={r['effective']} declared={r['status'] or '-'} | verified={r['last_verified'] or '-'} | topic={r['topic'] or '-'} | {r['current']}")
+    print(f"list-notes: {len(items)} note(s)")
+
+
+def verb_note_check(args):
+    _, opts = _note_flags(args, value_flags=(), bool_flags=("--json", "--strict"))
+    nl = _note_lib()
+    items = nl.list_note_dicts(AS_ROOT)
+    counts = {}
+    for r in items:
+        counts[r["effective"]] = counts.get(r["effective"], 0) + 1
+    non_default = [r for r in items if not r["admit"]]
+    link_bad = [r for r in items if any(x.startswith(("broken ", "self ", "supersession cycle")) for x in r["reasons"])]
+    warn_notes = [r for r in items if r["warnings"]]
+    if opts.get("json"):
+        print(json.dumps({"counts": counts, "excluded": non_default, "link_issues": link_bad, "warnings": warn_notes}, ensure_ascii=False, indent=2))
+    else:
+        summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "none"
+        print(f"note-check: {len(items)} note(s) ({summary}); default-admitted={counts.get('active', 0)}")
+        for r in non_default:
+            why = "; ".join(r["reasons"]) or r["effective"]
+            print(f"  [{r['effective']}] {r['file']}: {why}")
+        for r in warn_notes:
+            print(f"  [warning] {r['file']}: {'; '.join(r['warnings'])}")
+        if non_default:
+            print('next: re-check a note against current code then `as.py verify-note <note>`; replace wrong/old notes with `supersede-note <old> --by <new>` or `retract-note <note> --reason <why>`.')
+    if opts.get("strict") and (counts.get("stale", 0) or counts.get("contested", 0) or link_bad):
+        raise SystemExit(1)
+
+
 def main():
     argv = sys.argv[1:]
     if len(argv) < 1 or argv[0] in ("-h", "--help"):
-        sys.stderr.write("Usage: as.py <start-plan|add-plan-doc|register-module|revise-iteration|list-plans|record-run|list-runs|compare-runs|check-decision|render-rounds> ...\n")
+        sys.stderr.write("Usage: as.py <start-plan|add-plan-doc|register-module|revise-iteration|list-plans|record-run|list-runs|compare-runs|check-decision|render-rounds|new-note|verify-note|supersede-note|retract-note|recall|list-notes|note-check> ...\n")
         return 2 if argv and argv[0] not in ("-h", "--help") else 0
     verb = argv[0]
     rest = argv[1:]
@@ -1316,6 +1504,13 @@ def main():
         "compare-runs": verb_compare_runs,
         "check-decision": verb_check_decision,
         "render-rounds": verb_render_rounds,
+        "new-note": verb_new_note,
+        "verify-note": verb_verify_note,
+        "supersede-note": verb_supersede_note,
+        "retract-note": verb_retract_note,
+        "recall": verb_recall,
+        "list-notes": verb_list_notes,
+        "note-check": verb_note_check,
     }
     fn = handlers.get(verb)
     if fn is None:

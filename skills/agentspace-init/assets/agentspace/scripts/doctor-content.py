@@ -187,44 +187,12 @@ def split_row(line):
 
 
 def check_notes(root):
-    notes_path = os.path.join(root, "notes.md")
-    rows = {}
-    if os.path.isfile(notes_path):
-        try:
-            lines = open(notes_path, "r", encoding="utf-8", errors="replace").read().splitlines()
-        except OSError:
-            lines = []
-        for line in lines:
-            if not line.startswith("| ") or line.startswith("| ---"):
-                continue
-            parts = split_row(line)
-            if len(parts) < 7:
-                continue
-            link = parts[6]
-            match = re.search(r"notes/([^)\]\s]+?\.md)", link)
-            if match:
-                rows[match.group(1)] = parts[3].strip().replace("\\|", "|")
-    for path in sorted(glob.glob(os.path.join(root, "notes", "*.md"))):
-        base = os.path.basename(path)
-        try:
-            text = open(path, "r", encoding="utf-8", errors="replace").read()
-        except OSError:
-            continue
-        fields = note_fields(text)
-        current = fields.get("current", "") or conclusion_line(text)
-        if not fields.get("status"):
-            print(f"notes/{base}: missing > Status: — run notes-migrate.sh")
-        if not fields.get("current"):
-            print(f"notes/{base}: missing > Current: — run notes-migrate.sh")
-        if fields.get("status") == "superseded" and not fields.get("supersedes"):
-            print(f"notes/{base}: Status superseded without > Supersedes: — name the replaced note")
-        tags = fields.get("tags", "")
-        if tags and not re.fullmatch(r"[a-z0-9-]+(/[a-z0-9-]+)*", tags):
-            print(f"notes/{base}: Tags should be lowercase ASCII slash-separated, one concept per tag")
-        if base not in rows:
-            print(f"notes/{base}: no row in notes.md")
-        elif current and rows[base] != current:
-            print(f"notes.md: Takeaway for {base} differs from Current — run refresh-note-index.sh")
+    sys.dont_write_bytecode = True
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import note_lib
+    note_lib.check_notes_lines(root)
 
 
 def main(argv):

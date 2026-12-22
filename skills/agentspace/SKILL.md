@@ -53,10 +53,11 @@ AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"
 
 Keep `progress.md` Current state and tasks current (the single daily status surface). Iteration readme holds Goal, Code changes, host SHAs and Result; diffs replay via `git diff <start>..<end>` (never save patches in gitignored `data/`). Put run artifacts under the plan's `content/runs/r<N>/` (register the `content/runs/r<N>/` bundle in `content_index.md`). Transition scripts auto-commit their own ledger paths; pass `--no-commit` to skip.
 
-- **[MUST] Correct non-contract facts on discovery** — fix contradicted facts in `progress.md`, iterations or notes with evidence in the session. `plan.md` is always report-only to the agent; script-managed tables are corrected with their scripts.
+- **[MUST] Correct non-contract facts on discovery** — fix contradicted facts in `progress.md` or iterations with evidence in the session; for a contradicted note run `as.py verify-note`, `supersede-note` or `retract-note` so default views stop serving it. `plan.md` is always report-only to the agent; script-managed tables are corrected with their scripts.
 - **[MUST] Wrap up** — update `progress.md` Current state and commit remaining agent-edited `AGENTSPACE/` files by path (scripts already committed transition paths). Commit types: `plan`, `iteration`, `notes`, `env`, `data`, `utils`, `register`, `docs`. Doctor is explicit-only.
 
 ### Historical search
 
-- Small scope: `grep -rn <keyword> plan iterations notes` (skip `content/runs`).
-- Broad or semantic search: use an Explore subagent; reusable findings go to notes with a source id.
+- Prior lessons: `python3 AGENTSPACE/scripts/as.py recall "<query>"` (verified active notes only; `--include-unverified` / `--include-archived` for explicit review) or read `AGENTSPACE/notes.md`. Never raw-grep `notes/` as current fact — superseded/retracted/wrong notes stay on disk for history; if opening one directly, check its top banner and never apply non-active notes.
+- Small scope in plans/iterations: `grep -rn <keyword> plan iterations` (skip `content/runs`).
+- Broad or semantic search: use an Explore subagent; reusable findings go to notes with a source id (`as.py new-note` / `verify-note`; retire outdated notes via `supersede-note` or `retract-note`).

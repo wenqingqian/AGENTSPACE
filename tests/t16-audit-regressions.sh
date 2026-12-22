@@ -122,7 +122,7 @@ mc
 # notes row keeps the escaped pipe (ENVIRON, not -v)
 mkdir -p "$WS/notes"
 # runtime-constructed 来源 id (self-hosting: no realized literal here)
-printf '# 主题 | 带管道\n> Created: 2026-08-06\n> Source: plan:%04d\n' 1 > "$WS/notes/pipe-topic.md"
+printf '# 主题 | 带管道\n> Created: 2026-08-06\n> Source: plan:%04d\n> Status: active\n> Last verified: 2026-08-06\n' 1 > "$WS/notes/pipe-topic.md"
 OUT="$(bash "$DOC" --fix 2>&1 || true)"
 assert_contains "$WS/notes.md" "主题 \\| 带管道"
 mc
