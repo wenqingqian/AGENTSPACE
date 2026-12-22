@@ -27,7 +27,7 @@ Triggered ONLY by explicit `/agentspace-update`. Never run automatically.
 bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-preflight.sh" "$PROJECT_ROOT" "$TARGET"
 ```
 
-- `PREFLIGHT: STOP` → show every `blocked:` line to the user and stop. Never work around a blocked preflight: no stash, no cleanup, no tag moved by hand. A blocked cross-major upgrade (v1.x → v2.x) requires a new workspace; no migration is attempted.
+- `PREFLIGHT: STOP` → show every `blocked:` line to the user and stop. Never work around a blocked preflight: no stash, no cleanup, no tag moved by hand. This flow never performs an in-place cross-major upgrade (v1.x → v2.x). When the block is a cross-major upgrade from a v1 workspace, offer the separate continuation tool instead of migrating: preview read-only with `bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/v1-to-v2.sh" "$PROJECT_ROOT" --dry-run`, and only on the user's explicit confirmation run it with `--in-place` or `--export NEW_PARENT` (it tags and bundles the v1 git history and builds a doctor-verified v2 ledger). Do not run any later step of this update flow on a v1 ledger.
 - `PREFLIGHT: ALREADY-CURRENT (consistent)` → run `"$WS/scripts/status.sh"`. With `edition: full`: report "Already up to date (v<TARGET>)" and stop. With `edition: light`: the version is current but the workspace can still be expanded to the full one. Say so and offer the expansion. Only on the user's yes run the transaction (step 6) with an empty chain.
 - `PREFLIGHT: GO` → keep the output: `current_version`, `chain`, `will_change`, `gitignore_user_lines` and the `warn:` lines feed the plan.
 
