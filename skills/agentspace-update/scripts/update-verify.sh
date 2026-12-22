@@ -242,7 +242,44 @@ while IFS=$'\t' read -r _sf _st; do
   if git -C "$WS" cat-file -e "$TAG:$_sf" 2>/dev/null; then continue; fi
   printf '%s\t%s\n' "$_sf" "$_st" >> "$TMP/links.shipped"
 done < "$TMP/links.shipped.all"
-grep -Fvx -f "$TMP/links.then" "$TMP/links.now" 2>/dev/null | grep -Fvx -f "$TMP/links.shipped" > "$TMP/links.new" 2>/dev/null || true
+# Files that moved since <TAG> (e.g. a layout migration verb) must keep their
+# day-one broken-link identity: pre-existing <file>\t<target> lines in renamed
+# files are aliased to the new path so a pure directory move never turns an old
+# broken link into a "new" one. New files (no rename source) and changed targets
+# are never aliased away.
+cp "$TMP/links.then" "$TMP/links.then.aliased"
+git -C "$WS" diff --name-status -M --find-renames=40% -z "$TAG" -- '*.md' > "$TMP/renames.z" 2>/dev/null || true
+python3 - "$TMP/renames.z" "$TMP/links.then" "$TMP/links.then.aliased" <<'PYREN'
+import sys
+from pathlib import Path
+toks = Path(sys.argv[1]).read_bytes().decode("utf-8", errors="replace").split("\0")
+mapping = {}
+i = 0
+while i < len(toks):
+    st = toks[i]
+    if not st:
+        i += 1
+        continue
+    if st.startswith(("R", "C")):
+        if i + 2 >= len(toks):
+            break
+        old_p, new_p = toks[i + 1], toks[i + 2]
+        if st.startswith("R") and old_p != new_p:
+            mapping[old_p] = new_p
+        i += 3
+    else:
+        i += 2
+out = []
+for line in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines():
+    if "\t" not in line:
+        continue
+    f, t = line.split("\t", 1)
+    out.append(f + "\t" + t)
+    if f in mapping:
+        out.append(mapping[f] + "\t" + t)
+Path(sys.argv[3]).write_text("\n".join(out) + ("\n" if out else ""), encoding="utf-8")
+PYREN
+grep -Fvx -f "$TMP/links.then.aliased" "$TMP/links.now" 2>/dev/null | grep -Fvx -f "$TMP/links.shipped" > "$TMP/links.new" 2>/dev/null || true
 n_links=0
 while IFS=$'\t' read -r _f _t; do
   [ -n "$_f" ] || continue

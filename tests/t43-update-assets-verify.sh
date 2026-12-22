@@ -612,6 +612,28 @@ rm -rf "$WS/utils/dir(1)"
 commit_all "drop the weird-link fixtures"
 tag_head
 
+# --- 15b. verify: moved files keep pre-existing broken-link identity, not new ones ---
+printf '[old](missing-old.md)\n' > "$WS/utils/moved-doc.md"
+commit_all "moved link fixture"
+tag_head
+mkdir -p "$WS/utils/sub"
+git -C "$WS" mv utils/moved-doc.md utils/sub/moved-doc.md >/dev/null
+commit_all "move doc with pre-existing broken link"
+VER_RC=0
+VER="$(bash "$UPD/update-verify.sh" "$SB" "$TARGET" "$TAG" 2>&1)" || VER_RC=$?
+[ "$VER_RC" -eq 0 ] || fail "pure file move must not turn a pre-existing broken link into a new one: $VER"
+assert_output_contains "$VER" "new_broken_links: 0"
+printf '[new](brand-new-missing.md)\n' >> "$WS/utils/sub/moved-doc.md"
+commit_all "add new broken link to moved doc"
+VER_RC=0
+VER="$(bash "$UPD/update-verify.sh" "$SB" "$TARGET" "$TAG" 2>&1)" || VER_RC=$?
+[ "$VER_RC" -eq 1 ] || fail "new broken link in moved file must fail: $VER"
+assert_output_contains "$VER" "new_broken_link: utils/sub/moved-doc.md -> brand-new-missing.md"
+assert_output_not_contains "$VER" "new_broken_link: utils/sub/moved-doc.md -> missing-old.md"
+rm -rf "$WS/utils/sub"
+commit_all "drop moved link fixture"
+tag_head
+
 # --- 16. verify: retired tokens fail outside plan/base, never inside -----
 printf 'legacy-token still referenced here\n' > "$WS/utils/legacy.md"
 commit_all "retired token fixture"
