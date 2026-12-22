@@ -88,7 +88,7 @@ assert_output_contains "$OUT" "plan:$ID done"
 [ ! -e "$PKG" ] || fail "exp-plan remains in todo"
 
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: exp-plan lifecycle" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: exp-plan lifecycle" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 # content/runs is local-only and must remain untracked by git.
 [ -f "$WS/plan/done/$(basename "$PKG")/content/runs/run1/run.log" ] || fail "local run artifact removed"

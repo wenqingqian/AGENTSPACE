@@ -9,6 +9,13 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
+AS_STRIP_ARGS=()
+for _a in "$@"; do
+  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+done
+set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
+unset AS_STRIP_ARGS _a
+
 MODE="create"
 if [ "${1:-}" = "--adopt" ]; then MODE="adopt"; shift; fi
 NAME="${1:-}"
@@ -39,6 +46,7 @@ if [ "$MODE" = adopt ]; then
   as_insert_row "$AS_ROOT/register.md" "$REG_SEC" \
     "| $NAME | $(as_cell "$PURPOSE") | $LINK | $DATE |"
   echo "Module adopted: $NAME (registered without creating anything)"
+  as_commit_transition "module: adopt $NAME" register.md
   exit 0
 fi
 
@@ -56,4 +64,4 @@ as_insert_row "$AS_ROOT/register.md" "$REG_SEC" \
   "| $NAME | $(as_cell "$PURPOSE") | [$NAME.md]($NAME.md) | $DATE |"
 
 echo "Module registered: $NAME.md + $NAME/ (entry template needs what/when/how)"
-as_commit_hint "module: register $NAME" register.md "$NAME.md" "$NAME/.gitkeep"
+as_commit_transition "module: register $NAME" register.md "$NAME.md" "$NAME/.gitkeep"

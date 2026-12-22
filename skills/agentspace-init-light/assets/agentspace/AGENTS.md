@@ -45,7 +45,7 @@ light
   ```
 - Author the initial templates. `start-plan.sh` validates and pins the SHA-256 of `plan.md` in `plan/index.md`. After activation the agent never edits `plan.md` directly; an explicit user instruction naming the plan and section is applied only through `revise-plan.sh`, which records the change in `revisions.md`.
 - `progress.md` is the agent-maintained execution document. Contract problems go under `Proposed contract changes` and are reported to the user; `plan.md` stays unchanged.
-- `content/` root holds directories only. Fixed categories are `config`, `examples`, `research`, `reports`, `runs`; `content_index.md` registers every logical file or bundle. `runs/` is local-only and gitignored.
+- `content/` root holds directories only. Fixed categories are `config`, `examples`, `research`, `reports`, `runs`; `content_index.md` registers every logical file or bundle. `runs/` is local-only and gitignored (`content/runs/r<N>/` per run).
 - `plan/todo/` and `plan/done/` position, `progress.md` status, `plan.md` view rows and `plan/index.md` must agree. Only scripts edit `plan.md` and `plan/index.md`; `scripts/plan-check.py` validates the package.
 
 ### Uninitialized modules (light workspace)
@@ -69,13 +69,13 @@ Rule levels: `[MUST]` violate = damage/irreversible · `[SHOULD]` best practice 
 - **[MUST] Correct historical errors on discovery**: contradicted facts in `progress.md` or other non-contract records are corrected with evidence (`evidence: path/SHA/document`); `plan.md` is report-only to the agent. Milestone-commit; no closing gate.
 - **[MUST] Commit gate**: pass `scripts/commit-check.sh <repo> "<message>"` before committing in a registered repo.
 - **[MUST] Parallel work**: parallel plans default to native worktrees; the deprecated agentspace-parallel skill is explicit-use only. Merge back as one squash commit per repo per plan after testing.
-- **[MUST] Wrap-up**: update the active `progress.md` Current state (including next steps in its bullets) and make a milestone commit. Doctor is not a fixed step: deeper audits are explicit (`/agentspace-doctor`).
+- **[MUST] Wrap-up**: update the active `progress.md` Current state (including next steps in its bullets) and commit uncommitted agent-written `progress.md` changes by path (transition scripts auto-commit their own paths). Doctor is not a fixed step: deeper audits are explicit (`/agentspace-doctor`).
 - **[MUST] On script errors**: never hand-edit script-managed tables; report the error and propose `/agentspace-doctor` after user agreement.
 - **[MUST] Guard the user rules**: User Rules entries change only with explicit confirmation.
 - **[MUST] Code hygiene**: follow agentspace-code-clean in registered repos; cleanup of past code/history is explicit-only.
 - Content documents (plan docs, progress.md, optional plan documents, notes, env, utils) are written from the shipped templates; arbitrary root Markdown is not allowed in a plan package.
 - Cross-references identify records by id (`plan:NNNN`); never link `latest` in durable records.
-- **Milestone commits** (triggers): plan created / started / revised / completed · module registered · user rule written · update applied. Stage only changed paths inside `AGENTSPACE/` and tell the user.
+- **Milestone commits**: transition scripts (plan new/start/revise/complete, add-plan-doc, register-module, optional-module) auto-commit only their own paths in `AGENTSPACE/` (`--no-commit` or `AGENTSPACE_NO_AUTO_COMMIT=1` opts out and prints the command). Agent-written changes (user rule written · update applied · `progress.md` updates) are staged by path and committed by the agent; tell the user.
 - Self-check: `scripts/status.sh`; deeper audits are explicit.
 - Never read plugin development data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json`, …) during project work — except the explicit `/agentspace-update` flow.
 

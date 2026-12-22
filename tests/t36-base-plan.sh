@@ -64,7 +64,7 @@ cp "$SB/plan.valid.md" "$PKG/plan.md"
 
 bash "$WS/scripts/start-plan.sh" "$ID" >/dev/null
 git -C "$WS" -c user.name=test -c user.email=test@test add -A >/dev/null
-git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "test: plan activated" >/dev/null
+git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "test: plan activated" >/dev/null || true
 HASH0="$(python3 "$WS/scripts/plan-check.py" hash "$PKG/plan.md")"
 assert_contains "$WS/plan/index.md" "$HASH0"
 cp "$PKG/plan.md" "$SB/plan.before.md"

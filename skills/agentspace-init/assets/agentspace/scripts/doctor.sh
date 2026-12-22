@@ -239,9 +239,6 @@ for d in "$AS_ROOT"/iterations/iteration_[0-9]*; do
   if grep -q "^$STATUS_PROGRESS$" "$d/readme.md" 2>/dev/null; then
     grep -q "^| *$id *|" "$AS_ROOT/iterations.md" \
       || warn "iterations.md missing in-progress $id"
-    # Resume-block freshness — wrap-up protocol step ①
-    grep -Fq "$RESUME_PH_ITER" "$d/readme.md" \
-      && warn "iteration_$id: Current state · next steps not updated (resume placeholder still present)"
     # F1 backstop (audit): v0.2.3-era readmes may carry duplicated sections —
     # a duplicated Result section with a leftover placeholder would block close.
     dup="$(grep -c '^## Result$' "$d/readme.md" 2>/dev/null || true)"
@@ -337,7 +334,7 @@ if doc.get("schema") != "agentspace.plan-schema/v2" or not required.issubset(doc
     raise SystemExit(1)
 PY
 fi
-for pair in "RESUME_PH_ITER:templates/iteration-readme.md" "RESULT_PH_ITER:templates/iteration-readme.md"; do
+for pair in "RESULT_PH_ITER:templates/iteration-readme.md"; do
   const="${pair%%:*}"; tpl="${pair##*:}"
   val="$(eval "printf '%s' \"\${$const}\"")"
   grep -Fq "$val" "$AS_ROOT/$tpl" || warn "constant $const no longer matches $tpl (contract drift — update the constant or the template)"
@@ -985,7 +982,7 @@ for d in "$AS_ROOT"/iterations/iteration_*/data; do
     n=$((n + 1))
   done
   if [ "$n" -gt 0 ]; then
-    hint "$(basename "$(dirname "$d")")/data/ holds $n loose file(s) and no runs/; one run one directory under data/runs/r<N>/ (see the readme Run log)"
+    hint "$(basename "$(dirname "$d")")/data/ holds $n loose legacy file(s); new run artifacts belong in the parent plan package content/runs/r<N>/ (data/ is gitignored and local-only)"
   fi
 done
 # History corrections carry their evidence: a `corrected:` or `> correction:`

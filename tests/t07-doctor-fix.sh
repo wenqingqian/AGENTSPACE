@@ -18,7 +18,7 @@ s = s.replace("| --- | --- | --- | --- | --- | --- |",
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07a milestone (fault)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07a milestone (fault)" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "orphan row"
 assert_contains "$WS/plan.md" "| 9999 |"
@@ -28,7 +28,7 @@ assert_output_contains "$OUT" "removed orphan Todo row 9999"
 assert_not_contains "$WS/plan.md" "| 9999 |"
 [ ! -e "$WS/.scripts.lock" ] || fail "lock left behind after --fix"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07a milestone (fixed)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07a milestone (fixed)" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
@@ -44,14 +44,14 @@ s = s.replace("| --- | --- | --- | --- | --- |",
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07b milestone (fault)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07b milestone (fault)" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "orphan row"
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
 assert_output_contains "$OUT" "removed orphan in-progress row 8888"
 assert_not_contains "$WS/iterations.md" "| 8888 |"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07b milestone (fixed)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07b milestone (fixed)" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
@@ -69,7 +69,7 @@ s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", f"plan:{pid}")
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07c milestone (fault)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07c milestone (fault)" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "notes.md missing a row for backfill-note.md"
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
@@ -77,7 +77,7 @@ assert_output_contains "$OUT" "inserted row for backfill-note.md"
 assert_contains "$WS/notes.md" "[notes/backfill-note.md](notes/backfill-note.md)"
 assert_contains "$WS/notes.md" "plan:$PID"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07c milestone (fixed)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07c milestone (fixed)" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
@@ -101,7 +101,7 @@ s = s.replace("<!-- required: plan:NNNN / iteration_NNNN -->", "plan:%04d" % 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07d milestone (fault)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07d milestone (fault)" >/dev/null 2>&1 || true
 bash "$WS/scripts/doctor.sh" >/dev/null 2>&1 || true
 assert_contains "$WS/plan.md" "| 7777 |"
 assert_not_contains "$WS/notes.md" "ro-note"
@@ -130,7 +130,7 @@ s = s.replace("| --- | --- | --- | --- | --- | --- |", "| corrupted separator |"
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07e milestone (fault)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07e milestone (fault)" >/dev/null 2>&1 || true
 set +e
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1)"
 rc=$?
@@ -171,7 +171,7 @@ s = s.replace("| --- | --- | --- | --- | --- | --- |",
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07f milestone (fault)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07f milestone (fault)" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "orphan row"
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"
@@ -186,7 +186,7 @@ assert_contains "$WS/plan.md" "| $PID | dev-plan | dup fix plan | done |"
 [ "$(git -C "$WS" diff --name-only)" = "plan.md" ] \
   || fail "unexpected blast radius after --fix: $(git -C "$WS" diff --name-only)"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07f milestone (fixed)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07f milestone (fixed)" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
@@ -205,7 +205,7 @@ s = s.replace("| --- | --- | --- | --- | --- | --- |",
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t07g milestone (fault)" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t07g milestone (fault)" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "orphan row"
 OUT="$(bash "$WS/scripts/doctor.sh" --fix 2>&1 || true)"

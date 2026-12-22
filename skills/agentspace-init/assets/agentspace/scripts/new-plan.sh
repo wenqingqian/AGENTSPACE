@@ -5,6 +5,13 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
+AS_STRIP_ARGS=()
+for _a in "$@"; do
+  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+done
+set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
+unset AS_STRIP_ARGS _a
+
 TITLE="${1:-}"
 [ -n "$TITLE" ] || as_die "Usage: new-plan.sh \"Plan title\" [--kind dev|exp] [--claim NNNN]"
 shift || true
@@ -80,4 +87,4 @@ as_insert_row_first_table "$AS_ROOT/plan/index.md" \
 
 echo "plan:$ID created ($KIND)$( [ -n "$CLAIM_ARG" ] && printf ' (claimed)') → $PKG_REL/"
 echo "Next: fill plan.md, progress.md and content_index.md; run start-plan.sh $ID after the contract is ready."
-as_commit_hint "plan: open $ID" plan.md plan/index.md "$PKG_REL"
+as_commit_transition "plan: open $ID" plan.md plan/index.md "$PKG_REL"

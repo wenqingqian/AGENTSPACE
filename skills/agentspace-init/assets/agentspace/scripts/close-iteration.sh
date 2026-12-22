@@ -5,6 +5,13 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
+AS_STRIP_ARGS=()
+for _a in "$@"; do
+  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+done
+set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
+unset AS_STRIP_ARGS _a
+
 ID="$(as_norm_id "${1:-}")"
 RESULT="${2:-}"
 [ -n "$RESULT" ] || as_die "Usage: close-iteration.sh <id> \"result\""
@@ -43,24 +50,9 @@ if [ -n "$HOST_HEAD" ] && grep -q '^## Environment$' "$README" \
   fi
 fi
 
-# Auto-collect the host code diff (best-effort metadata): the start/end commits
-# recorded at creation/close delimit this iteration's window; save `git diff
-# start..end` to data/ when non-empty. No git host / missing commits / empty
-# diff → silently skip (guards keep failure impossible under lock).
-# {4,40}: as_host_head writes `git rev-parse --short HEAD`, whose abbrev honors
-# core.abbrev (floor 4) — a {7,40} reader would silently skip short SHAs.
-START="$(grep -E '^> host start commit: [0-9a-f]+' "$README" | head -1 | grep -oE '[0-9a-f]{4,40}' || true)"
-END="$(grep -E '^> host end commit: [0-9a-f]+' "$README" | head -1 | grep -oE '[0-9a-f]{4,40}' || true)"
-if [ -n "$START" ] && [ -n "$END" ] && [ "$START" != "$END" ] \
-   && git -C "$AS_ROOT/.." rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  [ -d "$AS_ROOT/$DIR/data" ] || mkdir -p "$AS_ROOT/$DIR/data"
-  PATCH="$AS_ROOT/$DIR/data/diff-$START..$END.patch"
-  if git -C "$AS_ROOT/.." diff "$START".."$END" > "$PATCH" 2>/dev/null && [ -s "$PATCH" ]; then
-    echo "code diff saved → $DIR/data/diff-$START..$END.patch"
-  else
-    rm -f "$PATCH"
-  fi
-fi
+# Code diffs are replayed from the host start/end commits in Environment
+# (`git -C <host> diff <start>..<end>`); nothing is written under data/ because
+# iterations/*/data/ is gitignored and never committed to the ledger.
 
 # iterations.md: remove the In progress row, insert into Recently done, truncate to 10
 as_remove_row "$AS_ROOT/iterations.md" "$ID"
@@ -84,6 +76,23 @@ awk -v status_old="$STATUS_PROGRESS" -v status_new="> Status: done ($DATE)" -v l
 ' "$README" > "$tmp2" || { rm -f "$tmp2"; as_die "readme status line $STATUS_PROGRESS not found"; }
 as_atomic_write "$README" "$tmp2"
 
+# Write the closed iteration result back to the parent plan's progress.md Log so
+# progress.md stays the single daily status surface without manual re-typing.
+RESULT_LOG="$(printf '%s' "$RESULT" | tr '\n\r\t' '   ')"
+PLAN_NUM="$(printf '%s' "$PLANREF" | grep -oE '[0-9]+' || true)"
+PROGRESS=""
+COMMIT_PATHS=(iterations.md iterations/index.md "$DIR/readme.md")
+if [ -n "$PLAN_NUM" ]; then
+  for pd in "$AS_ROOT"/plan/todo/"$PLAN_NUM"-* "$AS_ROOT"/plan/done/"$PLAN_NUM"-*; do
+    if [ -f "$pd/progress.md" ]; then PROGRESS="$pd/progress.md"; break; fi
+  done
+fi
+if [ -n "$PROGRESS" ] && grep -qx '## Log' "$PROGRESS"; then
+  as_append_to_section "$PROGRESS" "Log" "- $DATE iteration_$ID closed: $RESULT_LOG"
+  COMMIT_PATHS+=("${PROGRESS#$AS_ROOT/}")
+  echo "progress.md updated with closed iteration result → ${PROGRESS#$AS_ROOT/}"
+fi
+
 echo "iteration_$ID closed → $DIR/readme.md (frozen)"
 echo "Next [SHOULD]: if the result holds transferable lessons, write a note (templates/note.md) with source iteration_$ID, back-linking this readme in Details"
-as_commit_hint "iteration: close $ID" iterations.md iterations/index.md "$DIR/readme.md"
+as_commit_transition "iteration: close $ID" "${COMMIT_PATHS[@]}"

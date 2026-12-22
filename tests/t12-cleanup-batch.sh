@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # t12: doctor [12] register module consistency (report-only, no --fix) and
-# close-iteration auto host-diff collection (data/diff-*.patch).
+# close-iteration records host SHAs for diff replay (no gitignored patch files).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -40,31 +40,33 @@ grep -vF "| Bad Name |" "$WS/register.md" > "$WS/register.md.tmp" && mv "$WS/reg
 mc
 assert_ok bash "$DOC"
 
-# --- close-iteration: auto host-diff collection ---
-make_plan_ready "$WS" "diff collection test plan" dev
+# --- close-iteration: host SHAs recorded, diff replayed, no gitignored patch ---
+make_plan_ready "$WS" "diff replay test plan" dev
 PLAN="$READY_PLAN_ID"
+PKG="$READY_PLAN_PKG"
 bash "$WS/scripts/start-plan.sh" "$PLAN" >/dev/null
-mc
-bash "$NEWI" "$PLAN" "auto diff collection test" >/dev/null 2>&1
+bash "$NEWI" "$PLAN" "diff replay test" >/dev/null 2>&1
 ITER="$(ls -d "$WS"/iterations/iteration_[0-9]* | sort | tail -1 | xargs basename | sed 's/iteration_//')"
-mc
-# host change + commit (start..end window)
+README="$WS/iterations/iteration_$ITER/readme.md"
+START="$(grep '^> host start commit: ' "$README" | head -1 | sed 's/^> host start commit: //')"
 printf 'host change for diff\n' >> "$SB/AGENTS.md"
 git -C "$SB" add -A >/dev/null 2>&1
 git -C "$SB" -c user.name=test -c user.email=test@test commit -qm "test: host change" >/dev/null 2>&1
-# fill the Result section (close gate — content, comments may stay) and close
-python3 - "$WS/iterations/iteration_$ITER/readme.md" <<'PYEOF'
+END="$(git -C "$SB" rev-parse --short HEAD)"
+python3 - "$README" <<'PYEOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-s = s.replace("<!-- metrics / conclusion; required before closing the iteration -->", "metric: diff collected")
+s = s.replace("<!-- metrics / conclusion; required before closing the iteration -->", "metric: diff replayable")
 open(p, "w").write(s)
 PYEOF
-OUT="$(bash "$CLOSE" "$ITER" "diff collected automatically" 2>&1)"
-assert_output_contains "$OUT" "code diff saved"
-PATCH="$(ls "$WS/iterations/iteration_$ITER"/data/diff-*.patch 2>/dev/null | head -1)"
-[ -n "$PATCH" ] || fail "auto-diff patch not created"
-assert_contains "$PATCH" "host change for diff"
+OUT="$(bash "$CLOSE" "$ITER" "diff replayable" 2>&1)"
+assert_output_contains "$OUT" "progress.md updated"
+[ ! -e "$WS/iterations/iteration_$ITER/data" ] || fail "close must not create gitignored data/ patches"
+grep -q "^> host end commit: $END" "$README" || fail "host end SHA not recorded in readme"
+assert_contains "$PKG/progress.md" "closed: diff replayable"
+DIFF_TXT="$(git -C "$SB" diff "$START".."$END")"
+assert_output_contains "$DIFF_TXT" "host change for diff"
 mc
 assert_ok bash "$DOC"
 

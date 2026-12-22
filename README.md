@@ -155,6 +155,11 @@ The plugin ships lightweight lifecycle hooks without touching your global host c
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
 
+- **v2.1.1** (2026-12-22)
+  - **Changed** — `progress.md` is now the single daily progress surface: iteration records only anchor a code change (goal, changed files, host start/end commits, result) and closing one writes its result back into the plan's `progress.md`. Code diffs are viewed from those commit ranges instead of patch files that were silently ignored by git.
+  - **Changed** — Plan run outputs have one home in the plan's `content/runs/r<N>/` folder (kept local, registered as a folder entry in the plan's content index); new iterations no longer create an empty `data/` folder.
+  - **Added** — Plan, iteration and module state changes now commit themselves automatically inside the ledger's own git history without touching unrelated edits. Pass `--no-commit` or set `AGENTSPACE_NO_AUTO_COMMIT=1` to commit manually instead.
+
 - **v2.1.0** (2026-12-22)
   - **Added** — Plugin lifecycle hooks for all three plugin formats: protects script-maintained workspace views and started/completed plan goals from direct file edits, blocks direct `git commit` in registered code repositories that skip the commit check, and injects a compact session run card when a session starts or resumes.
   - **Added** — `--no-hooks` opt-out: initialize a workspace with hooks disabled, drop an `.agentspace-hooks-off` marker file into `AGENTSPACE/` to toggle hooks per workspace, or set `AGENTSPACE_NO_HOOKS=1`. Host global hook config files are never modified.

@@ -13,6 +13,13 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
+AS_STRIP_ARGS=()
+for _a in "$@"; do
+  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+done
+set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
+unset AS_STRIP_ARGS _a
+
 ACTION="${1:-}"
 NAME="${2:-}"
 rows=0
@@ -46,9 +53,7 @@ if [ "$ACTION" = enable ]; then
   touch "$DIR/.gitkeep"
   chmod 644 "$DIR/.gitkeep"
   echo "module enabled: $NAME.md + $NAME/ (register entries in $NAME.md, files under $NAME/)"
-  # the directory is gitignored by design (data/) or holds only .gitkeep: only
-  # the entry file is staged, otherwise the hint's git add fails
-  as_commit_hint "$NAME: enable $NAME module" "$NAME.md"
+  as_commit_transition "$NAME: enable $NAME module" "$NAME.md"
   exit 0
 fi
 
@@ -91,4 +96,4 @@ fi
 rm -f "$ENTRY" || as_die "cannot remove $ENTRY"
 echo "module disabled: removed $NAME.md and $NAME/"
 if [ "$removed_row" -eq 1 ]; then echo "removed the $NAME row from register.md"; fi
-as_commit_hint "$NAME: disable $NAME module" -A "$NAME.md" register.md
+as_commit_transition "$NAME: disable $NAME module" "$NAME.md" "$NAME" register.md

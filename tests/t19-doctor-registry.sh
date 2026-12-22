@@ -122,7 +122,7 @@ assert_output_contains "$OUT" "empty or blank"
 
 # --- 6) [13] exemption: standalone + symlink into a registered repo ---
 # data/ is an on-demand module: enable it before using its directory
-HINT="$(bash "$WS/scripts/optional-module.sh" enable data 2>&1)"
+HINT="$(bash "$WS/scripts/optional-module.sh" enable data --no-commit 2>&1)"
 # the [MUST] hint must name paths `git add` accepts: data/ is gitignored by
 # design, so the hint names the entry file only. Run the printed command
 # verbatim — a ledger-gate step that fails is worse than no step.

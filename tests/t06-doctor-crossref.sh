@@ -64,7 +64,7 @@ EOF
 make_note "$WS" "green-note" "Green note" "iteration_$IID" "回链: [iteration_$IID readme](../iterations/iteration_$IID/readme.md)"
 add_note_row "$WS" "green-note" "Green note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06a milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06a milestone" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
@@ -94,7 +94,7 @@ s = s.replace(f"| {iid} | plan:{pid1} |", f"| {iid} | plan:{pid2} |", 1)
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06b milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06b milestone" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "mismatch"
 rm -rf "$SB"
@@ -106,7 +106,7 @@ make_note "$WS" "malformed-note" "Malformed note" "<!-- required: plan:NNNN / it
 # runtime-constructed id (self-hosting: no realized literal in tracked files)
 add_note_row "$WS" "malformed-note" "Malformed note" "$(printf 'plan:%04d' 1)"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06c milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06c milestone" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "Source missing or malformed"
 assert_output_not_contains "$OUT" "missing row"
@@ -118,7 +118,7 @@ WS="$SB/AGENTSPACE"
 make_note "$WS" "ghost-src-note" "Ghost source note" "iteration_9999" "回链: [iteration_9999 readme](../iterations/iteration_9999/readme.md)"
 add_note_row "$WS" "ghost-src-note" "Ghost source note" "iteration_9999"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06d milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06d milestone" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "Source iteration_9999 target dir not found"
 assert_output_not_contains "$OUT" "no back-link"
@@ -133,7 +133,7 @@ EOF
 make_note "$WS" "no-backlink-note" "No backlink note" "iteration_$IID" ""
 add_note_row "$WS" "no-backlink-note" "No backlink note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06e milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06e milestone" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "no back-link to iteration_$IID/readme.md"
 rm -rf "$SB"
@@ -150,7 +150,7 @@ REF="plan:${PID#${PID%%[1-9]*}}"
 make_note "$WS" "padded-note" "Padded note" "$REF" ""
 add_note_row "$WS" "padded-note" "Padded note" "$REF"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06f milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06f milestone" >/dev/null 2>&1 || true
 set +e
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1)"
 rc=$?
@@ -173,7 +173,7 @@ s = s.replace(f"> plan: {pid}", f"> plan: {pid[1:]}", 1)  # drop one leading zer
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06g milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06g milestone" >/dev/null 2>&1 || true
 set +e
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1)"
 rc=$?
@@ -194,7 +194,7 @@ make_note "$WS" "old-note" "Old note" "iteration_$IID" ""
 sed -i '' 's/> Created: 2026-08-04/> Created: 2026-07-01/' "$WS/notes/old-note.md"
 add_note_row "$WS" "old-note" "Old note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06h milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06h milestone" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 
@@ -208,7 +208,7 @@ make_note "$WS" "no-date-note" "No date note" "iteration_$IID" ""
 sed -i '' '/^> Created:/d' "$WS/notes/no-date-note.md"   # drop the creation-date header
 add_note_row "$WS" "no-date-note" "No date note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06i milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06i milestone" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "no back-link to iteration_$IID/readme.md"
 rm -rf "$SB"
@@ -223,7 +223,7 @@ EOF
 make_note "$WS" "plain-note" "Plain text note" "iteration_$IID" "详见 iteration_$IID/readme.md"
 add_note_row "$WS" "plain-note" "Plain text note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06j milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06j milestone" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "no back-link to iteration_$IID/readme.md"
 rm -rf "$SB"
@@ -238,7 +238,7 @@ OTHER="$(printf '%04d' $((10#$IID + 1)))"   # an iteration that does not exist
 make_note "$WS" "wrong-link-note" "Wrong link note" "iteration_$IID" "回链: [iteration_$OTHER readme](../iterations/iteration_$OTHER/readme.md)"
 add_note_row "$WS" "wrong-link-note" "Wrong link note" "iteration_$IID"
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06k milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06k milestone" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "no back-link to iteration_$IID/readme.md"
 rm -rf "$SB"
@@ -256,7 +256,7 @@ json.dump(a, open(ap, "w"), ensure_ascii=False, indent=2)
 open(ap, "a").write("\n")
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06l milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06l milestone" >/dev/null 2>&1 || true
 OUT="$(bash "$WS/scripts/doctor.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "version marker v9.9.9 vs architecture snapshot v8.8.8"
 rm -rf "$SB"
@@ -274,7 +274,7 @@ json.dump(a, open(ap, "w"), ensure_ascii=False, indent=2)
 open(ap, "a").write("\n")
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t06m milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t06m milestone" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 rm -rf "$SB"
 

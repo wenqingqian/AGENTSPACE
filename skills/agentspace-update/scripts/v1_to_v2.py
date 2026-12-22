@@ -16,12 +16,16 @@ History is never rewritten into fabricated records:
 
 import argparse
 import datetime as dt
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+# Migration drives plan/iteration scripts in a batch and commits once at the end.
+os.environ["AGENTSPACE_NO_AUTO_COMMIT"] = "1"
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[3]
 INIT_SCRIPT = PLUGIN_ROOT / "skills" / "agentspace-init" / "scripts" / "init-agentspace.sh"
@@ -518,9 +522,9 @@ def import_open_iterations(snap, dst_ws):
         mapping[old_iid] = new_iid
         rm = dst_ws / "iterations" / f"iteration_{new_iid}" / "readme.md"
         if rm.is_file():
-            t = re.sub(r"(## Current state · next steps\n\n).*?(?=\n## )",
-                       f"- Continued from v1 iteration_{old_iid}; resume linked work and keep plan progress.md updated.\n\n",
-                       read_text(rm), flags=re.S)
+            t = re.sub(r"(## Goal\n\n)",
+                       rf"\g<1>- Continued from v1 iteration_{old_iid}; resume linked work and keep plan progress.md updated.\n",
+                       read_text(rm), count=1)
             write_text(rm, t)
     return mapping
 

@@ -8,7 +8,6 @@
     "SEC_REGISTERED": "Registered modules",
     "STATUS_PROGRESS": "> Status: in progress",
     "RESULT_PH_ITER": "<!-- metrics / conclusion; required before closing the iteration -->",
-    "RESUME_PH_ITER": "<!-- session-resume block:",
     "SEC_HANDOFF": "Handoffs",
     "STALE_DAYS": "7",
     "WHITELIST_LARGE_BYTES": "1073741824",
@@ -254,13 +253,10 @@
       "type": "template",
       "managedBy": "plugin",
       "sections": [
-        "Current state · next steps",
         "Goal",
-        "Code changes (diff)",
+        "Code changes",
         "Environment",
-        "Run log",
         "Result",
-        "Data artifacts",
         "Log"
       ]
     },
@@ -413,5 +409,5 @@
     "data",
     "utils"
   ],
-  "version": "2.1.0"
+  "version": "2.1.1"
 }

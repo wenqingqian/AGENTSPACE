@@ -70,7 +70,7 @@ DONE_ROWS="$(awk -v sec="## Done (last 10)" '
 assert_contains "$WS/plan.md" "| $LAST |"
 
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: v2 plan lifecycle" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: v2 plan lifecycle" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 
 # Orphan Todo rows still reserve ids and must not be reused.

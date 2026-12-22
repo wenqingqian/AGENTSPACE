@@ -68,11 +68,11 @@ The repository check passed.
 EOF
 
 git -C "$WS" -c user.name=test -c user.email=test@test add -A >/dev/null
-git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "test: complete plan fixture" >/dev/null
+git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "test: complete plan fixture" >/dev/null || true
 OUT="$(bash "$WS/scripts/complete-plan.sh" "$ID" done "completion gates passed")" || fail "complete-plan failed: $OUT"
 assert_output_contains "$OUT" "plan:$ID done"
 git -C "$WS" -c user.name=test -c user.email=test@test add -A >/dev/null
-git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "test: plan closed" >/dev/null
+git -C "$WS" -c user.name=test -c user.email=test@test commit -qm "test: plan closed" >/dev/null || true
 assert_ok bash "$WS/scripts/doctor.sh"
 
 rm -rf "$SB"

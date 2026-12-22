@@ -35,8 +35,8 @@ Where content goes:
 | Content | Home |
 | --- | --- |
 | A development or experiment plan | `plan.md` row + `plan/todo/NNNN-slug/` package |
-| A step that changes code | `iterations.md` row + `iterations/iteration_NNNN/` (readme + `data/`) |
-| A run inside an iteration | a row in its readme Run log + artifacts under `iteration_NNNN/data/runs/r<N>/` |
+| A step that changes code | `iterations.md` row + `iterations/iteration_NNNN/readme.md` (code-change anchor) |
+| A run for a plan (incl. its iterations) | result row/note in `progress.md` + local artifacts under the package's `content/runs/r<N>/` |
 | Plan-specific configuration, examples, research, reports or runs | the package's `content/` categories, registered in `content_index.md` |
 | How the project runs | `env.md` |
 | A lesson that outlives its plan | `notes/` + a row in `notes.md`, source id required |
@@ -60,20 +60,20 @@ Where content goes:
   ```
 - Initial authoring fills the templates created by `new-plan.sh`. `start-plan.sh` validates the package and pins the SHA-256 of `plan.md` in `plan/index.md`. After activation, the agent must not modify `plan.md`; a user-requested change names the plan and the exact section, and goes only through `revise-plan.sh`, which records the instruction and hashes in `revisions.md`.
 - `progress.md` is the agent-maintained execution document: current state, tasks or rounds, blockers, proposed contract changes, verification, related iterations, outcome and append-only log. When the agent finds a contract problem, it writes `Proposed contract changes` and reports the user; it never edits `plan.md`.
-- `content/` root holds directories only. Standard categories are fixed: `config`, `examples`, `research`, `reports`, `runs`. `content_index.md` records every logical file or bundle, provenance, writer, Git policy and status. `runs/` is local-only and gitignored. Use `content/` for plan-scoped material, not reusable code-repo configs or tests.
+- `content/` root holds directories only. Standard categories are fixed: `config`, `examples`, `research`, `reports`, `runs`. `content_index.md` records every logical file or bundle, provenance, writer, Git policy and status. `runs/` is local-only and gitignored: one bundle per run (`content/runs/r1/`, …) registered in `content_index.md` (`local`) and cited in `progress.md`. Use `content/` for plan-scoped material, not reusable code-repo configs or tests.
 - `plan/todo/` and `plan/done/` position, `progress.md` status, `plan.md` view rows and `plan/index.md` must agree. Only scripts edit `plan.md` and `plan/index.md`; `scripts/plan-check.py` validates package structure, acceptance traceability, content registration and completion.
 
 ### iterations — code-change steps
 
 - An iteration is one code state change inside an active `dev-plan` (or a linked implementation step), belongs to exactly one plan, and closes when its results are on disk. One plan may span several iterations.
-- `scripts/new-iteration.sh <plan-id> "content"` requires an active plan package; it records the link in that package's `progress.md`, never in the pinned `plan.md`. `scripts/close-iteration.sh <id> "result"` freezes the readme.
-- The readme Environment section records host start/end SHAs. For a key change save `git diff <start>..<end>` into `iteration_NNNN/data/`. Runs get one row in the readme Run log and artifacts under `iteration_NNNN/data/runs/r<N>/`.
+- `scripts/new-iteration.sh <plan-id> "content"` requires an active plan package; it records the link in that package's `progress.md`, never in the pinned `plan.md`. `scripts/close-iteration.sh <id> "result"` freezes the readme and appends the result to the parent `progress.md` Log.
+- `progress.md` is the single daily status surface. The iteration readme is a code-change anchor only (Goal, Code changes, Environment with host start/end SHAs, Result, Log); replay diffs with `git -C <host> diff <start>..<end>`. Never store diffs or runs in gitignored `iteration_NNNN/data/` (legacy only).
 
 ### env, data and utils — environment and on-demand modules
 
 - `env.md` is the single source of truth for how the project runs. Update it the same day the environment changes.
 - `data/` and `utils/` exist only when needed: `scripts/optional-module.sh enable data|utils` creates one after confirmation; `disable` removes one that holds nothing. Organize both by topic, not as a flat dump.
-- An output that becomes a shared input is registered in `data.md`; ordinary run output stays with the iteration that produced it.
+- An output that becomes a shared input is registered in `data.md`; ordinary run output stays in the plan package's `content/runs/` that produced it.
 
 ### notes, register and handoff
 
@@ -98,13 +98,13 @@ Rule levels: `[MUST]` violate = damage/irreversible · `[SHOULD]` best practice 
 - **[MUST] Correct historical errors on discovery**: records in `progress.md`, iteration readmes, notes or indexes that contradict verified facts are corrected with evidence in the same session; append `- <date> corrected: <what> (evidence: <path / SHA / document>)` to the Log or `> correction: ...`. `plan.md` is always report-only to the agent; user rules need explicit confirmation. Milestone-commit; no closing gate.
 - **[MUST] Commit gate**: pass `scripts/commit-check.sh <repo> "<message>"` before committing in a registered repo; an unregistered repo is registered first with confirmation.
 - **[MUST] Parallel work**: parallel plans default to the host agent's native worktree feature. The agentspace-parallel skill (PR-like local lanes) is deprecated — kept, fix-only — and explicit-use only. A worktree does not carry `AGENTSPACE/`: call ledger scripts and the commit gate through the project root that holds it. Merge back as one squash commit per repo per plan after absorbing mainline and retesting. Coordinate writes through `.locks/` using `as_lock`.
-- **[MUST] Wrap-up**: before ending project work — update the active `progress.md` Current state (including next steps in its bullets) and make a milestone commit. Doctor is not a fixed step: deeper audits are explicit (`/agentspace-doctor`).
+- **[MUST] Wrap-up**: before ending project work — update the active `progress.md` Current state (including next steps in its bullets) and commit any uncommitted agent-written `progress.md`, note or `env.md` changes by path (transition scripts already committed their own paths). Doctor is not a fixed step: deeper audits are explicit (`/agentspace-doctor`).
 - **[MUST] On script errors**: never hand-edit script-managed tables; report the error and propose `/agentspace-doctor` after user agreement. A one-time manual fix explicitly confirmed by the user is the only exception.
 - **[MUST] Guard the user rules**: entries under User Rules change only with explicit confirmation.
 - **[MUST] Code hygiene**: code, comments and commit text in registered repos follow agentspace-code-clean. Cleanup of existing code/history happens only on explicit request.
 - Content documents (plan docs, progress.md, optional plan documents, notes, env, utils) are written from the shipped templates; arbitrary root Markdown is not allowed in a plan package.
 - Cross-references identify records by id — `plan:NNNN` / `iteration_NNNN`. Never link `latest` or hard-code `plan/todo` paths in durable records; relative links to fixed locations such as `iterations/iteration_NNNN/readme.md` are allowed.
-- **Milestone commits** (triggers): plan created / started / revised / completed · iteration opened / closed · module registered · note written · `env.md` changed · data/utils enabled or registered · user rule written · update applied → stage only the changed paths in `AGENTSPACE/` and commit; tell the user.
+- **Milestone commits**: transition scripts (plan, iteration, add-plan-doc, register-module, optional-module) auto-commit only their own paths in `AGENTSPACE/` (`--no-commit` or `AGENTSPACE_NO_AUTO_COMMIT=1` opts out; never run without `AGENTSPACE/.git`). Agent-written changes (note written · `env.md` changed · `progress.md` updates · user rule written · update applied) are staged by path and committed by the agent; tell the user.
 - agentspace runs git only inside `AGENTSPACE/`; commits in code repos go through the commit gate. Code state is recorded by commit SHA.
 - Self-check: `scripts/status.sh`; deeper audits are explicit.
 - Never read plugin development data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json`, …) during project work — except the explicit `/agentspace-update` flow.

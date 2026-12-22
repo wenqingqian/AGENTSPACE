@@ -71,7 +71,7 @@ p.write_text(s)
 EOF
 OUT="$(bash "$WS/scripts/complete-plan.sh" "$ID" done "light done" 2>&1)" || fail "complete-plan failed: $OUT"
 assert_output_contains "$OUT" "light workspace has no notes module"
-assert_output_contains "$OUT" 'git -C "'
+assert_output_contains "$OUT" "ledger committed:"
 [ -d "$WS/plan/done/$(basename "$PKG")" ] || fail "plan package not moved to done/"
 [ ! -e "$WS/notes.md" ] || fail "notes.md must stay absent"
 
@@ -98,7 +98,7 @@ LEAK_MSG="$(printf 'plan: %04d leak' 1)"
 assert_fails bash "$WS/scripts/commit-check.sh" "$SB/keyrepo" "$LEAK_MSG"
 assert_ok bash "$WS/scripts/commit-check.sh" "$SB/keyrepo" "add a file"
 
-git -C "$WS" add -A -- . && git -C "$WS" -c user.name=t -c user.email=t@t commit -qm "milestone: light plan cycle"
+git -C "$WS" add -A -- . && git -C "$WS" -c user.name=t -c user.email=t@t commit -qm "milestone: light plan cycle" || true
 assert_ok bash "$WS/scripts/doctor.sh"
 OUT="$(bash "$WS/scripts/status.sh" 2>&1)"
 assert_output_contains "$OUT" "next: plan 0002"
@@ -121,7 +121,7 @@ assert_output_contains "$OUT" "created iterations.md"
   || fail "expand-light created a removed 1.x module"
 [ ! -e "$WS/data" ] && [ ! -e "$WS/examples" ] && [ ! -e "$WS/tests" ] \
   || fail "expand-light created a retired or on-demand module"
-git -C "$WS" add -A -- . && git -C "$WS" -c user.name=t -c user.email=t@t commit -qm "milestone: light-to-full expansion"
+git -C "$WS" add -A -- . && git -C "$WS" -c user.name=t -c user.email=t@t commit -qm "milestone: light-to-full expansion" || true
 
 make_plan_ready "$WS" "post expansion plan" dev
 PLAN2="$READY_PLAN_ID"
@@ -138,7 +138,7 @@ s = open(p, encoding="utf-8").read()
 s = re.sub(r"<!-- session-resume block:.*?-->", "resume block updated", s, flags=re.S)
 open(p, "w", encoding="utf-8").write(s)
 EOF
-git -C "$WS" add -A -- . && git -C "$WS" -c user.name=t -c user.email=t@t commit -qm "milestone: first iteration"
+git -C "$WS" add -A -- . && git -C "$WS" -c user.name=t -c user.email=t@t commit -qm "milestone: first iteration" || true
 assert_ok bash "$WS/scripts/doctor.sh"
 
 rm -rf "$SB"

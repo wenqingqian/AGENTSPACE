@@ -5,6 +5,13 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
+AS_STRIP_ARGS=()
+for _a in "$@"; do
+  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+done
+set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
+unset AS_STRIP_ARGS _a
+
 ID="$(as_norm_id "${1:-}")"
 as_lock
 PKG=""
@@ -32,4 +39,4 @@ as_set_row_cells "$AS_ROOT/plan/index.md" "$ID" "plan/index.md row missing plan:
 
 echo "plan:$ID active — plan.md pinned at $HASH"
 echo "plan.md is now user-owned and read-only to the agent; propose changes in progress.md."
-as_commit_hint "plan: start $ID" plan.md plan/index.md "$PKG"
+as_commit_transition "plan: start $ID" plan.md plan/index.md "${PKG#$AS_ROOT/}"

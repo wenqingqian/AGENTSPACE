@@ -83,7 +83,7 @@ s = re.sub(r"<!-- session-resume block:.*?-->", "当前状态: 测试中; 下一
 open(p, "w").write(s)
 EOF
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t03e milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: t03e milestone" >/dev/null 2>&1 || true
 ln -sfn nonexistent "$WS/iterations/latest"
 # doctor reports the broken symlink read-only; --fix removes and recreates it
 assert_fails bash "$WS/scripts/doctor.sh"

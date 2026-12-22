@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# t37: content-based completion gates, v2 plan/iteration commit hints and
+# t37: content-based completion gates, v2 plan/iteration auto commits and
 # commit/handoff regression checks.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -21,8 +21,8 @@ make_plan_ready "$WS" "gate keeps comments" dev
 ID="$READY_PLAN_ID"
 PKG="$READY_PLAN_PKG"
 OUT="$(bash "$WS/scripts/start-plan.sh" "$ID" 2>&1)"
-assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
-assert_output_contains "$OUT" "commit -m \"plan: start $ID\""
+assert_output_contains "$OUT" "ledger committed:"
+[ "$(git -C "$WS" log -1 --format=%s)" = "plan: start $ID" ] || fail "start-plan did not auto-commit with its message"
 
 # Completion is blocked until progress records real evidence.
 OUT2="$(bash "$WS/scripts/complete-plan.sh" "$ID" done "x" 2>&1 || true)"
@@ -32,7 +32,7 @@ assert_output_contains "$OUT2" "done plan requires pass for AC-1"
 # Iteration content gates: comments only refuse; filled content with comments passes.
 OUT="$(bash "$WS/scripts/new-iteration.sh" "$ID" "inline comment probe" 2>&1)"
 assert_output_contains "$OUT" "appended Related iterations →"
-assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
+assert_output_contains "$OUT" "ledger committed:"
 IIDX="$(printf '%s' "$OUT" | grep -o 'iteration_[0-9]*' | head -1 | cut -d_ -f2)"
 RX="$WS/iterations/iteration_$IIDX/readme.md"
 assert_output_contains "$OUT" "progress.md"
@@ -53,20 +53,21 @@ s = s.replace("## Outcome\n\n- Pending.", "## Outcome\n\n- gate criteria complet
 p.write_text(s)
 EOF
 OUT="$(bash "$WS/scripts/complete-plan.sh" "$ID" done "comment-kept fill" 2>&1)"
-assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
-assert_output_contains "$OUT" "commit -m \"plan: complete $ID\""
+assert_output_contains "$OUT" "ledger committed:"
+[ "$(git -C "$WS" log -1 --format=%s)" = "plan: complete $ID" ] || fail "complete-plan did not auto-commit with its message"
 
-# A new plan and iteration emit exact commit hints and never touch plan.md.
+# A new plan and iteration auto-commit and never touch plan.md.
 make_plan_ready "$WS" "hint probe" dev
 ID2="$READY_PLAN_ID"
 PKG2="$READY_PLAN_PKG"
 OUT="$(bash "$WS/scripts/new-plan.sh" "commit hint probe" 2>&1)"
-assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
-assert_output_contains "$OUT" "commit -m \"plan: open"
+assert_output_contains "$OUT" "ledger committed:"
+NEW_PID="$(printf '%s' "$OUT" | grep -o 'plan:[0-9]*' | head -1 | cut -d: -f2)"
+[ "$(git -C "$WS" log -1 --format=%s)" = "plan: open $NEW_PID" ] || fail "new-plan did not auto-commit: $(git -C "$WS" log -1 --format=%s)"
 bash "$WS/scripts/start-plan.sh" "$ID2" >/dev/null
 BEFORE_HASH="$(python3 "$WS/scripts/plan-check.py" hash "$PKG2/plan.md")"
 OUT="$(bash "$WS/scripts/new-iteration.sh" "$ID2" "hint and notice probe" 2>&1)"
-assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
+assert_output_contains "$OUT" "ledger committed:"
 [ "$(python3 "$WS/scripts/plan-check.py" hash "$PKG2/plan.md")" = "$BEFORE_HASH" ] || fail "new-iteration modified plan.md"
 
 # ============ 3. commit-check: empty staging + --commit mode ============

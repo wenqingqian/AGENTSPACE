@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Create a new iteration: allocate global index, create iteration_NNNN/{readme.md, data/},
+# Create a new iteration: allocate global index, create iteration_NNNN/readme.md,
 # flip latest symlink, insert a row in the iterations.md In progress table, append to iterations/index.md,
 # and append a reference to the parent plan package's progress.md "Related iterations" section.
 # Each iteration belongs to exactly one plan (plan-id required).
 # Usage: new-iteration.sh <plan-id> "iteration content"
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
+
+AS_STRIP_ARGS=()
+for _a in "$@"; do
+  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+done
+set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
+unset AS_STRIP_ARGS _a
 
 PLAN_ARG="${1:-}"
 TITLE="${2:-}"
@@ -37,7 +44,7 @@ DATE="$(as_today)"
 CELL="$(as_cell "$TITLE")"
 DIR="iterations/iteration_$ID"
 
-mkdir -p "$AS_ROOT/$DIR/data"
+mkdir -p "$AS_ROOT/$DIR"
 PH_ID="$ID" PH_PLAN_ID="$PLAN_ID" PH_TITLE="$TITLE" PH_DATE="$DATE" \
   as_fill_template "$AS_ROOT/templates/iteration-readme.md" "$AS_ROOT/$DIR/readme.md"
 
@@ -80,5 +87,5 @@ as_append_to_section "$PLAN_PKG/progress.md" "$SEC_RELATED" "$ENTRY"
 echo "appended Related iterations → $PLAN_PKG/progress.md"
 
 echo "iteration_$ID created (plan:$PLAN_ID) → $DIR/"
-echo "Next: update readme goal/change-summary; place experiment output in $DIR/data/"
-as_commit_hint "iteration: open $ID (plan:$PLAN_ID)" iterations.md iterations/index.md "$DIR" "${PLAN_PKG#$AS_ROOT/}/progress.md"
+echo "Next: fill Goal and Code changes in $DIR/readme.md; keep daily state in ${PLAN_PKG#$AS_ROOT/}/progress.md; run artifacts go in ${PLAN_PKG#$AS_ROOT/}/content/runs/r<N>/"
+as_commit_transition "iteration: open $ID (plan:$PLAN_ID)" iterations.md iterations/index.md "$DIR" "${PLAN_PKG#$AS_ROOT/}/progress.md"

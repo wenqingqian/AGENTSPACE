@@ -4,6 +4,13 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
+AS_STRIP_ARGS=()
+for _a in "$@"; do
+  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+done
+set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
+unset AS_STRIP_ARGS _a
+
 ID="$(as_norm_id "${1:-}")"
 DOC="${2:-}"
 case "$DOC" in design|research|report) ;; *) as_die "Usage: add-plan-doc.sh <id> <design|research|report>" ;; esac
@@ -30,4 +37,4 @@ esac
 PH_ID="$ID" PH_DATE="$(as_today)" as_fill_template "$AS_ROOT/templates/$TEMPLATE" "$TARGET"
 
 echo "$DOC.md added → ${PKG#$AS_ROOT/}/$DOC.md"
-as_commit_hint "plan: add $DOC to $ID" "${PKG#$AS_ROOT/}/$DOC.md"
+as_commit_transition "plan: add $DOC to $ID" "${PKG#$AS_ROOT/}/$DOC.md"

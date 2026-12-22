@@ -13,6 +13,7 @@ while [ $# -gt 0 ]; do
     --section) [ $# -ge 2 ] || as_die "--section needs a heading"; SECTION="$2"; shift 2 ;;
     --instruction) [ $# -ge 2 ] || as_die "--instruction needs text"; INSTRUCTION="$2"; shift 2 ;;
     --content-file) [ $# -ge 2 ] || as_die "--content-file needs a path"; CONTENT_FILE="$2"; shift 2 ;;
+    --no-commit) AS_NO_COMMIT=1; shift ;;
     *) as_die "unknown argument: $1" ;;
   esac
 done
@@ -72,4 +73,4 @@ rm -f "$BACKUP_PLAN"
 as_set_row_cells "$AS_ROOT/plan/index.md" "$ID" "plan/index.md row missing plan:$ID" "9=$AFTER"
 
 echo "plan:$ID revised section '$SECTION': ${BEFORE:0:12} → ${AFTER:0:12}"
-as_commit_hint "plan: revise $ID" plan/index.md "$PKG/plan.md" "$PKG/revisions.md"
+as_commit_transition "plan: revise $ID" plan/index.md "${PKG#$AS_ROOT/}/plan.md" "${PKG#$AS_ROOT/}/revisions.md"

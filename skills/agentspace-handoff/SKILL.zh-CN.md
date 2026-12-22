@@ -22,7 +22,7 @@ handoff 是给下一个会话用的**分层上下文检查点**: 结构化摘要
 ## 2. Produce 流程
 
 1. **确定 root(内部)。** 在项目根运行。本 skill 旁的 `scripts/handoff.sh` 在存在 `./AGENTSPACE` 时默认用它, 否则用 `./.handoff`。不要为了 handoff 新建工作区。
-2. **先更新常驻状态(AGENTSPACE 模式)。** 刷新进行中 iteration readme 的 Current state · next steps 与相关 plan 文档, 再运行 `AGENTSPACE/scripts/status.sh` 取快照。standalone 模式改为记录 `git status`、`git log -1` 与相关环境事实。
+2. **先更新常驻状态(AGENTSPACE 模式)。** 刷新当前计划的 `progress.md` Current state 与进行中迭代 readme 的 Goal / Code changes, 再运行 `AGENTSPACE/scripts/status.sh` 取快照。standalone 模式改为记录 `git status`、`git log -1` 与相关环境事实。
 3. **语义命名**——名字是下个会话“看名字就能想起来”的依据。绝不用 `xxx-2`/`xxx-3`, 冲突直接拒绝。从会话主题提炼; 只有在最后关头才用 `session-<时间戳>` 兜底。
 4. **生成草稿(内部执行; 用户不会输入这些命令):**
    ```bash

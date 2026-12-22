@@ -5,6 +5,13 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 
+AS_STRIP_ARGS=()
+for _a in "$@"; do
+  if [ "$_a" = "--no-commit" ]; then AS_NO_COMMIT=1; else AS_STRIP_ARGS+=("$_a"); fi
+done
+set -- ${AS_STRIP_ARGS[@]+"${AS_STRIP_ARGS[@]}"}
+unset AS_STRIP_ARGS _a
+
 ID="$(as_norm_id "${1:-}")"
 STATUS_ARG="${2:-}"
 RESULT="${3:-}"
@@ -53,6 +60,7 @@ python3 "$TOOL" set-progress "$PKG/progress.md" "$STATUS_ARG" "$DATE"
 as_append_to_section "$PKG/progress.md" "Log" "- $DATE closed ($STATUS_ARG): $RESULT_LOG"
 
 BASE="$(basename "$PKG")"
+TODO_REL="plan/todo/$BASE"
 DONE_REL="plan/done/$BASE"
 mv "$PKG" "$AS_ROOT/$DONE_REL"
 DONE_LINK="$DONE_REL/plan.md"
@@ -70,4 +78,4 @@ if [ -f "$AS_ROOT/notes.md" ]; then
 else
   echo "Note: light workspace has no notes module — run /agentspace-update to expand."
 fi
-as_commit_hint "plan: complete $ID" plan.md plan/index.md "$DONE_REL"
+as_commit_transition "plan: complete $ID" plan.md plan/index.md "$TODO_REL" "$DONE_REL"

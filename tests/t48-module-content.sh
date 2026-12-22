@@ -145,7 +145,7 @@ after="$(md5 -q "$WS/register.md" 2>/dev/null || md5sum "$WS/register.md" | cut 
 [ "$before" = "$after" ] || fail "--dry-run wrote to register.md"
 rm -f "$WS/utils/plot.py"
 gc add -A >/dev/null && gc commit -qm "utils enabled" >/dev/null
-HINT="$(bash "$WS/scripts/optional-module.sh" disable utils 2>&1)" || fail "disable utils: $HINT"
+HINT="$(bash "$WS/scripts/optional-module.sh" disable utils --no-commit 2>&1)" || fail "disable utils: $HINT"
 # the [MUST] hint must survive the removal (git add -A <entry>), never name a
 # path that no longer exists without -A
 CMD="$(printf '%s\n' "$HINT" | sed -n 's/^  \(git .*\) && git .*commit .*$/\1/p')"

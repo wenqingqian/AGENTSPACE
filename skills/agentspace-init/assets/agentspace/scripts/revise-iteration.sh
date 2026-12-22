@@ -29,6 +29,7 @@ while [ "$#" -gt 0 ]; do
     --result)  [ $# -ge 2 ] || as_die "--result needs a value"; RESULT="$2"; HAVE_RESULT=1; shift 2 ;;
     --evidence)[ $# -ge 2 ] || as_die "--evidence needs a value"; EVIDENCE="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
+    --no-commit) AS_NO_COMMIT=1; shift ;;
     -h|--help) as_die "Usage: revise-iteration.sh <id> [--summary \"…\"] [--result \"…\"] --evidence <source> [--dry-run]" ;;
     *) [ -z "$ID" ] || as_die "unknown argument: $1"; ID="$1"; shift ;;
   esac
@@ -119,4 +120,4 @@ else
 fi
 
 echo "revised iteration_$ID: $CHANGE"
-as_commit_hint "iteration: revise $ID" iterations.md iterations/index.md "iterations/iteration_$ID/readme.md"
+as_commit_transition "iteration: revise $ID" iterations.md iterations/index.md "iterations/iteration_$ID/readme.md"

@@ -22,7 +22,7 @@ assert_output_contains "$OUT" "dirty 1 file(s)"
 rm -f scratch.txt
 
 # --- 2) dirty owner grouping ----------------------------------------------
-OUT_PLAN="$(bash scripts/new-plan.sh "owner probe")"
+OUT_PLAN="$(bash scripts/new-plan.sh "owner probe" --no-commit)"
 PID="$(printf '%s' "$OUT_PLAN" | grep -o 'plan:[0-9]*' | head -1 | cut -d: -f2)"
 [ -n "$PID" ] || fail "new-plan produced no id"
 OUT="$(bash scripts/doctor.sh 2>&1 || true)"
@@ -74,12 +74,12 @@ OUT_REFUSE="$(bash scripts/complete-plan.sh "$CPID" done "must refuse" 2>&1 || t
 assert_output_contains "$OUT_REFUSE" "still has 1 iteration(s) in progress"
 bash scripts/close-iteration.sh "$IID" "child gate closed" >/dev/null
 OUT="$(bash scripts/complete-plan.sh "$CPID" done "child gate complete")"
-assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
+assert_output_contains "$OUT" "ledger committed:"
 
 # --- 6) register-module carries the milestone hint -------------------------
 OUT="$(bash scripts/register-module.sh probe-mod "probe module")"
-assert_output_contains "$OUT" "Next [MUST]: ledger-commit now"
-assert_output_contains "$OUT" 'commit -m "module: register probe-mod"'
+assert_output_contains "$OUT" "ledger committed:"
+[ "$(git -C "$WS" log -1 --format=%s)" = "module: register probe-mod" ] || fail "register-module did not auto-commit"
 
 rm -rf "$SB"
 echo "PASS t57"

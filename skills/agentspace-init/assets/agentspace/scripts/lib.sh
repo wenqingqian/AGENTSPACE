@@ -80,8 +80,6 @@ readonly AS_LOCK_STALE_HOURS
 # constants remain as the doctor [5] template-drift anchors.
 # Template-drift anchor for doctor [5] only (gates use as_section_filled since v1.5.1). Template: iteration-readme.md "Result"
 readonly RESULT_PH_ITER="<!-- metrics / conclusion; required before closing the iteration -->"
-# Warning: doctor flags in-progress readmes while present. Template: iteration-readme.md "Current state · next steps"
-readonly RESUME_PH_ITER="<!-- session-resume block:"
 as_die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 # Workspace edition from the light init's `## agentspace edition` block;
@@ -783,7 +781,7 @@ as_slug_of() {
   local title="$1" noun="$2" slug slug_re
   command -v python3 >/dev/null 2>&1 \
     || as_die "$noun creation needs python3 (CJK-aware title truncation) — install it or create the $noun manually"
-  slug="$(printf '%s' "$title" | tr '\n\r\t' '   ' | tr -s ' ' | tr ' ' '-' | tr -d '/\\?*":<>|()[]#!' | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 python3 -c "import sys; s=sys.stdin.read().strip(); print(s[:40])")"
+  slug="$(printf '%s' "$title" | tr '\n\r\t' '   ' | tr -s ' ' | tr ' ' '-' | tr -d '/\\?*":<>|()[]#!' | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 python3 -c "import sys; s=sys.stdin.read().strip(); print(s[:40].strip('-'))")"
   slug_re='^[a-z0-9]+(-[a-z0-9]+)*$'
   [[ "$slug" =~ $slug_re ]] \
     || as_die "$noun slug not allowed: \"${slug:-<empty>}\" (generated from title \"$title\") — $noun filenames accept lowercase english words, digits and single hyphens only; retry with a lowercase english title (words joined by hyphens)"
@@ -1172,7 +1170,64 @@ as_section_filled() {
 as_commit_hint() {
   local msg="$1"; shift
   echo "Next [MUST]: ledger-commit now (content work above rides the same commit) —"
-  echo "  git -C \"$AS_ROOT\" add $* && git -C \"$AS_ROOT\" commit -m \"$msg\""
+  echo "  git -C \"$AS_ROOT\" add -A -- $* && git -C \"$AS_ROOT\" commit -m \"$msg\" -- $*"
+}
+
+# State-transition ledger commit: commit only the transition's own paths inside
+# the ledger's own git repository, leaving unrelated staged or unstaged edits
+# (notes, env.md, agent notes in progress files outside the given paths) alone.
+# A pathspec commit (`git commit -- <paths>`) also records directory moves when
+# both the old and new relative paths are passed and staged via `git add -A --`.
+# Opt out per call with AS_NO_COMMIT=1 (set by a script's --no-commit flag) or
+# globally with AGENTSPACE_NO_AUTO_COMMIT=1. Without a ledger-owned .git or when
+# staging/committing fails, fall back to printing the manual commit hint without
+# failing the transition that already applied its state changes.
+# Usage: as_commit_transition <commit-message> <workspace-relative-path>...
+as_commit_transition() {
+  local msg="$1" p top sha
+  shift
+  if [ "${AS_NO_COMMIT:-0}" = "1" ] || [ "${AGENTSPACE_NO_AUTO_COMMIT:-0}" = "1" ]; then
+    as_commit_hint "$msg" "$@"
+    return 0
+  fi
+  if [ ! -e "$AS_ROOT/.git" ] || ! command -v git >/dev/null 2>&1; then
+    as_commit_hint "$msg" "$@"
+    return 0
+  fi
+  top="$(git -C "$AS_ROOT" rev-parse --show-toplevel 2>/dev/null || true)"
+  if [ -z "$top" ] || [ "$top" != "$AS_ROOT" ]; then
+    as_commit_hint "$msg" "$@"
+    return 0
+  fi
+  local -a filtered=()
+  for p in "$@"; do
+    p="${p#"$AS_ROOT"/}"
+    if [ -e "$AS_ROOT/$p" ] \
+      || [ -n "$(git -C "$AS_ROOT" ls-files -- "$p" 2>/dev/null || true)" ] \
+      || [ -n "$(git -C "$AS_ROOT" ls-tree --name-only HEAD -- "$p" 2>/dev/null || true)" ]; then
+      filtered+=("$p")
+    fi
+  done
+  if [ "${#filtered[@]}" -eq 0 ]; then
+    echo "ledger: no commitable paths for this transition"
+    return 0
+  fi
+  if ! git -C "$AS_ROOT" add -A -- "${filtered[@]}" 2>/dev/null; then
+    echo "warning: could not stage transition paths — commit manually:" >&2
+    as_commit_hint "$msg" "$@"
+    return 0
+  fi
+  if git -C "$AS_ROOT" diff --quiet HEAD -- "${filtered[@]}" 2>/dev/null; then
+    echo "ledger: no changes at transition paths to commit"
+    return 0
+  fi
+  if git -C "$AS_ROOT" commit -q -m "$msg" -- "${filtered[@]}" 2>/dev/null; then
+    sha="$(git -C "$AS_ROOT" rev-parse --short HEAD 2>/dev/null || true)"
+    echo "ledger committed: ${sha:-committed} $msg"
+  else
+    echo "warning: ledger auto-commit failed — commit manually:" >&2
+    as_commit_hint "$msg" "$@"
+  fi
 }
 
 # Fill template placeholders {{ID}} {{TITLE}} {{DATE}} {{PLAN_ID}} {{NAME}} {{PURPOSE}}

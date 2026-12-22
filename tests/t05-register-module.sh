@@ -28,7 +28,7 @@ assert_fails bash "$WS/scripts/register-module.sh" "viz extra" "space"
 
 # workspace still consistent (milestone commit first — wrap-up protocol)
 git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: register-module milestone" >/dev/null 2>&1
+git -C "$WS" commit -qm "test: register-module milestone" >/dev/null 2>&1 || true
 assert_ok bash "$WS/scripts/doctor.sh"
 
 rm -rf "$SB"

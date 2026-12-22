@@ -51,10 +51,10 @@ AGENTSPACE/scripts/new-iteration.sh <plan-id> "This iteration's content"
 AGENTSPACE/scripts/close-iteration.sh <id> "One-line result"
 ```
 
-Keep the readme Current state and Run log current. Save key host diffs under `iteration_NNNN/data/`; put run artifacts under `data/runs/r<N>/`.
+Keep `progress.md` Current state and tasks current (the single daily status surface). Iteration readme holds Goal, Code changes, host SHAs and Result; diffs replay via `git diff <start>..<end>` (never save patches in gitignored `data/`). Put run artifacts under the plan's `content/runs/r<N>/` (register the `content/runs/r<N>/` bundle in `content_index.md`). Transition scripts auto-commit their own ledger paths; pass `--no-commit` to skip.
 
 - **[MUST] Correct non-contract facts on discovery** — fix contradicted facts in `progress.md`, iterations or notes with evidence in the session. `plan.md` is always report-only to the agent; script-managed tables are corrected with their scripts.
-- **[MUST] Wrap up with a milestone commit** — stage only changed paths in `AGENTSPACE/`. Commit types: `plan`, `iteration`, `notes`, `env`, `data`, `utils`, `register`, `docs`. Doctor is explicit-only.
+- **[MUST] Wrap up** — update `progress.md` Current state and commit remaining agent-edited `AGENTSPACE/` files by path (scripts already committed transition paths). Commit types: `plan`, `iteration`, `notes`, `env`, `data`, `utils`, `register`, `docs`. Doctor is explicit-only.
 
 ### Historical search
 

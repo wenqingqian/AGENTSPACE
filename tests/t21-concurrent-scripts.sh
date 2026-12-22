@@ -49,16 +49,15 @@ n_iindex="$(grep -cE '^\| 00[0-9]+ ' "$WS/iterations/index.md")"
 # latest symlink must resolve into a real iteration dir
 [ -d "$WS/iterations/latest" ] || fail "latest symlink broken after concurrent creation"
 
-# --- structural integrity after the storm: the ONLY allowed doctor issues are
-# the untouched-readme placeholder notes ([3] resume block) — one per storm-
-# created iteration. Anything else (lost rows, dupes, broken links) fails. ---
-git -C "$WS" add -A >/dev/null 2>&1
-git -C "$WS" commit -qm "test: t21 concurrency storm" >/dev/null 2>&1
+# --- structural integrity after the storm: auto-commit serializes git writes,
+# leaving a clean tree and zero doctor issues (daily state lives in progress.md,
+# so untouched iteration readmes carry no resume-placeholder warning). ---
+git -C "$WS" add -A >/dev/null 2>&1 || true
+git -C "$WS" commit -qm "test: t21 concurrency storm" >/dev/null 2>&1 || true
+[ -z "$(git -C "$WS" status --porcelain)" ] || fail "concurrent storm left uncommitted ledger changes: $(git -C "$WS" status --porcelain)"
 OUT="$(bash "$WS/scripts/doctor.sh" || true)"
 printf '%s\n' "$OUT" | grep -q "== Done:" || fail "doctor did not run to completion: $OUT"
-n_issues="$(printf '%s\n' "$OUT" | grep -c '\[issue\]')"
-[ "$n_issues" -eq 6 ] || fail "expected only the 6 untouched-readme placeholder notes, got $n_issues: $OUT"
-printf '%s\n' "$OUT" | grep '\[issue\]' | grep -vF "not updated (resume placeholder" \
-  && fail "unexpected structural issue after the storm" || true
+n_issues="$(printf '%s\n' "$OUT" | grep -c '\[issue\]' || true)"
+[ "${n_issues:-0}" -eq 0 ] || fail "expected 0 doctor issues after storm, got $n_issues: $OUT"
 
 echo "t21 PASS: concurrent new-plan/new-iteration — unique ids, zero lost rows"

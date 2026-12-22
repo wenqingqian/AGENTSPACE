@@ -22,7 +22,7 @@ Proceed ONLY when the user explicitly executes `/agentspace-handoff-produce` or 
 ## 2. Produce flow
 
 1. **Pick the root (internal).** Run from the project root. The skill wrapper (`scripts/handoff.sh` next to this skill) defaults to `./AGENTSPACE` when present, otherwise `./.handoff`. Never create a workspace for this.
-2. **Update persistent state first (AGENTSPACE mode).** Refresh the in-progress iteration readme's Current state · next steps and any open plan docs, then run `AGENTSPACE/scripts/status.sh` for the snapshot. In standalone mode, capture `git status`, `git log -1` and the relevant environment facts instead.
+2. **Update persistent state first (AGENTSPACE mode).** Refresh the active plan's `progress.md` Current state and the in-progress iteration readme's Goal / Code changes, then run `AGENTSPACE/scripts/status.sh` for the snapshot. In standalone mode, capture `git status`, `git log -1` and the relevant environment facts instead.
 3. **Name it semantically** — the name is how the next session remembers it. Never `xxx-2`/`xxx-3`; conflicts are refused. Derive it from the session topic; use `session-<timestamp>` only as a last resort.
 4. **Produce a draft (internal; the user never types this):**
    ```bash
