@@ -86,7 +86,7 @@ AGENTSPACE/scripts/complete-plan.sh <id> <done|failed|abandoned> "one-line resul
 
 On ZCode, explicit workflows use thin commands: `/agentspace-init`, `/agentspace-init-light`, `/agentspace-update`, `/agentspace-doctor`, `/agentspace-status`, `/agentspace-mode`, `/agentspace-handoff-produce` and `/agentspace-handoff-consume`. Platforms without commands invoke the matching skill by name.
 
-The daily `agentspace` skill is automatic for project work. `agentspace-better-exp` provides experiment-design interrogation for `exp-plan` packages; `agentspace-better-exp-report` guides tracked reports and figures. `agentspace-code-clean` supplies passive hygiene rules and explicit cleanup procedures. `agentspace-parallel` is deprecated and explicit-use only.
+The daily `agentspace` skill is automatic for project work. `agentspace-better-exp` provides experiment-design interrogation for `exp-plan` packages; `agentspace-better-exp-report` guides tracked reports and figures. `agentspace-code-clean` supplies passive hygiene rules and explicit cleanup procedures. Parallel code changes use the host's native worktree capability.
 
 ## Safety and Gates
 
@@ -121,7 +121,6 @@ skills/                           # Portable functional units
 ├── agentspace-mode/              # Mode control
 ├── agentspace-handoff/           # Session handoffs
 ├── agentspace-code-clean/        # Code/comment/commit hygiene
-├── agentspace-parallel/          # Deprecated explicit-use parallel workspaces
 ├── agentspace-better-exp/        # Experiment-design interrogation
 └── agentspace-better-exp-report/ # Experiment report guidance
 tests/ self-test.sh verify-release.sh rehearse-update.sh new-version.sh   # Release tooling
@@ -155,6 +154,9 @@ The plugin ships optional lightweight lifecycle hooks without touching your glob
 ## Release History
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
+
+- **v2.2.0** (2026-12-22)
+  - **Removed** — Deprecated `agentspace-parallel` skill and its workspace coordination script: parallel work now uses your agent host's built-in worktree feature and merges back as one squashed commit per repository. Parallel-specific manual lock-directory rules are gone from workspace rules (scripts still handle their own internal locking automatically).
 
 - **v2.1.3** (2026-12-22)
   - **Added** — Workspace rule files in `AGENTSPACE/rule/`: detailed module procedures and Chinese communication rules now live in five rule files generated inside the workspace at initialization and refreshed automatically on updates.

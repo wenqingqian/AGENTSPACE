@@ -23,7 +23,7 @@ handoff/handoff_*.md
 handoff/.drafts/
 handoff/archive/
 
-# ---- parallel workspace table (runtime data; maintained by scripts/parallel-workspace.sh, never committed) ----
+# ---- legacy local parallel workspace table (kept ignored so old local files never dirty git) ----
 .agentspace-parallel-workspace.txt
 
 # ---- agentspace user region (copied verbatim on update) ----

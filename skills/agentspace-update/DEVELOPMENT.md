@@ -206,7 +206,7 @@ Any mismatch means a rule exists in one language only — fix before release.
 
 ## Deprecated components
 
-- `agentspace-parallel` (since v1.7.0): kept, not removed, **fix-only** — no new features and no new primitives. Parallel plans default to the host's native worktree feature. The skill is used only on explicit user request, or on a once-per-session proposal the user confirms (see the skill's deprecation gate). Its tests (t21–t25, t31, t38) and `scripts/parallel-workspace.sh` stay in the tree and in the release gates. Removal is a deliberate decision for a future major version — never a drive-by deletion.
+- `agentspace-parallel` (v1.7.0–v2.1.x) was removed in v2.2.0 together with its workspace `scripts/parallel-workspace.sh` and collaboration table file. Parallel code changes now use only the host's native worktree feature and one squash commit per repo per plan. Lock concurrency (`t08`, `t21`), native worktree doctor/status checks (`t22`, `t23`, `t24`, `t25`) and worktree commit-gate tests (`t38-claim-worktree-gate.sh`) remain in the suite.
 
 ## Release pipeline (MUST)
 

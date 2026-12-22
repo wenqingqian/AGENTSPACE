@@ -4,8 +4,7 @@
 # from the description) in skills/SKILL-TAXONOMY.md; active descriptions start
 # with the explicit-only prefix and fit 256 chars; passive descriptions carry
 # the auto-trigger context and fit 1024; command wrappers stay thin; the
-# deprecated parallel description carries no generic trigger; the listings fit
-# the total budgets.
+# listings fit the total budgets.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -27,14 +26,11 @@ if not classes:
     raise SystemExit("FAIL: no class rows in skills/SKILL-TAXONOMY.md")
 
 PREFIX = {".md": "Explicit-only:", ".zh-CN.md": "仅显式:"}
-# The xskills active template: fixed opening + one identity line. The
-# deprecated parallel skill is the deliberate exception (minimal label).
+# The xskills active template: fixed opening + one identity line.
 OPENING = {
     ".md": "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords",
     ".zh-CN.md": "仅显式: 仅在用户显式指名该 skill 或其关键词",
 }
-PARALLEL_BANNED = ("work on two plans", "parallel development", "parallel plans",
-                   "并行启动", "同时做第二个", "set up a parallel workspace")
 
 
 def description(path):
@@ -66,19 +62,10 @@ for suffix in (".md", ".zh-CN.md"):
             errors.append(f"{name}{suffix} description {len(text)} > {limit} ({cls})")
         if cls == "active" and not text.startswith(PREFIX[suffix]):
             errors.append(f"{name}{suffix} active description must start with {PREFIX[suffix]!r}")
-        if cls == "active" and name != "agentspace-parallel" and not text.startswith(OPENING[suffix]):
+        if cls == "active" and not text.startswith(OPENING[suffix]):
             errors.append(f"{name}{suffix} active description must use the fixed opening {OPENING[suffix]!r}")
         if cls == "passive" and text.startswith(PREFIX[suffix]):
             errors.append(f"{name}{suffix} passive description must be auto-trigger text, not an explicit-only label")
-        if name == "agentspace-parallel":
-            low = text.lower()
-            if "deprecated" not in low and "已弃用" not in low:
-                errors.append(f"{name}{suffix} description does not say deprecated")
-            if "forbidden" not in low and "禁止" not in low:
-                errors.append(f"{name}{suffix} description does not say it is forbidden to use")
-            for phrase in PARALLEL_BANNED:
-                if phrase in low:
-                    errors.append(f"{name}{suffix} description carries generic trigger '{phrase}'")
     if total > 6000:
         errors.append(f"skill descriptions{suffix} total {total} > 6000")
 

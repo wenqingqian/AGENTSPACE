@@ -180,10 +180,6 @@
       "type": "script",
       "managedBy": "plugin"
     },
-    "scripts/parallel-workspace.sh": {
-      "type": "script",
-      "managedBy": "plugin"
-    },
     "scripts/plan-check.py": {
       "type": "script",
       "managedBy": "plugin"
@@ -455,5 +451,5 @@
     "data",
     "utils"
   ],
-  "version": "2.1.3"
+  "version": "2.2.0"
 }

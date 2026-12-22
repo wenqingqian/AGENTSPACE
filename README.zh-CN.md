@@ -110,7 +110,6 @@ skills/
 ├── agentspace-mode/
 ├── agentspace-handoff/
 ├── agentspace-code-clean/
-├── agentspace-parallel/
 ├── agentspace-better-exp/
 └── agentspace-better-exp-report/
 tests/ self-test.sh verify-release.sh rehearse-update.sh new-version.sh
@@ -144,6 +143,9 @@ benchmark/
 ## 版本历史
 
 以下条目聚焦**用户可感知的变化**：新模块/命令/skill 的增减、工作区使用方式与协作规则的调整。内部脚本、哈希校验与后台调度细节均不展开，仅归为「后台机制优化」；各版本完整变更与迁移步骤见对应的 `CHANGELOG.md`。
+
+- **v2.2.0**（2026-12-22）
+  - **移除** — 已弃用的 `agentspace-parallel` skill 及其配套的工作区协作脚本：并行开发统一使用宿主 agent 自带的原生 worktree 功能，合并时每个代码仓库压成一个提交；工作区规则里不再保留手动创建锁目录的旧约定（脚本内部的并发锁仍由脚本自动处理）。
 
 - **v2.1.3**（2026-12-22）
   - **新增** — 工作区规则文件 `AGENTSPACE/rule/`：各模块详细操作规则和中文沟通规则放在五个规则文件里，初始化时直接生成在台账目录内，后续升级自动刷新。

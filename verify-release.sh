@@ -482,10 +482,7 @@ for pair in "skills/agentspace-update|Light workspace detection and expansion|li
             "skills/agentspace-code-clean|rewrite the comment/code line so it describes the change itself|改写该注释/代码行, 使其描述改动本身" \
             "skills/agentspace-code-clean|read CLEANUP.md in this skill directory|阅读本 skill 目录内的 CLEANUP.md" \
             "skills/agentspace-code-clean|MUST carry no machine fingerprints or secrets|MUST 无机器指纹与秘密" \
-            "skills/agentspace-better-exp|enrollment always requires explicit user confirmation, never automatic|登记必须经用户显式确认, 绝不自动进行" \
-            "skills/agentspace-parallel|propose it once with the reason and wait for the user's confirmation|附理由提议一次并等待用户确认" \
-            "skills/agentspace-parallel|that is the default for running parallel plans|跑并行 plan 的默认方式" \
-            "skills/agentspace-parallel|does NOT qualify|的请求不算"; do
+            "skills/agentspace-better-exp|enrollment always requires explicit user confirmation, never automatic|登记必须经用户显式确认, 绝不自动进行"; do
   skill="${pair%%|*}"; rest="${pair#*|}"
   en="${rest%%|*}"; zh="${rest#*|}"
   grep -Fq -- "$en" "$ROOT/$skill/SKILL.md" || {
@@ -584,20 +581,17 @@ DESC_OUT="$(python3 - "$ROOT" <<'EOF'
 import glob, os, re, sys
 root = sys.argv[1]
 ACTIVE = {"agentspace-init", "agentspace-init-light", "agentspace-update", "agentspace-doctor",
-          "agentspace-status", "agentspace-mode", "agentspace-handoff", "agentspace-parallel"}
+          "agentspace-status", "agentspace-mode", "agentspace-handoff"}
 PASSIVE = {"agentspace", "agentspace-better-exp",
            "agentspace-better-exp-report", "agentspace-code-clean"}
 CLASS_OF = {name: "active" for name in ACTIVE}
 CLASS_OF.update({name: "passive" for name in PASSIVE})
 ACTIVE_PREFIX = {".md": "Explicit-only:", ".zh-CN.md": "仅显式:"}
-# The xskills active template: a fixed opening, then one identity line. The
-# deprecated parallel skill is the deliberate exception (minimal label).
+# The xskills active template: a fixed opening, then one identity line.
 ACTIVE_OPENING = {
     ".md": "Explicit-only: invoked ONLY when the user explicitly requests this skill by name or its keywords",
     ".zh-CN.md": "仅显式: 仅在用户显式指名该 skill 或其关键词",
 }
-PARALLEL_BANNED = ("work on two plans", "parallel development", "parallel plans",
-                   "并行启动", "同时做第二个", "set up a parallel workspace")
 taxonomy = ""
 tax_path = f"{root}/skills/SKILL-TAXONOMY.md"
 if os.path.exists(tax_path):
@@ -629,21 +623,12 @@ def check_tree(suffix, limit):
         prefix = ACTIVE_PREFIX[suffix]
         if cls == "active" and not text.startswith(prefix):
             print(f"{name}{suffix} is active but its description does not start with {prefix!r}")
-        if cls == "active" and name != "agentspace-parallel" and not text.startswith(ACTIVE_OPENING[suffix]):
+        if cls == "active" and not text.startswith(ACTIVE_OPENING[suffix]):
             print(f"{name}{suffix} active description must use the fixed opening {ACTIVE_OPENING[suffix]!r}")
         if cls == "passive" and text.startswith(prefix):
             print(f"{name}{suffix} is passive — its description must be auto-trigger text, not an explicit-only label")
         if f"| `{name}` | `{cls}` |" not in taxonomy:
             print(f"{name} is not listed as {cls} in skills/SKILL-TAXONOMY.md")
-        if name == "agentspace-parallel":
-            low = text.lower()
-            if "deprecated" not in low and "已弃用" not in low:
-                print(f"{name}{suffix} description does not say it is deprecated")
-            if "forbidden" not in low and "禁止" not in low:
-                print(f"{name}{suffix} description does not say it is forbidden to use")
-            for phrase in PARALLEL_BANNED:
-                if phrase in low:
-                    print(f"{name}{suffix} description carries the generic trigger '{phrase}' — deprecated skills must stay explicit-only")
     if total > limit:
         print(f"skill descriptions{suffix} total {total} chars > {limit} (every session carries the listing)")
 
@@ -721,9 +706,8 @@ fi
 # step 8a replaces .gitignore wholesale, so the assets pairing is the only thing
 # standing between a user workspace and a `git add -A` that sweeps run-state or
 # full experiment output into the ledger repo:
-# (a) the collaboration-table script writes WS_FILE="$AS_ROOT/<name>" into the
-#     ledger dir — the filename is parsed from the script itself so a rename
-#     flips this check red instead of silently passing;
+# Contracts checked here:
+# (a) plan/*/*/content/runs/ local-only run artifact rules must be present;
 # (b) plan/*/*/content/runs/ holds local-only plan outputs — a missing ignore
 #     rule lets the next milestone commit absorb
 #     every experiment log into the ledger's git history;
@@ -732,16 +716,6 @@ fi
 #     user's own rules on, and it is parsed from update-lib.sh so a marker
 #     rename in either file flips this check red instead of silently passing.
 echo "[13] assets gitignore contracts"
-if [ -f "$ASSETS/scripts/parallel-workspace.sh" ]; then
-  ws_data="$(sed -n 's/^WS_FILE="\$AS_ROOT\/\([^"]*\)"$/\1/p' "$ASSETS/scripts/parallel-workspace.sh")"
-  if [ -z "$ws_data" ]; then
-    echo "  [issue] cannot read WS_FILE from assets/scripts/parallel-workspace.sh"
-    issues=$((issues+1))
-  elif ! grep -Fq "$ws_data" "$ASSETS/.gitignore"; then
-    echo "  [issue] assets/.gitignore misses the parallel-workspace data file: $ws_data"
-    issues=$((issues+1))
-  fi
-fi
 if [ ! -f "$ROOT/skills/agentspace-update/scripts/update-lib.sh" ]; then
   echo "  [issue] skills/agentspace-update/scripts/update-lib.sh not found"
   issues=$((issues+1))

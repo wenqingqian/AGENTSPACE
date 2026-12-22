@@ -18,7 +18,7 @@ AGENTSPACE 是一个跨平台插件, 面向实验/迭代型项目提供基于文
 ## Host Repositories
 
 - 插件源码仓库(宿主 git 仓库)关键路径:
-  - `skills/` — 各 skill 目录(含已弃用仅保留修复的 `agentspace-parallel`); 工作区资产在 `skills/agentspace-init/assets/agentspace/`
+  - `skills/` — 各 skill 目录; 工作区资产在 `skills/agentspace-init/assets/agentspace/`
   - `commands/` — `/agentspace-*` 斜杠命令入口; `.zcode-plugin/`、`.codex-plugin/`、`kimi.plugin.json` — 三平台插件清单; `marketplace.json`、`icons/` — 市场清单与图标
   - `README.md` / `README.zh-CN.md` — 用户文档; `skills/agentspace-update/DEVELOPMENT.md` — 贡献者指南
 - 关系: `AGENTSPACE/` 是独立 git 台账仓库; 插件代码在宿主仓库, 台账只管理开发状态与索引。
@@ -95,7 +95,7 @@ Rule levels: `[MUST]` violate = damage/irreversible · `[SHOULD]` best practice 
 - **[MUST] Template discipline**: use plugin templates and allow-listed docs only — never invent root Markdown files, headings, columns, statuses, categories or policies.
 - **[MUST] Correct historical errors on discovery**: fix contradicted facts in non-contract records in the same session with evidence (`evidence:` path/SHA). `plan.md` is always report-only to the agent. Milestone-commit; no closing gate.
 - **[MUST] Commit gate**: pass `scripts/commit-check.sh` before `git commit` in a registered repo (unregistered repo registered first with confirmation).
-- **[MUST] Parallel work**: parallel plans default to the host agent's native worktree feature. The agentspace-parallel skill (PR-like local lanes) is deprecated — kept, fix-only — and explicit-use only. A worktree does not carry `AGENTSPACE/`: call scripts and commit gate through the project root that holds it. Merge back as one squash commit per repo per plan after absorbing mainline and retesting; coordinate writes via `.locks/` and `as_lock`.
+- **[MUST] Parallel work**: parallel plans use the host agent's native worktree feature (embedded host repo: put `worktrees/` in its `.gitignore` first). A worktree does not carry `AGENTSPACE/`: call scripts and the commit gate through the project root that holds it. Merge back as one squash commit per repo per plan after absorbing mainline and retesting.
 - **[MUST] Wrap-up**: update active `progress.md` Current state (next steps in bullets) and commit remaining agent-edited ledger files by path. Doctor is not a fixed step (explicit `/agentspace-doctor` only).
 - **[MUST] On script errors**: never hand-edit script-managed tables; report and propose `/agentspace-doctor` after user agreement (one-time manual fix only with explicit user confirmation).
 - **[MUST] Guard the user rules**: User Rules entries change only with explicit confirmation.
