@@ -276,12 +276,7 @@ ws_withdraw_msgs() {
 # then clear the trap so an interrupt mid-sleep has no lock side effects. The
 # single lock is re-acquired with as_lock afterwards.
 ws_unlock_for_wait() {
-  rm -rf "${AS_TMPDIR:-}" 2>/dev/null || true
-  if [ "$(cat "$AS_ROOT/.scripts.lock/pid" 2>/dev/null || true)" = "$$" ]; then
-    rm -rf "$AS_ROOT/.scripts.lock" 2>/dev/null || true
-  fi
-  trap - EXIT
-  unset AS_TMPDIR
+  as_unlock
 }
 
 ws_print_inbox() {  # <id> <reason-label>

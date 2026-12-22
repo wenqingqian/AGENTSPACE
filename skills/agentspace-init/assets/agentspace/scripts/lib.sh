@@ -1336,88 +1336,148 @@ as_append_to_section() {
 }
 
 # ---- Concurrency lock + temp cleanup ----
-# mkdir-based spinlock called by the write scripts.
-# Also creates $AS_TMPDIR and installs an EXIT trap to clean both.
-# Stale-lock recovery: a SIGKILLed writer leaves the lock behind and every
-# subsequent writer would spin forever. A lock whose owner PID is dead is
-# stale; a pid-less lock (crash mid-acquire) older than the grace window is
-# treated as stale too. A pid file that is empty / unreadable / non-numeric
-# (crash between mkdir and pid write, or a partial write) also falls back to
-# the mtime grace path — never spin forever on it (fail-open). Liveness is
-# checked with `ps -p PID -o pid=` (empty output = no such process), which
-# answers across users where `kill -0` would fail with EPERM. Two bounds
-# cap the residual risks: a live pid on a lock older than
-# AS_LOCK_STALE_HOURS is a recycled pid, not a writer (the mtime is the
-# acquisition time and never refreshes during a hold) — stale; and the
-# acquire wait itself is capped at AS_LOCK_TIMEOUT_SECONDS, after which the
-# waiter exits non-zero naming the holder pid and lock path instead of
-# spinning forever. Only the wait is capped — a stale takeover runs
-# whenever staleness says so.
+# Workspace writer lock: `.scripts.lock/` directory with a `pid` file, kept
+# for compatibility with tooling and manual inspection. EVERY mutation of
+# `.scripts.lock` — mkdir + pid write, stale verdict + removal + recreate,
+# and owner release — runs inside an OS-level `fcntl.flock` mutex (Python
+# standard library; the kernel releases the lock on process exit even after
+# SIGKILL). Serializing the whole check-and-mutate sequence removes the
+# check-to-`mv` TOCTOU window in which a slow stale-claimer renamed and deleted
+# a successor's freshly created lock directory and let two writers into the
+# critical section together. The mutex file lives inside `.git/` when the
+# ledger has its own `.git` directory (invisible to git status and doctor),
+# falling back to `.scripts-tmp.lock-mutex` in non-git ledgers.
+# Stale rules (unchanged): a lock whose numeric `pid` owner no longer exists is
+# stale (EPERM on signal 0 counts as alive); a live owner on a lock older than
+# AS_LOCK_STALE_HOURS is a recycled pid (stale); a pid-less/empty/non-numeric
+# lock older than 5 minutes is stale (fail-open after crash mid-acquire). Only
+# the recorded owner PID releases `.scripts.lock`.
+
+# _as_lock_mutex_path: resolve the flock mutex file path under $AS_ROOT.
+_as_lock_mutex_path() {
+  if [ -d "$AS_ROOT/.git" ]; then
+    printf '%s\n' "$AS_ROOT/.git/agentspace-lock"
+  else
+    printf '%s\n' "$AS_ROOT/.scripts-tmp.lock-mutex"
+  fi
+}
+
+# _as_lock_step <acquire|release>: run one atomic lock operation under flock.
+# Acquire exits 0 on acquisition, 10 when the lock is held live; release exits
+# 0 always and removes `.scripts.lock` only when its `pid` matches our PID.
+_as_lock_step() {
+  local mode="$1" mutex_path
+  mutex_path="$(_as_lock_mutex_path)"
+  python3 - "$AS_ROOT/.scripts.lock" "$mutex_path" "$$" "$mode" "${AS_LOCK_STALE_HOURS:-6}" <<'PY'
+import fcntl
+import os
+import shutil
+import sys
+import time
+
+lock_dir, mutex_path, my_pid, mode, stale_hours_s = sys.argv[1:6]
+stale_hours = float(stale_hours_s)
+fd = os.open(mutex_path, os.O_CREAT | os.O_RDWR, 0o600)
+try:
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    if mode == "release":
+        pid_path = os.path.join(lock_dir, "pid")
+        try:
+            with open(pid_path, "r", encoding="utf-8") as fh:
+                recorded = fh.read().strip()
+        except OSError:
+            recorded = ""
+        if recorded == my_pid:
+            shutil.rmtree(lock_dir, ignore_errors=True)
+        sys.exit(0)
+
+    for _ in range(2):
+        try:
+            os.mkdir(lock_dir)
+        except FileExistsError:
+            pass
+        else:
+            tmp_pid = os.path.join(lock_dir, "pid.tmp")
+            with open(tmp_pid, "w", encoding="utf-8") as fh:
+                fh.write(my_pid)
+            os.replace(tmp_pid, os.path.join(lock_dir, "pid"))
+            sys.exit(0)
+
+        pid_path = os.path.join(lock_dir, "pid")
+        try:
+            with open(pid_path, "r", encoding="utf-8") as fh:
+                owner = fh.read().strip()
+        except OSError:
+            owner = ""
+        try:
+            dir_mtime = os.path.getmtime(lock_dir)
+        except OSError:
+            # Lock vanished outside flock (manual removal by test/admin):
+            # loop once more under the same flock to claim it.
+            continue
+        now = time.time()
+        stale = False
+        if owner.isdigit():
+            try:
+                os.kill(int(owner), 0)
+                alive = True
+            except ProcessLookupError:
+                alive = False
+            except PermissionError:
+                alive = True
+            if not alive or (now - dir_mtime) > stale_hours * 3600.0:
+                stale = True
+        elif (now - dir_mtime) > 300.0:
+            stale = True
+
+        if not stale:
+            sys.exit(10)
+        shutil.rmtree(lock_dir, ignore_errors=True)
+    sys.exit(10)
+finally:
+    fcntl.flock(fd, fcntl.LOCK_UN)
+    os.close(fd)
+PY
+}
+
+# as_unlock: release $AS_TMPDIR and (when owner) `.scripts.lock`, clearing the
+# EXIT trap. Safe to call twice (idempotent).
+as_unlock() {
+  if [ -n "${AS_TMPDIR:-}" ]; then
+    rm -rf "$AS_TMPDIR" 2>/dev/null || true
+    AS_TMPDIR=""
+  fi
+  if [ "${AS_LOCK_EXTERNAL:-0}" != "1" ]; then
+    _as_lock_step release 2>/dev/null || true
+  fi
+  trap - EXIT
+}
+
+# as_lock: acquire `.scripts.lock` (spinning 0.2s on live holders, bounded by
+# AS_LOCK_TIMEOUT_SECONDS), create $AS_TMPDIR and install the EXIT trap that
+# calls as_unlock.
 as_lock() {
-  local owner stale pidtmp wait_start
-  # A parent transaction may already hold the workspace lock and delegate to a
-  # child workspace script. Re-acquiring would deadlock; the child only needs
-  # its private temp dir and a cleanup trap, never a second lock.
+  local wait_start rc
   if [ "${AS_LOCK_EXTERNAL:-0}" = "1" ]; then
-    AS_TMPDIR="$(mktemp -d "$AS_ROOT/.scripts-tmp.XXXXXXXX")"
-    trap 'rm -rf "$AS_TMPDIR" 2>/dev/null || true' EXIT
+    AS_TMPDIR="$(mktemp -d "$AS_ROOT/.scripts-tmp.XXXXXXXX")" || as_die "as_lock: cannot create temp dir"
+    trap 'as_unlock' EXIT
     return 0
   fi
   wait_start="${SECONDS:-0}"
-  while ! mkdir "$AS_ROOT/.scripts.lock" 2>/dev/null; do
-    owner="$(cat "$AS_ROOT/.scripts.lock/pid" 2>/dev/null || true)"
-    stale=""
-    if [ -n "$owner" ] && [[ "$owner" =~ ^[0-9]+$ ]]; then
-      # parseable owner PID: stale iff the process no longer exists — or,
-      # pid-reuse guard, the process lives but the lock predates the
-      # stale-hours threshold (a lock is never refreshed during a hold)
-      if [ -n "$(ps -p "$owner" -o pid= 2>/dev/null)" ]; then
-        [ -n "$(find "$AS_ROOT/.scripts.lock" -mmin +$((AS_LOCK_STALE_HOURS * 60)) 2>/dev/null | head -1)" ] && stale=1
-      else
-        stale=1
-      fi
-    elif [ -n "$(find "$AS_ROOT/.scripts.lock" -mmin +5 2>/dev/null | head -1)" ]; then
-      # pid file missing / empty / unreadable / non-numeric → mtime grace path
-      stale=1
+  while true; do
+    if _as_lock_step acquire; then
+      break
+    else
+      rc=$?
     fi
-    if [ -n "$stale" ]; then
-      # Atomic claim: mv IS the claim — exactly one waiter wins it; losers
-      # find the source gone, re-loop, and see the new holder's live lock.
-      # Never `rm -rf` the lock in place: a concurrent claimant could then
-      # delete a freshly re-acquired live lock. Unconditional — the acquire
-      # timeout below bounds only waiting on a live holder.
-      if mv "$AS_ROOT/.scripts.lock" "$AS_ROOT/.scripts.lock.stale.$$" 2>/dev/null; then
-        rm -rf "$AS_ROOT/.scripts.lock.stale.$$"
-      fi
-      continue
+    if [ "$rc" -ne 10 ]; then
+      as_die "as_lock: lock helper failed (exit $rc) on $AS_ROOT/.scripts.lock"
     fi
-    # Live-holder wait is bounded: a holder alive this long is a stuck
-    # writer, not a critical section — name it and give up rather than
-    # spin forever.
     if (( ${SECONDS:-0} - wait_start >= AS_LOCK_TIMEOUT_SECONDS )); then
-      as_die "as_lock: timed out after ${AS_LOCK_TIMEOUT_SECONDS}s waiting for $AS_ROOT/.scripts.lock (held by pid ${owner:-unknown})"
+      as_die "as_lock: timed out after ${AS_LOCK_TIMEOUT_SECONDS}s waiting for $AS_ROOT/.scripts.lock"
     fi
     sleep 0.2
   done
-  # Placeholder pid FIRST, written directly (a single tiny write —
-  # effectively atomic in practice, though not guaranteed): between mkdir
-  # success and the trap installation a TERM/KILL would otherwise leave a
-  # pid-less lock. With the pid on disk the next writer liveness-checks
-  # this shell and takes the lock over as stale.
-  printf '%s' "$$" > "$AS_ROOT/.scripts.lock/pid"
-  # Refine the owner PID atomically (tmp + mv) over the placeholder: a
-  # crash mid-write can never leave an empty or half-written pid file.
-  pidtmp="$(mktemp "$AS_ROOT/.scripts.lock/pid.XXXXXXXX")"
-  printf '%s' "$$" > "$pidtmp"
-  mv -f "$pidtmp" "$AS_ROOT/.scripts.lock/pid"
-  AS_TMPDIR="$(mktemp -d "$AS_ROOT/.scripts-tmp.XXXXXXXX")"
-  trap '
-    rm -rf "$AS_TMPDIR" 2>/dev/null || true
-    # Ownership guard: only the recorded owner PID may tear the lock down,
-    # so a process whose lock was legitimately taken over (stale-claim race)
-    # can never delete the new holder live lock on EXIT.
-    if [ "$(cat "$AS_ROOT/.scripts.lock/pid" 2>/dev/null || true)" = "$$" ]; then
-      rm -rf "$AS_ROOT/.scripts.lock" 2>/dev/null || true
-    fi
-  ' EXIT
+  AS_TMPDIR="$(mktemp -d "$AS_ROOT/.scripts-tmp.XXXXXXXX")" || as_die "as_lock: cannot create temp dir"
+  trap 'as_unlock' EXIT
 }
