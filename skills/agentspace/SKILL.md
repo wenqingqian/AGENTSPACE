@@ -18,6 +18,12 @@ Never auto-initialize; only explicit `/agentspace-init` creates a workspace.
 Keep in context: `AGENTSPACE/AGENTS.md`, `AGENTSPACE/env.md`, `AGENTSPACE/iterations.md`. Re-read before a state change or after compaction.
 Recovery: `AGENTS.md` → `env.md` → `iterations.md` → `plan.md` when a plan is involved. Resuming: offer any pending handoff; otherwise read the active plan's `progress.md` Current state.
 
+On-demand module details (read only the file for the module you touch):
+- Plan packages, templates and scripts: [references/plan-packages.md](references/plan-packages.md)
+- Iterations, diffs and code-change anchors: [references/iterations.md](references/iterations.md)
+- env / data / utils, notes, register and handoff: [references/modules-and-notes.md](references/modules-and-notes.md)
+- Chinese conversation wording rules (apply whenever replying to the user in Chinese): [references/zh-comm.md](references/zh-comm.md)
+
 ## 2. Commands and Conventions
 
 Rule levels: `[MUST]`, `[SHOULD]`, `[MAY]`. Workspace rules in `AGENTSPACE/AGENTS.md` apply.

@@ -18,6 +18,12 @@ description: "面向已有 AGENTSPACE/ 目录项目的 AGENTSPACE 工作区流�
 保持以下文件在上下文中: `AGENTSPACE/AGENTS.md`、`AGENTSPACE/env.md`、`AGENTSPACE/iterations.md`。做状态变更前或 compact 后重新读取。
 恢复顺序: `AGENTS.md` → `env.md` → `iterations.md` → 涉及 plan 时读 `plan.md`。续接会话先提议消费等待中的 handoff; 否则读活动 plan 的 `progress.md` 当前状态。
 
+按需模块细则（只读当前要改的模块对应的文件）:
+- 计划包、模板与脚本: [references/plan-packages.md](references/plan-packages.md)
+- 迭代、diff 与代码变更锚点: [references/iterations.md](references/iterations.md)
+- env / data / utils、笔记、模块注册与交接: [references/modules-and-notes.md](references/modules-and-notes.md)
+- 中文回复用户时适用的措辞规则: [references/zh-comm.md](references/zh-comm.md)
+
 ## 2. 命令与约定
 
 规则分级: `[MUST]`、`[SHOULD]`、`[MAY]`。工作区规则以 `AGENTSPACE/AGENTS.md` 为准。

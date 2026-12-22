@@ -1,0 +1,31 @@
+# AGENTSPACE v2.1.3
+
+Upgrade from v2.1.2. Date: 2026-12-22
+
+## Summary
+
+- Slim workspace `AGENTSPACE/AGENTS.md` from ~13 KB to ~10 KB (~104 lines) keeping every existing H2/H3 section heading and moving full module procedures into on-demand skill reference files.
+- Move Chinese communication rules and banned-word list out of new-workspace root `AGENTS.md` templates into `references/zh-comm.md`, loaded on demand through the daily skill when replying in Chinese.
+
+## Changes
+
+### [Update] Map-style workspace AGENTS.md and on-demand reference rules
+
+- **What**: Full workspace `AGENTS.md` drops from 13,287 bytes to ~10 KB and from 116 lines to 104 lines; light `AGENTS.md` drops from ~7.5 KB to ~6.2 KB (71 lines). All H2 headings and all H3 headings under `## Modules` are unchanged (`architecture.json` `AGENTS.md` sections/subsections metadata unchanged; `constants` unchanged; workspace file inventory unchanged). Duplicated prose across `Modules` and `Discipline` is tightened; Discipline `[MUST]` bullets and `Milestone commits` triggers (including `user rule written · update applied`) are kept. References in workspace `AGENTS.md` to skill files are plain backtick names, not Markdown links, so workspace link checks do not resolve them against `AGENTSPACE/`. New plugin-side directory `skills/agentspace/references/` carries four on-demand documents shipped with the plugin: `plan-packages.md` (package anatomy, script flags, `plan.md` pin vs `progress.md` rules, completion gate rules and `content_index.md` bundle columns for `content/runs/r<N>/`), `iterations.md` (lifecycle commands, anchor sections, host SHA diff replay, native worktree parallel rules), `modules-and-notes.md` (`env.md`, `data`/`utils` enable/disable, notes Source/Current conventions, register-module usage, handoff command-only interface) and `zh-comm.md` (verbatim Chinese communication rules and banned-word list previously shipped in root templates). Daily skill `skills/agentspace/SKILL.md` and `SKILL.zh-CN.md` add four Markdown links to those four files under `## 1. Context` (68 lines each, heading sequence unchanged, `[MUST]`/`[SHOULD]`/`[MAY]` counts unchanged, bash blocks byte-identical between languages); link targets exist inside `skills/agentspace/references/`. Both root templates `skills/agentspace-init/assets/root-AGENTS.md` and `skills/agentspace-init-light/assets/root-AGENTS.md` lose their trailing `## 中文场景沟通` section (their last H2 is now `## AGENTSPACE`); `verify-release.sh` `[8]` append-block checks are unaffected because `## AGENTSPACE` and the init skills' `<!-- AGENTSPACE -->` blocks are unchanged. Plugin-side `v1_to_v2.py` `update_root_agents` now skips the old `中文场景沟通` section cleanly when the new root template has no `zh_block` (no crash and no stale duplicated section on v1 → v2 continuation).
+- **Why**: Sessions were paying for ~13 KB of overlapping prose on every turn, and ~2.5 KB of Chinese style rules were loaded even in non-Chinese projects; map-style hard rules plus one-hop skill references keep hard invariants always in context and load module procedures only when needed.
+- **Migration**:
+  1. (AGENTS.md sync — step 8b) Update `AGENTSPACE/AGENTS.md` only via the `sync-agents-md` verb (never hand-edit). The line below is idempotent: plugin-managed sections (`Registered Code Repositories`, `Layout`, `Modules`, `Reading Rules`, `Discipline`, etc.) take the new slim asset text, user-owned sections (`Project Overview`, `Host Repositories`, `User Rules`), state blocks (`agentspace mode`, `agentspace edition`) and every workspace-added line are preserved. Run the executing line once (optional `--dry-run` preview first is fine; only the non-`--dry-run` line below is the executing sync):
+
+     ```bash
+     bash "$PLUGIN_ROOT/skills/agentspace-update/scripts/update-assets.sh" "$PROJECT_ROOT" sync-agents-md --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v2.1.2/agents-md-full.md" --baseline "$PLUGIN_ROOT/skills/agentspace-update/versions/v2.1.2/agents-md-light.md"
+     ```
+
+  2. (handled by step 8a — verification statement) Step 8a (`update-assets.sh replace`) is still run as the standard managed-asset step, but for this release no `scripts/*`, `templates/*` or `.gitignore` managed content changes (replaced count may be zero); no manual `scripts/` or `templates/` edits are needed. `.agentspace-architecture.json` and `.agentspace-version.json` are updated to version `2.1.3` by standard step 8c (`update-version.sh` and copying the archived `architecture.json`).
+  3. (plugin-side files — no workspace action) `skills/agentspace/references/*.md`, the updated daily skill files and root templates live in the plugin installation and are not workspace files; never copy `references/` into `AGENTSPACE/` or add `references/*.md` links to `AGENTSPACE/AGENTS.md` (link checkers resolve links relative to `AGENTSPACE/`). The user reloads the updated plugin installation so the daily skill picks up the reference links and `zh-comm.md` guidance.
+  4. (project-root `AGENTS.md` — workspace-owned, leave unchanged during update) Project-root `AGENTS.md` is never written by the update flow. Existing project-root `AGENTS.md` files may still contain their own `## 中文场景沟通` section: leaving it is valid and harmless (same wording rules as `references/zh-comm.md`). Do not delete it automatically during `/agentspace-update`. Only freshly initialized workspaces omit it by default and load the rules on demand through the daily skill.
+
+### [Fix] v1-to-v2 continuation tool no longer expects root zh template section
+
+- **What**: `skills/agentspace-update/scripts/v1_to_v2.py` `update_root_agents` guards `zh_block` before appending a `## 中文场景沟通` block: when the source v1 root `AGENTS.md` has that section and `ROOT_TEMPLATE` no longer carries `## 中文场景沟通`, the old section is omitted instead of attempting `None + "\n"`; when `zh_block` exists it behaves as before.
+- **Why**: Prevents a `TypeError` during `--in-place` / `--export` v1 → v2 continuation now that `ROOT_TEMPLATE` omits the section.
+- **Migration**: plugin-side script inside the plugin installation; nothing under `AGENTSPACE/` changes from this block beyond the standard step 8c version and architecture marker updates already listed above.

@@ -292,9 +292,10 @@ def update_root_agents(src_root_agents, dst_root_agents):
             j = i + 1
             while j < len(lines) and not lines[j].startswith("## "):
                 j += 1
-            block = ag_block if heading == "AGENTSPACE" else zh_block
-            out.append(block + ("\n\n" if heading == "AGENTSPACE" else "\n"))
-            if heading == "中文场景沟通":
+            if heading == "AGENTSPACE":
+                out.append(ag_block + "\n\n")
+            elif zh_block:
+                out.append(zh_block + "\n")
                 replaced_zh = True
             i = j
         else:

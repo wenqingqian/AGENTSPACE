@@ -1,0 +1,104 @@
+# AGENTSPACE Workspace
+
+> Entry point for `AGENTSPACE/` (the ledger, its own git repo): module rules and discipline. Read before any plan, experiment, code change or iteration work; keep in context with `env.md` and `iterations.md`.
+
+## agentspace mode
+
+hybrid
+
+## Project Overview
+
+AGENTSPACE 是一个跨平台插件, 面向实验/迭代型项目提供基于文件的 git 管理 agent 工作区。
+本工作区用于管理该插件的开发、维护和版本迭代。
+
+**关键区别**:
+- **插件产品** (skills/, commands/, 各平台插件清单): 插件本身的实现代码, 部署到用户工作区
+- **插件开发项目** (AGENTSPACE/): 本工作区, 用于管理插件的开发计划、迭代、知识积累
+- 插件本身也是一个可以用 AGENTSPACE 管理的工作区; 插件产品和插件开发项目是两个不同概念
+
+## Host Repositories
+
+- 插件源码仓库(宿主 git 仓库)关键路径:
+  - `skills/` — 各 skill 目录(含已弃用仅保留修复的 `agentspace-parallel`); 工作区资产在 `skills/agentspace-init/assets/agentspace/`
+  - `commands/` — `/agentspace-*` 斜杠命令入口; `.zcode-plugin/`、`.codex-plugin/`、`kimi.plugin.json` — 三平台插件清单; `marketplace.json`、`icons/` — 市场清单与图标
+  - `README.md` / `README.zh-CN.md` — 用户文档; `skills/agentspace-update/DEVELOPMENT.md` — 贡献者指南
+- 关系: `AGENTSPACE/` 是独立 git 台账仓库; 插件代码在宿主仓库, 台账只管理开发状态与索引。
+
+## Registered Code Repositories
+
+- **Registry**: `.agentspace-repos`, written only by `scripts/repos.sh` (`--add` / `--remove` / `--list`), paths relative to project root or absolute outside it. Registering or removing needs user confirmation; the ledger itself is never registered.
+- **[MUST] Commit gate**: before `git commit` in a registered repo run `scripts/commit-check.sh <repo> "<message>"` and commit only on exit 0; an unregistered repo is registered first with user confirmation.
+- **Messages and files**: no `plan:NNNN` / `iteration_NNNN` ids and no ledger narration in code commits; gate blocks experiment artifacts and large blobs (unstage, keep local, offer `.gitignore` line — user decides). Standalone mode: registered repos are exempt from whitelist semantics; deep audits run only on explicit request.
+
+## Layout
+
+`plan.md` is the script-maintained view beside `plan/`; each plan is a package `plan/todo|done/NNNN-slug/`. Other modules pair `<module>.md` with `<module>/` (`iterations`, `notes`), plus `env.md`, `register.md`, `handoff/index.md`, plugin-managed `scripts/` and `templates/` (never hand-edited) and `.agentspace-*` files. Optional `data.md`+`data/` and `utils.md`+`utils/` appear when enabled.
+
+## Modules
+
+Where content goes (procedures and scripts: read `references/plan-packages.md`, `references/iterations.md` or `references/modules-and-notes.md` in the daily `agentspace` skill when touching that module):
+
+| Content | Home |
+| --- | --- |
+| Development or experiment plan | `plan.md` row + `plan/todo/NNNN-slug/` package |
+| Code-change step | `iterations.md` row + `iterations/iteration_NNNN/readme.md` (code anchor) |
+| Plan run artifacts | local-only `<package>/content/runs/r<N>/` (bundle row in `content_index.md`) + result note in `progress.md` |
+| Plan config / examples / research / reports | package `content/` categories, registered in `content_index.md` |
+| How the project runs | `env.md` |
+| Transferable lesson | `notes/` + row in `notes.md` (Source required) |
+| Shared inputs / ledger tools | `data/` + `data.md` or `utils/` + `utils.md` (on-demand modules) |
+| Custom module or session snapshot | `<name>.md` + `<name>/` + `register.md` row; or `handoff/` + `handoff/index.md` |
+
+### plan packages — dev-plan and exp-plan
+
+- Package = `plan.md`, `progress.md`, `content_index.md`, `content/{config,examples,research,reports,runs}/` plus allow-listed optional docs only (`design.md`, `research.md`, `report.md` for exp, script-owned `revisions.md`). `dev-plan` covers development work; `exp-plan` covers one experiment goal (requires `report.md` to close).
+- `start-plan.sh` pins `plan.md` SHA-256 (`plan.md` is then user-owned; issues go in `progress.md` Proposed contract changes). `progress.md` is the agent-maintained single daily status surface.
+- `content/runs/` is local-only and gitignored; register each `content/runs/r<N>/` as a `local` bundle in `content_index.md`. Package position, `progress.md` status and index rows must agree — only scripts and `plan-check.py` touch or validate them.
+
+### iterations — code-change steps
+
+- One iteration = one code change inside an active plan (`new-iteration.sh <plan-id>` after confirmation; one plan may span several). `close-iteration.sh` freezes the readme and appends its result to parent `progress.md` Log.
+- Keep daily state and next steps in `progress.md` only. Iteration readme holds Goal, Code changes, Environment (auto host start/end SHAs), Result and Log; replay diffs via `git -C <host> diff <start>..<end>` and never store patches or runs in gitignored `iteration_NNNN/data/`.
+
+### env, data and utils — environment and on-demand modules
+
+- `env.md` is the environment source of truth (update the day environment changes). Enable or disable `data` / `utils` only with user confirmation via `scripts/optional-module.sh` (`disable` requires an empty module).
+- Shared inputs that outlive one run are registered in `data.md`; ordinary run outputs stay in the producing plan's `content/runs/`.
+
+### notes, register and handoff
+
+- `notes/`: transferable conclusions from `templates/note.md` with a real `Source` (`plan:NNNN` or `iteration_NNNN`) and Details link for iteration sources. `register.md`: custom modules via `scripts/register-module.sh` after user confirmation.
+- `handoff/`: one-time session snapshots produced and consumed only through `/agentspace-handoff-produce` and `/agentspace-handoff-consume` (or the `agentspace-handoff` skill).
+
+## Reading Rules
+
+1. **Always in context**: this file, `env.md`, `iterations.md` (re-read after compaction or when unsure).
+2. Read `plan.md` for the plan list; open a package's `plan.md`, `progress.md`, `content_index.md` and needed optional docs only — never preload all packages or `content/`.
+3. Resuming work: pending handoff first if present; otherwise active plan's `progress.md` Current state and latest iteration readme.
+4. Communicating in Chinese: apply the communication rules in the daily `agentspace` skill's `references/zh-comm.md`.
+
+## Discipline
+
+Rule levels: `[MUST]` violate = damage/irreversible · `[SHOULD]` best practice · `[MAY]` optional.
+
+- **[MUST] Scripts only**: `plan.md`, `plan/index.md`, `iterations.md`, `iterations/index.md`, `notes.md`, `register.md`, `.agentspace-repos` — `scripts/` only. `progress.md` and allow-listed docs are agent-maintained from templates.
+- **[MUST] Confirm before creating**: plans and iterations are created only with user confirmation; simple changes get none. Propose `exp-plan` only for a meaningful experiment goal the user confirms.
+- **[MUST] Protect the plan contract**: after pinning, `plan.md` changes only via `revise-plan.sh` on explicit user instruction naming plan and section. Hash mismatch → report, never auto-repair.
+- **[MUST] Template discipline**: use plugin templates and allow-listed docs only — never invent root Markdown files, headings, columns, statuses, categories or policies.
+- **[MUST] Correct historical errors on discovery**: fix contradicted facts in non-contract records in the same session with evidence (`corrected: … (evidence: …)` line). `plan.md` is report-only to the agent.
+- **[MUST] Commit gate**: pass `scripts/commit-check.sh` before `git commit` in a registered repo (unregistered repo registered first with confirmation).
+- **[MUST] Parallel work**: parallel plans default to the host agent's native worktree feature. The agentspace-parallel skill (PR-like local lanes) is deprecated — kept, fix-only — and explicit-use only. A worktree does not carry `AGENTSPACE/`: call scripts and commit gate through the project root that holds it. Merge back as one squash commit per repo per plan after absorbing mainline and retesting; coordinate writes via `.locks/` and `as_lock`.
+- **[MUST] Wrap-up**: update active `progress.md` Current state (next steps in bullets) and commit remaining agent-edited ledger files by path. Doctor is explicit-only (`/agentspace-doctor`).
+- **[MUST] On script errors**: never hand-edit script-managed tables; report and propose `/agentspace-doctor` after user agreement (one-time manual fix only with explicit user confirmation).
+- **[MUST] Guard the user rules**: User Rules entries change only with explicit confirmation.
+- **[MUST] Code hygiene**: follow agentspace-code-clean in registered repos; cleanup of existing code or history only on explicit request.
+- Content documents (plan docs, progress.md, notes, env, etc.) are written from shipped templates.
+- Cross-references use ids (`plan:NNNN` / `iteration_NNNN`); never link `latest` or hard-code `plan/todo` paths in durable records.
+- **Milestone commits**: transition scripts auto-commit their own paths in `AGENTSPACE/` (`--no-commit` / `AGENTSPACE_NO_AUTO_COMMIT=1` opts out). Agent milestones (note written · `env.md` changed · `progress.md` updates · user rule written · update applied) are committed by path by the agent; tell the user. Agent git in `AGENTSPACE/` stays inside `AGENTSPACE/`.
+- Self-check: `scripts/status.sh` (deeper audits explicit). Never read plugin development data (`skills/agentspace-update/versions/`, `DEVELOPMENT.md`, `marketplace.json`, …) except during an explicit `/agentspace-update` flow.
+
+## User Rules
+
+> Maintained by the user: standing rules it confirmed, one per entry, at the level of Discipline with the same `[MUST]` / `[SHOULD]` / `[MAY]` levels. Created, changed or deleted by the user only; the agent may propose one (see Discipline) and writes it only after the user confirms.
+
+<!-- User rule entries are appended from here -->

@@ -156,6 +156,10 @@ The plugin ships lightweight lifecycle hooks without touching your global host c
 
 Entries focus on user-visible changes: new or removed modules, skills and commands, and changes to workflow or collaboration rules. Internal script, validation and scheduling details are omitted or summarized as backend improvements; full details live in each version's `CHANGELOG.md`.
 
+- **v2.1.3** (2026-12-22)
+  - **Changed** — Smaller always-loaded workspace rules: the workspace guide drops repeated prose while keeping its structure and hard rules, and detailed procedures now live in on-demand reference files of the daily management skill that you only read when touching that module.
+  - **Changed** — New workspaces no longer put Chinese writing-style rules in the project-root `AGENTS.md`; Chinese sessions load them on demand from the skill reference. Existing project-root `AGENTS.md` files are not touched by updates.
+
 - **v2.1.2** (2026-12-22)
   - **Added** — Stop hook across all three plugin formats: if a turn is about to end with uncommitted files in the `AGENTSPACE/` ledger, it gives one gentle reminder to commit agent-edited files by path (or explain why they stay uncommitted). It never commits on its own and never repeats for the same unchanged state.
   - **Added** — Session run cards now also appear after context compaction (`compact`) in the supported host runtimes.
