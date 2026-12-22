@@ -21,6 +21,18 @@ tar -C "$REPO" --exclude ./.git --exclude ./AGENTSPACE -cf - . | tar -xf - -C "$
 OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
 assert_output_contains "$OUT" "[pass] release-ready"
 
+# [12] scope positive control: local benchmark run output under
+# benchmark/results/ is gitignored and out of scope for the realized-literal
+# guard — the benchmark's agentspace-arm workspaces legitimately contain
+# realized bookkeeping ids, and the gate must still pass with them present.
+BR="$SB/benchmark/results/planted-run/runs/demo/agentspace/r1/workspace/AGENTSPACE"
+mkdir -p "$BR"
+printf '# planted id in local benchmark results: plan:%04d / iteration_%04d\n' 1 1 > "$BR/plan.md"
+OUT="$(bash "$SB/verify-release.sh" 2>&1 || true)"
+assert_output_contains "$OUT" "[pass] release-ready"
+assert_output_not_contains "$OUT" "realized bookkeeping id"
+rm -rf "$SB/benchmark/results/planted-run"
+
 LATEST="$(ls -d "$SB"/skills/agentspace-update/versions/v* | sed 's|.*/v||' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)"
 
 # [11] negative: drop the rehearsal record of the latest version → gate must

@@ -604,8 +604,8 @@ fi
 # reported by doctor [15] forever. The walk is find-based and covers untracked
 # files too, by design — mirrors gate semantics. Prose uses plan:NNNN
 # placeholder forms; test fixtures construct ids at runtime (printf %04d).
-# Frozen version archives, the nested ledger and local client state are out
-# of scope.
+# Frozen version archives, the nested ledger, local client state and local
+# benchmark run results (benchmark/results/, gitignored) are out of scope.
 echo "[12] realized-literal guard"
 # derived from lib.sh — single source with the gate (a regex tightening there
 # must not silently desync this guard); -i mirrors the gate's case-insensitive
@@ -616,6 +616,7 @@ lit_hits="$(find "$ROOT" -type f \
   -not -path "$ROOT/AGENTSPACE/*" \
   -not -path "$ROOT/.agents/*" \
   -not -path "$ROOT/.zcode/*" \
+  -not -path "$ROOT/benchmark/results/*" \
   -not -path "$ROOT/skills/agentspace-update/versions/*" \
   -exec grep -IinE "$LIT_RE" {} + 2>/dev/null || true)"
 if [ -n "$lit_hits" ]; then
