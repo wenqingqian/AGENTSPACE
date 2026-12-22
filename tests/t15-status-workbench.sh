@@ -100,6 +100,9 @@ bash "$WS/scripts/start-plan.sh" "$PLAN" >/dev/null
 mc
 bash "$WS/scripts/new-iteration.sh" "$PLAN" "list | 修复 + close diff" >/dev/null 2>&1
 ITER="$(ls -d "$WS"/iterations/iteration_[0-9]* | sort | tail -1 | xargs basename | sed 's/iteration_//')"
+# transition scripts auto-commit their paths; record an agent progress update so the
+# manual milestone below is a real non-empty commit for the Ledger stream check.
+printf '\n- %s t15 agent milestone note\n' "$(date +%F)" >> "$PLAN_PKG/progress.md"
 mc
 # host-side commit — close records the host end commit -> linkage lookup + Last closed anchor
 printf 'host = 1\n' > "$SB/host.py"

@@ -781,7 +781,7 @@ as_slug_of() {
   local title="$1" noun="$2" slug slug_re
   command -v python3 >/dev/null 2>&1 \
     || as_die "$noun creation needs python3 (CJK-aware title truncation) — install it or create the $noun manually"
-  slug="$(printf '%s' "$title" | tr '\n\r\t' '   ' | tr -s ' ' | tr ' ' '-' | tr -d '/\\?*":<>|()[]#!' | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 python3 -c "import sys; s=sys.stdin.read().strip(); print(s[:40].strip('-'))")"
+  slug="$(printf '%s' "$title" | tr '\n\r\t' '   ' | tr -s ' ' | tr ' ' '-' | tr -d '/\\?*":<>|()[]#!' | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 python3 -c "import sys; s=sys.stdin.read().strip(); print(s[:40].strip('-') if len(s) > 40 else s)")"
   slug_re='^[a-z0-9]+(-[a-z0-9]+)*$'
   [[ "$slug" =~ $slug_re ]] \
     || as_die "$noun slug not allowed: \"${slug:-<empty>}\" (generated from title \"$title\") — $noun filenames accept lowercase english words, digits and single hyphens only; retry with a lowercase english title (words joined by hyphens)"
