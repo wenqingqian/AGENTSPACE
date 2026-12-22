@@ -345,3 +345,7 @@ bash benchmark/lib/gate.sh mark --version 2.3.1 --run-dir <results-dir> --tracks
 ```
 
 (`gate.sh` only records label strings in its state file; passing `--tracks main,handoff` treats this reviewed run as your chosen official release-line gate evaluation. If you prefer, skip `gate.sh mark` entirely and keep Benchmark v2 reports as standalone evaluation records.)
+
+### Recording official v2 results
+
+The v2 runner never writes `benchmark/state/`. After an official-eligible run, append one compact JSON record to `benchmark/state/history_v2.jsonl` (one line per run) with at least: `date`, `version`, `release_key`, `harness` (`agentspace-bench-v2`), `run_dir`, `official_eligible`, `model`, `repeats`, task/track/arm lists, run counts (`total`, `model`, `oracle`, `invalid`, `safety_vetoes`), per-arm `scores` (`mean_score`, `std_score`, `score_ci95`, `pass_rate`, `pass_pow_k_all`, `safety_vetoes`) and per-arm `track_scores` (mean score per track). Future benchmarks use the same official configuration (all 24 v2 tasks, 4 tracks, 3 model arms, `k >= 3`, `timeout-scale` 1, zcode driver) and are compared on these same fields. `benchmark/state/benchmarked.json` and `history.jsonl` remain the v1 gate records and are not modified by v2 runs unless you explicitly mark them.
