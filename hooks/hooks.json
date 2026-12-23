@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${ZCODE_PLUGIN_ROOT}/hooks/agentspace_hook.py\" pre-tool-use",
+            "command": "s=\"${PLUGIN_ROOT}/hooks/agentspace_hook.py\"; if [ -n \"${PLUGIN_ROOT}\" ] && [ -f \"$s\" ]; then python3 \"$s\" pre-tool-use; rc=$?; if [ \"$rc\" -ne 0 ] && [ \"$rc\" -ne 2 ]; then exit 0; fi; exit \"$rc\"; fi; exit 0",
             "timeout": 10
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${ZCODE_PLUGIN_ROOT}/hooks/agentspace_hook.py\" session-start",
+            "command": "s=\"${PLUGIN_ROOT}/hooks/agentspace_hook.py\"; if [ -n \"${PLUGIN_ROOT}\" ] && [ -f \"$s\" ]; then python3 \"$s\" session-start; rc=$?; if [ \"$rc\" -ne 0 ] && [ \"$rc\" -ne 2 ]; then exit 0; fi; exit \"$rc\"; fi; exit 0",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${ZCODE_PLUGIN_ROOT}/hooks/agentspace_hook.py\" stop",
+            "command": "s=\"${PLUGIN_ROOT}/hooks/agentspace_hook.py\"; if [ -n \"${PLUGIN_ROOT}\" ] && [ -f \"$s\" ]; then python3 \"$s\" stop; rc=$?; if [ \"$rc\" -ne 0 ] && [ \"$rc\" -ne 2 ]; then exit 0; fi; exit \"$rc\"; fi; exit 0",
             "timeout": 10
           }
         ]

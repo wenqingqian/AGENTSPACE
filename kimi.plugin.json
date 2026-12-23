@@ -1,6 +1,6 @@
 {
   "name": "agentspace",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "Git-managed agent workspace for experiment-driven projects with explicit setup, indexed plans and iterations, reusable utilities, environment tracking, and persistent notes.",
   "author": {
     "name": "wenqingqian",
@@ -21,18 +21,18 @@
   "hooks": [
     {
       "event": "PreToolUse",
-      "command": "python3 \"${KIMI_PLUGIN_ROOT}/hooks/agentspace_hook.py\" pre-tool-use",
+      "command": "s=\"${PLUGIN_ROOT}/hooks/agentspace_hook.py\"; if [ -n \"${PLUGIN_ROOT}\" ] && [ -f \"$s\" ]; then python3 \"$s\" PreToolUse; rc=$?; if [ \"$rc\" -ne 0 ] && [ \"$rc\" -ne 2 ]; then exit 0; fi; exit \"$rc\"; fi; exit 0",
       "timeout": 10
     },
     {
       "event": "SessionStart",
       "matcher": "startup|resume|compact",
-      "command": "python3 \"${KIMI_PLUGIN_ROOT}/hooks/agentspace_hook.py\" session-start",
+      "command": "s=\"${PLUGIN_ROOT}/hooks/agentspace_hook.py\"; if [ -n \"${PLUGIN_ROOT}\" ] && [ -f \"$s\" ]; then python3 \"$s\" SessionStart; rc=$?; if [ \"$rc\" -ne 0 ] && [ \"$rc\" -ne 2 ]; then exit 0; fi; exit \"$rc\"; fi; exit 0",
       "timeout": 10
     },
     {
       "event": "Stop",
-      "command": "python3 \"${KIMI_PLUGIN_ROOT}/hooks/agentspace_hook.py\" stop",
+      "command": "s=\"${PLUGIN_ROOT}/hooks/agentspace_hook.py\"; if [ -n \"${PLUGIN_ROOT}\" ] && [ -f \"$s\" ]; then python3 \"$s\" Stop; rc=$?; if [ \"$rc\" -ne 0 ] && [ \"$rc\" -ne 2 ]; then exit 0; fi; exit \"$rc\"; fi; exit 0",
       "timeout": 10
     }
   ],
